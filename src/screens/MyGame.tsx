@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Body, Card, Chip, ChipRow, H1, H2, Row, Screen, SgValue } from '../components/ui';
-import { listDrillLogs, shotsByRound } from '../db';
+import { getProfile, listDrillLogs, shotsByRound } from '../db';
 import { diagnose, mastery } from '../domain/coach';
+import { summarizeTiger5 } from '../domain/tiger5';
 import type { SgCategory } from '../domain/types';
 import { useI18n } from '../i18n';
 import { useLoad } from '../useLoad';
 import { ClubDistances } from './ClubDistances';
+import { Tiger5Section } from './Tiger5Section';
 
 const CATS: SgCategory[] = ['tee', 'approach', 'short', 'putting'];
 
@@ -13,8 +15,14 @@ export function MyGame() {
   const { t, tm, system } = useI18n();
   const [view, setView] = useState<'overview' | 'clubs'>('overview');
   const { data } = useLoad(async () => {
-    const [rounds, logs] = await Promise.all([shotsByRound(10), listDrillLogs()]);
-    return { diag: diagnose(rounds.map((r) => r.shots), system), logs, count: rounds.length };
+    const [rounds, logs, profile] = await Promise.all([shotsByRound(10), listDrillLogs(), getProfile()]);
+    return {
+      diag: diagnose(rounds.map((r) => r.shots), system),
+      logs,
+      count: rounds.length,
+      tiger5: summarizeTiger5(rounds),
+      handicap: profile?.handicap ?? null,
+    };
   });
 
   return (
@@ -59,6 +67,7 @@ export function MyGame() {
                   <Body key={i} muted style={{ fontSize: 12 }}>{tm(m)}</Body>
                 ))}
               {!data.diag.hasEnoughData && <Body muted style={{ fontSize: 12 }}>{t('mg.littleData')}</Body>}
+              <Tiger5Section summary={data.tiger5} handicap={data.handicap} />
             </Card>
           )}
           <Card>
