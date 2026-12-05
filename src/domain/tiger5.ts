@@ -16,12 +16,12 @@ export const TIGER5_CATEGORIES: Tiger5Category[] = ['threePutt', 'par5Bogey', 'd
 
 /** All tunable numbers in one place. Change these, not the logic below. */
 export const TIGER5_CONFIG = {
-  /** "Wedge in hand": a regulation approach from this distance or closer (125 yd). */
-  wedgeMaxM: 125 * M_PER_YD,
+  /** "Wedge in hand": a regulation approach from this distance or closer (gap wedge for an average amateur, 100 m). */
+  wedgeMaxM: 100,
   /** Shots from this close are around-the-green play, not a wedge approach (30 yd, same edge as strokes gained). */
   wedgeMinM: 30 * M_PER_YD,
-  /** "Easy" up-and-down: from this distance or closer (25 yd)... */
-  easyMaxM: 25 * M_PER_YD,
+  /** "Easy" up-and-down: a chip from this distance to the hole or closer (10 m)... */
+  easyMaxM: 10,
   /** ...and only from these lies. Sand, recovery and penalty lies are never "easy". */
   easyLies: ['fairway', 'rough'] as Shot['startLie'][],
   /** Simple formula: typical fails per 18 = intercept + slope x handicap. Inverse: hcp = (fails - intercept) / slope. */
