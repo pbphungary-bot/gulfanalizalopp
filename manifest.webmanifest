@@ -1,9 +1,0 @@
-{
-  "name": "Golf Coach",
-  "short_name": "Golf Coach",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#101820",
-  "theme_color": "#101820",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
-}
