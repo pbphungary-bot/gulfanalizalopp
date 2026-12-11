@@ -40,7 +40,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 | 8 | Drills | IMPLEMENTED_UNVERIFIED | `drills.ts`, 10 drills, unit-aware | Content needs review by a qualified coach |
 | 9 | Fitness / gym | IMPLEMENTED_UNVERIFIED | `Fitness.tsx`, `gym.ts`, `progression.ts` (double progression) | Exercise library is small; kg only; no muscle-group guidance yet |
 | 10 | Club distances (manual) | IMPLEMENTED_UNVERIFIED | `ClubDistances.tsx`, `db/clubs.ts` | None known |
-| 11 | Launch-monitor import (CSV, XLSX) | IMPLEMENTED_UNVERIFIED | `importer.ts`; scripted checks on four synthetic files and the owner's FlightScope workbook (mixed yards and metres) | Real file is not in the repo as a fixture; no automated tests; no dispersion or direction fields yet |
+| 11 | Launch-monitor import (CSV, XLSX) | IMPLEMENTED_UNVERIFIED | `importer.ts`; scripted checks on four synthetic files and the owner's FlightScope workbook (mixed yards and metres) | Real file is not in the repo as a fixture; no automated tests; no dispersion or direction fields yet. **PDF and photo import is not built** (owner wants every format accepted; footnote warns that PDF/photo reading may contain mistakes; CSV/Excel is the safe path). Full Swing PDF reports seen: image only, colour-grouped clubs, path/face/sidespin with direction letters |
 | 12 | Courses and tees | IMPLEMENTED_UNVERIFIED | `courses.ts` model and validation; Hencse National built in (lengths match published totals); add and edit form; tee and gender pick; automatic hole data in a round | Needs a device run; 9-hole and non-standard cases untested; no import of course files |
 | 13 | Hungarian course data (MGSZ) | BLOCKED | Owner says permission was given | Written permission and attribution wording; then bulk import |
 | 14 | Round on a rated course: handicap | IMPLEMENTED_UNVERIFIED | `courseHandicap` shown as an estimate | No handicap index tracking, no score differentials, no stableford |
@@ -118,3 +118,26 @@ Known limits:
 Statuses changed:
 Next:
 ```
+
+## 10. Handover (2026-12-05)
+
+**Where things stand.** Everything through the course model, the Round-screen "Next hole" card and Previous hole button is on GitHub, branch `claude/dreamy-allen-elqlqt`. One change is **not** on GitHub: the import footnote (`imp.safeNote` in `src/i18n/courses.ts`, shown under the import card in `src/screens/ClubDistances.tsx`, plus this file). The owner has these three files. Add them in one commit first.
+
+**Delivery problem.** The earlier GitHub push tool no longer exists, and the session's folder had no git remote (adding one was denied by the safety check, twice). A new session started from the repository gets a normal clone with `origin`; use `git push -u origin claude/dreamy-allen-elqlqt` there. Do not add a remote by hand in a session that was not given one.
+
+**Owner's last device findings.** Could not move to the next hole on Hencse National; "holed" was not visible. Changed: separate "Finished this hole? / Next hole" card, a Previous hole button, and holing out from a 0 lie allowed. Not yet confirmed on a phone. Ask the owner to play hole 1 and report.
+
+**Next work, in order.**
+1. Commit the footnote files; check the branch against the owner's copy.
+2. Import preview flow for any format: read, show what was found, let the user fix it, then save. CSV and Excel work today. PDF and photos are not built; the footnote says so.
+3. Full Swing fields in the importer: path (IO/OI), face (C/O), sidespin (D/F), launch, backspin, apex, smash. Store direction as signed numbers with the original text kept. Colour groups (Red, Yellow, Green, Cyan, Purple, Blue) have no club names, so add a "which club is this colour" step.
+4. Decide how to read PDFs and photos: on the phone (private, less accurate, needs a development build) or opt-in cloud AI (more accurate, needs consent, a server key and a cost). Owner has not chosen.
+5. Putting and green dataset (module 15), then tee-shot miss data (module 16).
+6. Backup and export (module 20) before anyone uses real data.
+7. Move the check scripts into the repository as automated tests (module 23).
+
+**Facts about the two sample PDFs (Full Swing Golf shot data, 29 Nov and 3 Dec 2026).** Seven pages each, image only (no text layer), six colour groups of roughly 40 to 180 yd carry, units yards, mph, feet. Some "to target" values (about 197 ft or 552 ft) look like a target setting, not a real miss; do not trust them without a check.
+
+**Rules to remember.** Distances in metres; no new text outside the dictionaries; Hungarian is a draft; strokes-gained baseline is a placeholder; compare pushed files with the repository copy.
+
+**Open questions for the owner.** Final name; MGSZ written permission; PDF and photo reading method; who reviews the Hungarian.
