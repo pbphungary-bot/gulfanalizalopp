@@ -59,6 +59,7 @@ export function ClubDistances() {
   return (
     <>
       <ImportClubData onSaved={reload} />
+      <Body muted style={{ fontSize: 12 }}>{t('imp.safeNote')}</Body>
 
       <Card>
         <H2>{t('cd.addTitle')}</H2>
