@@ -257,4 +257,26 @@ export const BOTANIQ: Course = {
   ],
 };
 
-export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, BOTANIQ, BUDAPEST_HIGHLAND, FOREST_HILLS, HENCSE, OLD_LAKE, ZALA_SPRINGS];
+/** Magyar Golf Club. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+export const MAGYAR_GOLF_CLUB: Course = {
+  id: 'magyar-golf-club',
+  name: 'Magyar Golf Club',
+  builtin: true,
+  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
+  holes: [
+    [4, 9], [4, 15], [5, 13], [4, 1], [5, 7], [3, 5], [3, 3], [4, 17], [4, 11],
+    [4, 12], [4, 16], [5, 6], [4, 10], [3, 18], [4, 8], [4, 14], [3, 2], [5, 4],
+  ].map(([par, si]) => ({ par, si })),
+  tees: [
+    hencse('white', 'white', [{ gender: 'men', cr: 73.6, sr: 127 }],
+      [255, 330, 463, 433, 463, 184, 180, 283, 329, 379, 275, 513, 373, 88, 379, 379, 212, 467]),
+    hencse('yellow', 'yellow', [{ gender: 'men', cr: 72.3, sr: 129 }],
+      [247, 307, 443, 396, 440, 168, 167, 273, 319, 365, 260, 496, 352, 88, 365, 365, 182, 446]),
+    hencse('blue', 'blue', [{ gender: 'men', cr: 70.8, sr: 129 }, { gender: 'women', cr: 76.5, sr: 129 }],
+      [236, 293, 434, 373, 396, 145, 160, 258, 287, 352, 254, 487, 336, 78, 350, 350, 174, 425]),
+    hencse('red', 'red', [{ gender: 'men', cr: 67.8, sr: 126 }, { gender: 'women', cr: 73.5, sr: 121 }],
+      [227, 284, 390, 344, 390, 128, 150, 230, 276, 337, 247, 427, 306, 78, 330, 330, 155, 400]),
+  ],
+};
+
+export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, BOTANIQ, BUDAPEST_HIGHLAND, FOREST_HILLS, HENCSE, MAGYAR_GOLF_CLUB, OLD_LAKE, ZALA_SPRINGS];
