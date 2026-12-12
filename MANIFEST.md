@@ -34,26 +34,26 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 | 2 | Language (en/hu) | IMPLEMENTED_UNVERIFIED | `src/i18n`; parity enforced by types; script check passed | **Hungarian is a draft; needs a native golfer's review** |
 | 3 | Units (metres/yards, ft on green) | IMPLEMENTED_UNVERIFIED | `units.ts`; migration tested on a real SQLite file with sample rows; unit script checks | Weight unit (kg/lb) not switchable yet |
 | 4 | Theme (dark, light) | IMPLEMENTED_UNVERIFIED | `theme.tsx`; the earlier untappable-button bug was fixed in code | Re-confirm on a phone |
-| 5 | Round and shot entry | IMPLEMENTED_UNVERIFIED | `Round.tsx`, `db` shots | Rounds stay open until Finish round; Play shows a Continue card and a past-round list that reopens unfinished rounds (rounds from before this change open the review, which has a Continue button). Needs a full round on a phone; no edit of a past shot; no GPS |
+| 5 | Round: score first, shots optional | IMPLEMENTED_UNVERIFIED | `Round.tsx`: enter the strokes per hole with a big plus/minus, a strip of all holes with their scores to jump between holes, running total against par; shot-by-shot entry is an optional panel per hole and keeps the hole score in step. `hole_scores` table; review, Play list and Home average use entered scores. Rounds stay open until Finish round, with Continue on Play | Needs a full round on a phone. Only the last shot of a hole can be undone; no editing of a single shot; manual-par rounds keep par only on screen; no GPS |
 | 6 | Strokes gained | IMPLEMENTED_UNVERIFIED, **placeholder baseline** | `strokesGained.ts` | Replace baseline with licensed or validated data before real benchmarks |
 | 7 | Coach (rules based plan) | IMPLEMENTED_UNVERIFIED | `coach.ts`; diagnose, allocate, weekly plan, rationale | Not AI. No plan history or undo. Needs more drills |
 | 8 | Drills | IMPLEMENTED_UNVERIFIED | `drills.ts`, 10 drills, unit-aware | Content needs review by a qualified coach |
 | 9 | Fitness / gym | IMPLEMENTED_UNVERIFIED | `Fitness.tsx`, `gym.ts`, `progression.ts` (double progression) | Exercise library is small; kg only; no muscle-group guidance yet |
 | 10 | Club distances (manual) | IMPLEMENTED_UNVERIFIED | `ClubDistances.tsx`, `db/clubs.ts` | None known |
 | 11 | Launch-monitor import (CSV, XLSX) | IMPLEMENTED_UNVERIFIED | `importer.ts`; scripted checks on four synthetic files and the owner's FlightScope workbook (mixed yards and metres) | Real file is not in the repo as a fixture; no automated tests; no dispersion or direction fields yet. **PDF and photo import is not built** (owner wants every format accepted; footnote warns that PDF/photo reading may contain mistakes; CSV/Excel is the safe path). Full Swing PDF reports seen: image only, colour-grouped clubs, path/face/sidespin with direction letters |
-| 12 | Courses and tees | IMPLEMENTED_UNVERIFIED | `courses.ts` model and validation; Hencse National built in (lengths match published totals); add and edit form; tee and gender pick; automatic hole data in a round | Needs a device run; 9-hole and non-standard cases untested; no import of course files |
+| 12 | Courses, tees and the Play flow | IMPLEMENTED_UNVERIFIED | `courses.ts` model and validation (9- and 18-hole rules); nine built-in courses; add and edit form with country; Play: Country and Course drop-downs with search (`Select`), tee and Men/Women, estimated course handicap; rounds keep an open/done state with a Continue card; hole data fills in during the round | Needs a phone run; no import of course files (CSV/Excel); countries other than HU have no built-in courses yet |
 | 13 | Hungarian course data (MGSZ) | IMPLEMENTED_UNVERIFIED | Nine courses built in (Balaton, Birdland, Botaniq Máriavölgyi, Budapest Highland 9 holes, Forest Hills, Hencse, Magyar Golf Club, Old Lake, Zala Springs), each checked against its printed tee totals. The federation gave permission and asked for **no credit**, so no source line is shown | Federation has no data file and the Golfigo site blocks automated reading, so courses come from saved pages. Keep the federation's reply. More courses one at a time; a CSV or Excel course importer is still planned |
 | 14 | Round on a rated course: handicap | IMPLEMENTED_UNVERIFIED | `courseHandicap` shown as an estimate | No handicap index tracking, no score differentials, no stableford |
 | 14b | Tiger 5 with handicap targets | IMPLEMENTED_UNVERIFIED, **estimates** | `tiger5.ts` (all constants in `TIGER5_CONFIG`), shown in My Game under "What's costing you strokes"; scripted logic check on synthetic holes (3-putt, par-5 bogey, double, wedge bogey, easy up-and-down, unfinished holes, 18-hole scaling); tsc and Android export pass | "Easy" cannot exclude short-sided chips (not recorded); single profile only; typical numbers are a draft from published data, to be refitted on the owner's rounds; needs a device run |
-| 15 | Putting and green dataset | NOT_STARTED | Requested by owner | First-putt distance, putt lengths, miss direction and distance, chip vs putt from off the green, pin position |
-| 16 | Tee-shot miss data | NOT_STARTED | Requested | Distance and side off the fairway |
+| 15 | Putting and green dataset | IMPLEMENTED_UNVERIFIED | Shot details record where each shot missed (left, right, short, long, optional). `greens.ts` + My Game "Putting and tee shots": putts per hole, one-putt share, three-putt holes, average first putt, holed putts by distance band (feet or metres), miss directions, short game by type (chip, pitch, flop, bump and run: shots, on the green %, holed, average finish) plus unmarked short shots, putter from off the green counted apart; logic check with a hand-calculated round; additive `miss_dir` / `offline` columns tested on a database with saved shots | Needs real rounds on a phone. Pin position not recorded; no up-and-down or green-in-regulation counts yet; works without GPS only (GPS not built) |
+| 16 | Tee-shot miss data | IMPLEMENTED_UNVERIFIED | First shot of par 4 and 5: fairway hit or not, miss left or right, optional distance off the fairway (`offline`, metres); shown in My Game under tee shots | Needs real rounds; no dispersion chart; approach misses are stored (left/right/short/long) but not summarised yet |
 | 17 | GPS shot capture | NOT_STARTED | — | Needs a plan for permissions, battery, and a map or distance data source with licensing |
 | 18 | Swing video | NOT_STARTED | — | Storage, playback, frame step, annotations; no automated swing claims without a validated method |
 | 19 | Exercise library (MuscleWiki style) | NOT_STARTED | Requested | Own curated library: goal → quality → muscle group → exercise. Do not copy another site's content |
 | 20 | Backup, export, restore | NOT_STARTED | — | JSON export and import; needed before real use |
 | 21 | Accounts, sync, cloud | NOT_STARTED | — | Only if a real need appears; requires owner approval |
 | 22 | Real AI coaching | NOT_STARTED | — | Only on validated structured data, with consent for any outside processing |
-| 23 | Automated tests and CI | NOT_STARTED | Check scripts exist outside the repo | Move them into the repo and run them in CI |
+| 23 | Automated tests and CI | NOT_STARTED | The check scripts (text parity, course totals, units, importer, score totals) live outside the repository. `tools/golfigo_extract.py` is in the repository and checks every course it reads | Move the check scripts into the repository and run them in CI |
 | 24 | Privacy, GDPR, store release | NOT_STARTED | — | Policy, consent, deletion, export; trademark and store checks for the final name |
 
 ## 5. Data rules
@@ -101,6 +101,11 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 Newest first. Facts only.
 
 ```text
+2026-12-25  Owner asked for chips and flops as distinct shots. Added an optional shot type (chip, pitch, flop, bump and run) with a hint for each, saved in a new nullable `shot_kind` column (check-then-ALTER), and a My Game breakdown per type. Logic check with typed and unmarked short shots, tsc, text check and iOS export passed. Not run on a phone.
+2026-12-24  Owner asked what "recovery" means and for first cut and fringe. Added the lies first cut and fringe (round screen chips, placeholder strokes-gained values, fringe counts as short game, both count as easy chips for Tiger 5), hints under recovery and fringe, and wrote the lie definitions into CLAUDE.md. Putter from the fringe is counted apart from putts. Logic check with fringe, first cut and rough shots, tsc, text check and iOS export passed. Not run on a phone.
+2026-12-23  Putting and green data, and tee-shot misses (modules 15 and 16): optional "missed to the" chips on every shot, distance off the fairway on tee shots that miss, new My Game section. New nullable shot columns added with a check-then-ALTER migration (old shots keep NULL). tsc, text check, iOS export, a hand-checked logic run and an SQL migration test passed. Not run on a phone.
+2026-12-22  Documentation pass: README rewritten (what it does, layout, stored data, checks, update workflow), CLAUDE.md gained rules for the round screen, forms and keyboards, the owner workflow and how to add courses, MANIFEST module rows and handover refreshed. Added tools/golfigo_extract.py (reads two saved federation pages, checks totals, prints course code); verified it reproduces four built-in courses exactly.
+2026-12-22  Owner feedback on the round screen: score not visible, forced shot-by-shot entry, confusing state ("Shot 2 from holed" after going back to a finished hole). Rebuilt around the score: stepper per hole, hole strip, running total, optional shot details, finished holes cannot take more shots. New hole_scores table (created at start, no data migration needed; older rounds derive scores from holed-out shots). tsc, text check, iOS export and small logic/SQL checks passed. Not run on a phone.
 2026-12-21  Owner reported the app stops accepting input after a while (screenshot: Round screen, hole 8, distance field). Likely cause: the iPhone number keyboard has no Done key, so it covers Save shot and Next hole. Added a Done bar above number keyboards, keyboard-aware scrolling, drag-to-dismiss, and a header that no longer runs off the screen. iOS export, tsc and text check passed. Cause not confirmed on a phone; ask the owner.
 2026-12-20  Owner phone test findings: course list as many buttons was unusable, no way back into a round, round-review score clipped. Fixed: Country and Course drop-downs with search (new Select component), country on courses, rounds keep an open/done state with Continue on Play and on the review, score text line height. tsc, text check, Android export passed; expo lint could not run (no network). Not re-tested on a phone.
 2026-12-19  Added the default placeholder icons (`assets/`) to the repository so a downloaded ZIP runs without copying anything. Final artwork still to be made.
@@ -130,27 +135,35 @@ Statuses changed:
 Next:
 ```
 
-## 10. Handover (2026-12-18)
+## 10. Handover (2026-12-25)
 
-**Where things stand.** Everything is on GitHub on branch `claude/dreamy-allen-elqlqt`, which is ahead of `main`: nine Hungarian courses, the 9-hole rules, the Next hole step and round-complete message, the import footnote, the tidied repository and these documents. The owner merges the branch into `main`. Nothing has been run on a phone since the course work; all checks so far are type checking, the Android export and scripts.
+**Where things stand.** All work is committed and pushed on branch `claude/dreamy-allen-elqlqt`; the owner merges it into `main` (check with `git fetch` and a compare before assuming what is merged). Built since the nine courses: drop-down course picker, resume rounds, score-first round screen, Done bar for number keyboards, putting and tee-shot statistics with miss directions, the lies first cut and fringe, and the short-game shot types chip, pitch, flop and bump and run. The code type-checks and exports for iOS; logic checks (course totals, score totals, putting, lies, short-game types, SQL column migrations) passed. **Nothing from the last weeks has been confirmed on a phone** apart from the owner's screenshots, which showed the problems fixed since.
 
-**Delivery.** `git push -u origin claude/dreamy-allen-elqlqt` works in a session that has the repository attached. Writing through the GitHub web API is blocked, and the old per-file push tool is gone. Check pushed files with `gh api` (read) and `cmp`.
+**How the owner works.** Windows, PowerShell, a git clone at `Documents\GitHub\gulfanalizalopp`, Expo Go on an iPhone. They keep `npx expo start` running and `git pull` in a second window. They test, send screenshots, and ask for changes in plain language. Keep answers short and say exactly which command to run. Say when `npm install` is needed.
 
-**Owner's open device check.** Hole 1 on a rated course: Next hole should move to hole 2. On Budapest Highland (9 holes) the round should end with "All holes played" and the handicap estimate should use half the index.
+**Owner feedback so far, and what was done.**
+- Cannot reach the next hole: Next hole is now part of the score card, the hole strip jumps to any hole.
+- Course list as many buttons: replaced by Country and Course drop-downs with search.
+- No way back into a round: rounds stay open until Finish round; Continue on Play and on the review.
+- Review score clipped: line height fixed.
+- Input stops working after a while (Round screen, distance field): likely the iPhone number keyboard hiding the buttons; Done bar, keyboard-aware scrolling and drag-to-dismiss added. **Not confirmed.** If it returns: ask what was done last, whether the tab bar still responds, and for any red error text in the PowerShell window.
+- Round screen confusing, score not visible, forced shot-by-shot entry: rebuilt score first (stepper per hole, hole strip, running total, optional shot details). Owner said "good for now".
+- "What is recovery? We need first cut and fringe": added both lies, a hint on recovery and fringe, putter from the fringe is not a putt.
+- "Chips and flops are not the same, make them distinct": optional shot type (chip, pitch, flop, bump and run) with its own statistics.
 
 **Next work, in order.**
-1. Import preview flow for any format: read, show what was found, let the user fix it, then save. CSV and Excel work today. PDF and photos are not built; a footnote tells users so.
-2. Full Swing fields in the importer: path (IO/OI), face (C/O), sidespin (D/F), launch, backspin, apex, smash. Store direction as signed numbers with the original text kept. Colour groups (Red, Yellow, Green, Cyan, Purple, Blue) have no club names, so add a "which club is this colour" step.
-3. Decide how PDFs and photos are read: on the phone (private, less accurate, needs a development build) or opt-in cloud AI (more accurate, needs consent, a server key and a cost). Owner has not chosen.
-4. Putting and green dataset (module 15), then tee-shot miss data (module 16).
-5. Backup and export (module 20) before anyone uses real data.
-6. A CSV or Excel course importer, and more Hungarian courses as the owner sends saved pages (tees page and holes page for each course).
-7. Move the check scripts into the repository as automated tests (module 23).
-
-**How courses are added.** The owner saves the course's tees page and holes page from the federation's Golfigo site (`Ctrl+S`), and a script reads the tables into course code. Every course is checked against its printed tee totals, par and stroke indexes before it is committed. The Golfigo site blocks automated reading, so do not try to fetch it.
+1. Owner phone check of everything above (a full round on a rated course, a 9-hole round on Budapest Highland, resume a round, the Done bar).
+2. Owner tests putting, tee-shot and short-game data (modules 15 and 16, now built): add shots with "missed to the", a first cut or fringe lie and a shot type on a few holes and check My Game. Then ask what is missing (pin position, up-and-down, greens in regulation, approach miss summary, bunker shots as a type).
+3. Import preview flow for any format and the Full Swing fields (module 11): path (IO/OI), face (C/O), sidespin (D/F), launch, backspin, apex, smash; signed direction values; a "which club is this colour" step. PDF and photo reading is not built; a footnote says so. Method undecided: on the phone (private, less accurate, needs a development build) or opt-in cloud AI (accurate, needs consent, a server key, a cost).
+4. Backup and export (module 20) before anyone relies on the data.
+5. A CSV or Excel course importer, and more courses as the owner sends saved pages (see `CLAUDE.md` section 6).
+6. Move the check scripts into the repository as automated tests (module 23).
+7. Edit a single shot; per-hole par for manual rounds saved to the database; weight unit switch; profile editing.
 
 **Facts about the two sample launch-monitor PDFs (Full Swing Golf, 29 Nov and 3 Dec 2026).** Seven pages each, image only (no text layer), six colour groups of roughly 40 to 180 yd carry, units yards, mph, feet. Some "to target" values (about 197 ft or 552 ft) look like a target setting, not a real miss; do not trust them without a check.
 
-**Rules to remember.** Distances in metres; no new text outside the dictionaries; Hungarian is a draft; strokes-gained baseline is a placeholder; compare pushed files with the repository copy; never commit deletions you were not asked for.
+**Environment notes.** Pushing works with `git push -u origin claude/dreamy-allen-elqlqt` in a session that has the repository attached; writing through the GitHub web API is blocked and `expo lint` cannot run in a session without internet. Never commit deletions you were not asked for. Compare pushed files with the repository copy.
 
-**Open questions for the owner.** Final name; PDF and photo reading method; who reviews the Hungarian.
+**Rules to remember.** Distances in metres; no new text outside the dictionaries; Hungarian is a draft; strokes-gained baseline is a placeholder; estimates are labelled; do not call the coach AI.
+
+**Open questions for the owner.** Final name (GolfAxis preferred, not cleared); PDF and photo reading method; who reviews the Hungarian; whether to add accounts or cloud sync.

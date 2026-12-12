@@ -23,7 +23,7 @@ export const TIGER5_CONFIG = {
   /** "Easy" up-and-down: a chip from this distance to the hole or closer (10 m)... */
   easyMaxM: 10,
   /** ...and only from these lies. Sand, recovery and penalty lies are never "easy". */
-  easyLies: ['fairway', 'rough'] as Shot['startLie'][],
+  easyLies: ['fairway', 'firstcut', 'fringe', 'rough'] as Shot['startLie'][],
   /** Simple formula: typical fails per 18 = intercept + slope x handicap. Inverse: hcp = (fails - intercept) / slope. */
   intercept: 3.0,
   slope: 1 / 1.35,

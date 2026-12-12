@@ -45,6 +45,10 @@ function expectedFromTable(lie: Lie, dist: number): number {
     case 'tee':
     case 'fairway':
       return base;
+    case 'firstcut':
+      return base + (dist < 100 ? 0.05 : 0.1);
+    case 'fringe':
+      return base + 0.02;
     case 'rough':
       return base + (dist < 100 ? 0.12 : 0.22);
     case 'sand':
@@ -64,6 +68,7 @@ export function expectedStrokes(lie: Lie, metres: number): number {
 
 export function categorize(shot: Pick<Shot, 'startLie' | 'startDist' | 'shotNo' | 'par'>): SgCategory {
   if (shot.startLie === 'green') return 'putting';
+  if (shot.startLie === 'fringe') return 'short';
   if (shot.startLie === 'tee' && shot.par >= 4) return 'tee';
   if (shot.startDist <= 30 * M_PER_YD) return 'short';
   return 'approach';
