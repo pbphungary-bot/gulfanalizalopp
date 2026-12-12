@@ -1,8 +1,28 @@
 import { NavigationRouteContext } from '@react-navigation/native';
 import React, { useContext, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, ViewStyle } from 'react-native';
+import { InputAccessoryView, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useI18n } from '../i18n';
 import { Palette, space, TAP, useTheme } from '../theme';
+
+/** The iPhone number keyboards have no Done key, so numeric fields get a Done bar above the keyboard. */
+export const DONE_BAR_ID = 'doneBar';
+export const doneBarProps = Platform.OS === 'ios' ? { inputAccessoryViewID: DONE_BAR_ID } : {};
+
+function DoneBar() {
+  const { c } = useTheme();
+  const { t } = useI18n();
+  if (Platform.OS !== 'ios') return null;
+  return (
+    <InputAccessoryView nativeID={DONE_BAR_ID}>
+      <View style={{ backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.line, alignItems: 'flex-end' }}>
+        <Pressable accessibilityRole="button" onPress={Keyboard.dismiss} style={{ minHeight: 44, minWidth: 80, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg }}>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: c.accent }}>{t('common.done')}</Text>
+        </Pressable>
+      </View>
+    </InputAccessoryView>
+  );
+}
 
 export function useIsTablet() {
   const { width } = useWindowDimensions();
@@ -49,9 +69,15 @@ export function Screen({ children }: { children: React.ReactNode }) {
   const needsTopInset = !route || !SCREENS_WITH_HEADER.includes(route.name);
   return (
     <SafeAreaView style={styles.safe} edges={needsTopInset ? ['top', 'left', 'right'] : ['left', 'right']}>
-      <ScrollView contentContainerStyle={[styles.scroll, tablet && styles.scrollTablet]} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.scroll, tablet && styles.scrollTablet]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        automaticallyAdjustKeyboardInsets
+      >
         {children}
       </ScrollView>
+      <DoneBar />
     </SafeAreaView>
   );
 }
@@ -136,6 +162,7 @@ export function Field({
         placeholder={placeholder}
         placeholderTextColor={c.muted}
         style={styles.input}
+        {...(keyboardType && keyboardType !== 'default' ? doneBarProps : {})}
       />
     </View>
   );

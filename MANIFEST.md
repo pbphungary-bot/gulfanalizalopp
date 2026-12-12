@@ -101,6 +101,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 Newest first. Facts only.
 
 ```text
+2026-12-21  Owner reported the app stops accepting input after a while (screenshot: Round screen, hole 8, distance field). Likely cause: the iPhone number keyboard has no Done key, so it covers Save shot and Next hole. Added a Done bar above number keyboards, keyboard-aware scrolling, drag-to-dismiss, and a header that no longer runs off the screen. iOS export, tsc and text check passed. Cause not confirmed on a phone; ask the owner.
 2026-12-20  Owner phone test findings: course list as many buttons was unusable, no way back into a round, round-review score clipped. Fixed: Country and Course drop-downs with search (new Select component), country on courses, rounds keep an open/done state with Continue on Play and on the review, score text line height. tsc, text check, Android export passed; expo lint could not run (no network). Not re-tested on a phone.
 2026-12-19  Added the default placeholder icons (`assets/`) to the repository so a downloaded ZIP runs without copying anything. Final artwork still to be made.
 2026-12-18  Federation confirmed: no credit wanted. Removed the course source line from the app and the credit requirement from CLAUDE.md and this file. tsc passed.
