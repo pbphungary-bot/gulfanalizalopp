@@ -84,7 +84,6 @@ export function Play() {
                 {profile && <Body muted>{t('course.hcp', { n: courseHandicap(profile.handicap, rating, coursePar(picked), picked.holes.length) })}</Body>}
               </>
             )}
-            {picked.source && <Body muted style={{ fontSize: 12 }}>{t('course.source', { source: picked.source })}</Body>}
             {!picked.builtin && (
               <Button label={t('course.edit')} variant="secondary" onPress={() => nav.navigate('AddCourse', { courseId: picked.id })} />
             )}

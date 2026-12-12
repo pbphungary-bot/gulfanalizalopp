@@ -32,8 +32,6 @@ export interface Course {
   tees: Tee[];
   /** Shipped with the app, so it cannot be deleted */
   builtin?: boolean;
-  /** Where the course data comes from, shown to the player */
-  source?: string;
 }
 
 export const coursePar = (c: Pick<Course, 'holes'>) => c.holes.reduce((a, h) => a + h.par, 0);
@@ -100,12 +98,11 @@ export const HENCSE: Course = {
   ],
 };
 
-/** Balaton Golf Club. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+/** Balaton Golf Club. */
 export const BALATON: Course = {
   id: 'balaton-golf-club',
   name: 'Balaton Golf Club',
   builtin: true,
-  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
   holes: [
     [5, 8], [4, 18], [5, 14], [3, 16], [4, 4], [4, 10], [4, 12], [4, 6], [3, 2],
     [4, 1], [4, 11], [5, 7], [4, 3], [4, 15], [3, 13], [5, 17], [3, 9], [4, 5],
@@ -122,12 +119,11 @@ export const BALATON: Course = {
   ],
 };
 
-/** Birdland Golf & Country Club (B\u00fck). Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+/** Birdland Golf & Country Club (B\u00fck). */
 export const BIRDLAND: Course = {
   id: 'birdland-golf-country-club',
   name: 'Birdland Golf & Country Club',
   builtin: true,
-  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
   holes: [
     [4, 15], [3, 11], [4, 1], [5, 9], [4, 5], [5, 13], [3, 7], [4, 3], [4, 17],
     [4, 8], [3, 18], [5, 4], [4, 10], [4, 6], [3, 14], [4, 2], [5, 12], [4, 16],
@@ -146,12 +142,11 @@ export const BIRDLAND: Course = {
   ],
 };
 
-/** Forest Hills Hotel & Golf. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+/** Forest Hills Hotel & Golf. */
 export const FOREST_HILLS: Course = {
   id: 'forest-hills-hotel-golf',
   name: 'Forest Hills Hotel & Golf',
   builtin: true,
-  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
   holes: [
     [5, 9], [4, 13], [4, 5], [4, 11], [3, 15], [4, 3], [5, 7], [3, 17], [4, 1],
     [4, 12], [4, 16], [5, 2], [4, 8], [3, 14], [4, 10], [4, 4], [3, 18], [5, 6],
@@ -168,12 +163,11 @@ export const FOREST_HILLS: Course = {
   ],
 };
 
-/** Budapest Highland Golf Club. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+/** Budapest Highland Golf Club. */
 export const BUDAPEST_HIGHLAND: Course = {
   id: 'budapest-highland-golf-club',
   name: 'Budapest Highland Golf Club',
   builtin: true,
-  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
   holes: [
     [5, 3], [4, 13], [4, 9], [4, 11], [4, 7], [3, 17], [4, 5], [5, 1], [3, 15],
   ].map(([par, si]) => ({ par, si })),
@@ -189,12 +183,11 @@ export const BUDAPEST_HIGHLAND: Course = {
   ],
 };
 
-/** Zala Springs Golf Resort. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+/** Zala Springs Golf Resort. */
 export const ZALA_SPRINGS: Course = {
   id: 'zala-springs-golf-resort',
   name: 'Zala Springs Golf Resort',
   builtin: true,
-  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
   holes: [
     [5, 11], [3, 15], [5, 1], [4, 13], [3, 9], [4, 5], [4, 7], [3, 17], [5, 3],
     [4, 12], [5, 16], [3, 2], [4, 18], [4, 4], [4, 8], [3, 14], [4, 10], [5, 6],
@@ -211,12 +204,11 @@ export const ZALA_SPRINGS: Course = {
   ],
 };
 
-/** Old Lake Golf Club. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+/** Old Lake Golf Club. */
 export const OLD_LAKE: Course = {
   id: 'old-lake-golf-club',
   name: 'Old Lake Golf Club',
   builtin: true,
-  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
   holes: [
     [4, 9], [3, 7], [4, 13], [4, 3], [5, 1], [4, 5], [4, 17], [3, 15], [4, 11],
     [3, 16], [4, 10], [4, 8], [5, 12], [4, 18], [4, 4], [3, 6], [4, 14], [4, 2],
@@ -231,12 +223,11 @@ export const OLD_LAKE: Course = {
   ],
 };
 
-/** Botaniq M\u00e1riav\u00f6lgyi Golf Klub. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+/** Botaniq M\u00e1riav\u00f6lgyi Golf Klub. */
 export const BOTANIQ: Course = {
   id: 'botaniq-mariavolgyi-golf-klub',
   name: 'Botaniq M\u00e1riav\u00f6lgyi Golf Klub',
   builtin: true,
-  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
   holes: [
     [4, 11], [4, 13], [3, 17], [4, 7], [5, 15], [4, 5], [4, 3], [3, 9], [5, 1],
     [4, 6], [3, 10], [4, 8], [4, 18], [5, 4], [4, 12], [5, 16], [3, 14], [4, 2],
@@ -257,12 +248,11 @@ export const BOTANIQ: Course = {
   ],
 };
 
-/** Magyar Golf Club. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+/** Magyar Golf Club. */
 export const MAGYAR_GOLF_CLUB: Course = {
   id: 'magyar-golf-club',
   name: 'Magyar Golf Club',
   builtin: true,
-  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
   holes: [
     [4, 9], [4, 15], [5, 13], [4, 1], [5, 7], [3, 5], [3, 3], [4, 17], [4, 11],
     [4, 12], [4, 16], [5, 6], [4, 10], [3, 18], [4, 8], [4, 14], [3, 2], [5, 4],

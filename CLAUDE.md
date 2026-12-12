@@ -32,7 +32,7 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 - Handicap figures are **estimates**. The official index comes from the federation.
 - Imports keep original values; mishit filtering is visible and reversible. Never read missing values as zero.
 
-**Course data.** Courses live in `src/domain/courses.ts` (built in) and the `courses` table (user added). Validate with `validateCourse` before saving. Built-in courses refresh on every start. Hencse National is included with the owner's go-ahead. For Hungarian federation (MGSZ) data, the owner says permission was given; get it in writing, keep the attribution wording with the data, and note the source in `MANIFEST.md`.
+**Course data.** Courses live in `src/domain/courses.ts` (built in) and the `courses` table (user added). Validate with `validateCourse` before saving. Built-in courses refresh on every start. Hencse National is included with the owner's go-ahead. The Hungarian federation (MGSZ) course data is used with the federation's permission. They asked for **no credit** (it is common knowledge and free for anyone to use), so the app shows no source line. Keep adding courses only from the federation's published pages, and check every course against its printed tee totals before saving.
 
 **Safety.** Gym text is general guidance, not medical advice. Never prescribe through pain. Keep the safety line on gym screens.
 

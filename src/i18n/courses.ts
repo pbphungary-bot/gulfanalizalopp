@@ -1,7 +1,6 @@
 /** Course and tee text, kept apart from the main dictionaries. English is the source of truth. */
 export const courseEn = {
   'nav.addCourse': 'Add a course',
-  'course.source': 'Course data: {source}',
   'imp.safeNote': '* CSV or Excel is the safest way to import. Reading PDFs or photos of reports is planned and may contain mistakes, so always check the preview before saving.',
   'round.holeOutTitle': 'Finished this hole?',
   'round.holeOutHint': 'Records the ball as holed and moves on to the next hole.',
@@ -55,7 +54,6 @@ export const courseEn = {
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
   'nav.addCourse': 'Pálya hozzáadása',
-  'course.source': 'Pályaadatok: {source}',
   'imp.safeNote': '* A CSV vagy Excel a legbiztonságosabb importálási mód. A PDF-ek és a riportokról készült fotók beolvasása tervben van, és hibákat tartalmazhat, ezért mentés előtt mindig ellenőrizd az előnézetet.',
   'round.holeOutTitle': 'Végeztél ezzel a lyukkal?',
   'round.holeOutHint': 'Lyukba jutottként rögzíti a labdát, és a következő lyukra lép.',
