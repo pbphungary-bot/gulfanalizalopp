@@ -8,7 +8,7 @@
 - **Tagline:** YOUR GAME. DECODED.
 - **Platforms:** iOS, iPad, Android. No desktop or web target.
 - **Markets and languages:** Hungary (main), Slovakia, Austria. Hungarian and English. Metric default.
-- **Owner:** the user. Last audit: 2026-11-23, from the repository on branch `claude/dreamy-allen-elqlqt`.
+- **Owner:** the user. Last audit: 2026-12-18, from the repository on branch `claude/dreamy-allen-elqlqt`.
 - **Status legend:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED_UNVERIFIED` · `VERIFIED`
 - **Evidence policy:** `IMPLEMENTED_UNVERIFIED` means the code exists and passes type checking, bundling and any listed logic checks. `VERIFIED` needs an automated test in the repository, or a manual run on a real device written down with its date. Nothing is `VERIFIED` today.
 
@@ -127,25 +127,27 @@ Statuses changed:
 Next:
 ```
 
-## 10. Handover (2026-12-05)
+## 10. Handover (2026-12-18)
 
-**Where things stand.** Everything through the course model, the Round-screen "Next hole" card and Previous hole button is on GitHub, branch `claude/dreamy-allen-elqlqt`. One change is **not** on GitHub: the import footnote (`imp.safeNote` in `src/i18n/courses.ts`, shown under the import card in `src/screens/ClubDistances.tsx`, plus this file). The owner has these three files. Add them in one commit first.
+**Where things stand.** Everything is on GitHub on branch `claude/dreamy-allen-elqlqt`, which is ahead of `main`: nine Hungarian courses, the 9-hole rules, the Next hole step and round-complete message, the import footnote, the tidied repository and these documents. The owner merges the branch into `main`. Nothing has been run on a phone since the course work; all checks so far are type checking, the Android export and scripts.
 
-**Delivery problem.** The earlier GitHub push tool no longer exists, and the session's folder had no git remote (adding one was denied by the safety check, twice). A new session started from the repository gets a normal clone with `origin`; use `git push -u origin claude/dreamy-allen-elqlqt` there. Do not add a remote by hand in a session that was not given one.
+**Delivery.** `git push -u origin claude/dreamy-allen-elqlqt` works in a session that has the repository attached. Writing through the GitHub web API is blocked, and the old per-file push tool is gone. Check pushed files with `gh api` (read) and `cmp`.
 
-**Owner's last device findings.** Could not move to the next hole on Hencse National; "holed" was not visible. Changed: separate "Finished this hole? / Next hole" card, a Previous hole button, and holing out from a 0 lie allowed. Not yet confirmed on a phone. Ask the owner to play hole 1 and report.
+**Owner's open device check.** Hole 1 on a rated course: Next hole should move to hole 2. On Budapest Highland (9 holes) the round should end with "All holes played" and the handicap estimate should use half the index.
 
 **Next work, in order.**
-1. Commit the footnote files; check the branch against the owner's copy.
-2. Import preview flow for any format: read, show what was found, let the user fix it, then save. CSV and Excel work today. PDF and photos are not built; the footnote says so.
-3. Full Swing fields in the importer: path (IO/OI), face (C/O), sidespin (D/F), launch, backspin, apex, smash. Store direction as signed numbers with the original text kept. Colour groups (Red, Yellow, Green, Cyan, Purple, Blue) have no club names, so add a "which club is this colour" step.
-4. Decide how to read PDFs and photos: on the phone (private, less accurate, needs a development build) or opt-in cloud AI (more accurate, needs consent, a server key and a cost). Owner has not chosen.
-5. Putting and green dataset (module 15), then tee-shot miss data (module 16).
-6. Backup and export (module 20) before anyone uses real data.
+1. Import preview flow for any format: read, show what was found, let the user fix it, then save. CSV and Excel work today. PDF and photos are not built; a footnote tells users so.
+2. Full Swing fields in the importer: path (IO/OI), face (C/O), sidespin (D/F), launch, backspin, apex, smash. Store direction as signed numbers with the original text kept. Colour groups (Red, Yellow, Green, Cyan, Purple, Blue) have no club names, so add a "which club is this colour" step.
+3. Decide how PDFs and photos are read: on the phone (private, less accurate, needs a development build) or opt-in cloud AI (more accurate, needs consent, a server key and a cost). Owner has not chosen.
+4. Putting and green dataset (module 15), then tee-shot miss data (module 16).
+5. Backup and export (module 20) before anyone uses real data.
+6. A CSV or Excel course importer, and more Hungarian courses as the owner sends saved pages (tees page and holes page for each course).
 7. Move the check scripts into the repository as automated tests (module 23).
 
-**Facts about the two sample PDFs (Full Swing Golf shot data, 29 Nov and 3 Dec 2026).** Seven pages each, image only (no text layer), six colour groups of roughly 40 to 180 yd carry, units yards, mph, feet. Some "to target" values (about 197 ft or 552 ft) look like a target setting, not a real miss; do not trust them without a check.
+**How courses are added.** The owner saves the course's tees page and holes page from the federation's Golfigo site (`Ctrl+S`), and a script reads the tables into course code. Every course is checked against its printed tee totals, par and stroke indexes before it is committed. The Golfigo site blocks automated reading, so do not try to fetch it.
 
-**Rules to remember.** Distances in metres; no new text outside the dictionaries; Hungarian is a draft; strokes-gained baseline is a placeholder; compare pushed files with the repository copy.
+**Facts about the two sample launch-monitor PDFs (Full Swing Golf, 29 Nov and 3 Dec 2026).** Seven pages each, image only (no text layer), six colour groups of roughly 40 to 180 yd carry, units yards, mph, feet. Some "to target" values (about 197 ft or 552 ft) look like a target setting, not a real miss; do not trust them without a check.
 
-**Open questions for the owner.** Final name; MGSZ written permission; PDF and photo reading method; who reviews the Hungarian.
+**Rules to remember.** Distances in metres; no new text outside the dictionaries; Hungarian is a draft; strokes-gained baseline is a placeholder; compare pushed files with the repository copy; never commit deletions you were not asked for.
+
+**Open questions for the owner.** Final name; PDF and photo reading method; who reviews the Hungarian.

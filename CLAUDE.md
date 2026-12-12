@@ -51,11 +51,12 @@ Never claim a feature works because it compiles. Never claim device or phone tes
 
 ## 5. Delivery in this environment
 
-There is no git remote here, so changes reach GitHub through the GitHub MCP `push_files` tool on branch `claude/dreamy-allen-elqlqt`. Do not push elsewhere, do not open a pull request unless asked.
+Work on branch `claude/dreamy-allen-elqlqt`: commit, then `git push -u origin claude/dreamy-allen-elqlqt`. Do not push to other branches, and do not open a pull request unless asked. The owner merges into `main` on GitHub.
 
-- Keep each push under about 30 KB of file content. Use `\u` escapes for non-ASCII text in the payload.
-- **Always verify after pushing:** compare every changed file with the remote copy using `gh api -H "Accept: application/vnd.github.raw" repos/<owner>/<repo>/contents/<path>?ref=<branch>` and `cmp`. Typing long files by hand has already produced wrong Hungarian words; the comparison caught them.
-- The owner runs the app on Windows: download the branch ZIP, copy `assets` from a fresh `create-expo-app`, `npm install`, `npx expo start --clear`. Binary assets cannot be pushed through MCP.
+- If the working folder has no `origin`, do not add one by hand if that is refused. Say so, and either send the changed files to the owner or ask them to start a session from the repository. Earlier sessions had to push file by file through a GitHub tool; that is no longer available.
+- **Always verify after pushing:** compare changed files with the remote copy using `gh api -H "Accept: application/vnd.github.raw" repos/<owner>/<repo>/contents/<path>?ref=<branch>` and `cmp` (reading works; writing through `gh api` is blocked). Typing long files by hand once produced wrong Hungarian words, so generate data from source files with a script where possible.
+- Never commit deletions you were not asked for; the folder can be out of date. Fetch first and compare with the remote.
+- The owner runs the app on Windows: download the branch ZIP, copy `assets` from a fresh `create-expo-app`, `npm install`, `npx expo start --clear` (`npx.cmd` if PowerShell blocks `npx`). The starter `assets/` folder is not in the repository.
 
 ## 6. Design
 
@@ -63,4 +64,4 @@ Dark first (navy and slate with lime or emerald accent) plus a light mode for us
 
 ## 7. Not built yet (do not imply otherwise)
 
-Swing video, GPS and maps, accounts and sync, cloud backup, real AI coaching, Hungarian course catalogue, putting and green-miss recording, tests in the repository. See `MANIFEST.md`.
+Swing video, GPS and maps, accounts and sync, cloud backup, real AI coaching, more Hungarian courses beyond the nine built in, a CSV or Excel course importer, PDF and photo import of launch-monitor reports, putting and green-miss recording, backup and export, tests in the repository. See `MANIFEST.md`.
