@@ -34,6 +34,10 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 
 **Course data.** Courses live in `src/domain/courses.ts` (built in) and the `courses` table (user added). Validate with `validateCourse` before saving. Built-in courses refresh on every start. Hencse National is included with the owner's go-ahead. The Hungarian federation (MGSZ) course data is used with the federation's permission. They asked for **no credit** (it is common knowledge and free for anyone to use), so the app shows no source line. Keep adding courses only from the federation's published pages, and check every course against its printed tee totals before saving.
 
+**Round screen.** Score first: the strokes per hole live in the `hole_scores` table and are what the review, the Play list and the Home average show. Shot-by-shot data is optional, per hole, and when shots are saved the hole score is set to the shots plus penalties. A hole whose last shot is "holed" takes no more shots. Rounds before this had no hole scores; their scores are derived from holed-out shots. A round is `open` until Finish round (`roundstate:<id>` in `kv`); do not auto-close rounds.
+
+**Forms and keyboards.** Number fields use the `Field` component or `doneBarProps` so the iPhone number keyboard gets a Done bar (it has no Done key). New screens use `Screen` from `src/components/ui.tsx`, which handles the status bar and the keyboard. Long lists of choices use `Select` (drop-down with search), not rows of chips.
+
 **Safety.** Gym text is general guidance, not medical advice. Never prescribe through pain. Keep the safety line on gym screens.
 
 **Privacy.** Data stays on the device. Do not add network calls, analytics, cloud AI or accounts without owner approval. Never commit secrets. Do not put the owner's personal details in code, commits or requests to outside services.
@@ -56,12 +60,23 @@ Work on branch `claude/dreamy-allen-elqlqt`: commit, then `git push -u origin cl
 - If the working folder has no `origin`, do not add one by hand if that is refused. Say so, and either send the changed files to the owner or ask them to start a session from the repository. Earlier sessions had to push file by file through a GitHub tool; that is no longer available.
 - **Always verify after pushing:** compare changed files with the remote copy using `gh api -H "Accept: application/vnd.github.raw" repos/<owner>/<repo>/contents/<path>?ref=<branch>` and `cmp` (reading works; writing through `gh api` is blocked). Typing long files by hand once produced wrong Hungarian words, so generate data from source files with a script where possible.
 - Never commit deletions you were not asked for; the folder can be out of date. Fetch first and compare with the remote.
-- The owner runs the app on Windows: download the branch ZIP, `npm install`, `npx expo start --clear` (`npx.cmd` if PowerShell blocks `npx`). The `assets/` folder (Expo's default placeholder icons) is in the repository, so nothing needs copying.
+- The owner runs the app on Windows from a git clone (`Documents\GitHub\gulfanalizalopp`): keep `npx expo start` running, `git pull` in a second window, the phone refreshes. `npm install` and `--clear` only when `package.json` changed, and say so in your message. A ZIP download also works. The `assets/` folder (Expo's default placeholder icons) is in the repository, so nothing needs copying.
+- Test findings come from the owner's phone as screenshots. Fix what they show, say what you changed, and do not claim it works until they confirm.
 
-## 6. Design
+## 6. Adding Hungarian courses
+
+The federation's Golfigo site blocks automated reading, so do not fetch it. The owner saves two pages per course in a browser (`Ctrl+S`): the holes page (tab "Szakaszok") and the tees page (tab "Elutok", with SR, CR and length). Then:
+
+```bash
+python3 -I tools/golfigo_extract.py HOLES.htm TEES.htm --id <slug> --name "<Course name>"
+```
+
+The script prints the course code and checks that every tee's hole lengths add up to the printed total, every hole has a length for every tee, and the stroke indexes are valid. If a check fails, do not add the course; ask the owner for the right page (a duplicate or wrong-course file is the usual cause, check the title inside the file). Paste the block above `BUILTIN_COURSES` in `src/domain/courses.ts`, add the constant to that list, run `npx tsc --noEmit`, and add a log line to `MANIFEST.md`. A 9-hole course uses half of the 1-18 stroke index scale and a 9-hole rating (about 35); validation allows this. The federation asked for no credit, so no source line is shown.
+
+## 7. Design
 
 Dark first (navy and slate with lime or emerald accent) plus a light mode for use in sun. Large touch targets, readable on a course in daylight, one clear next action per screen. Every button must do something; no placeholder charts. Include empty, error and offline states. Keep the five tabs: Home, Coach, Play, Fitness, My Game; add features inside them before adding tabs.
 
-## 7. Not built yet (do not imply otherwise)
+## 8. Not built yet (do not imply otherwise)
 
 Swing video, GPS and maps, accounts and sync, cloud backup, real AI coaching, more Hungarian courses beyond the nine built in, a CSV or Excel course importer, PDF and photo import of launch-monitor reports, putting and green-miss recording, backup and export, tests in the repository. See `MANIFEST.md`.
