@@ -116,4 +116,28 @@ export const BALATON: Course = {
   ],
 };
 
-export const BUILTIN_COURSES: Course[] = [HENCSE, BALATON];
+/** Birdland Golf & Country Club (B\u00fck). Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+export const BIRDLAND: Course = {
+  id: 'birdland-golf-country-club',
+  name: 'Birdland Golf & Country Club',
+  builtin: true,
+  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
+  holes: [
+    [4, 15], [3, 11], [4, 1], [5, 9], [4, 5], [5, 13], [3, 7], [4, 3], [4, 17],
+    [4, 8], [3, 18], [5, 4], [4, 10], [4, 6], [3, 14], [4, 2], [5, 12], [4, 16],
+  ].map(([par, si]) => ({ par, si })),
+  tees: [
+    hencse('black', 'black', [{ gender: 'men', cr: 74.7, sr: 152 }],
+      [376, 150, 378, 492, 343, 504, 152, 404, 397, 396, 159, 548, 408, 424, 131, 356, 501, 349]),
+    hencse('white', 'white', [{ gender: 'men', cr: 72.6, sr: 145 }],
+      [351, 141, 354, 464, 323, 492, 136, 374, 380, 369, 148, 521, 390, 407, 115, 327, 482, 335]),
+    hencse('yellow', 'yellow', [{ gender: 'men', cr: 71.2, sr: 136 }, { gender: 'women', cr: 76.9, sr: 142 }],
+      [337, 133, 333, 434, 301, 466, 124, 362, 358, 351, 141, 484, 366, 376, 106, 308, 468, 316]),
+    hencse('blue', 'blue', [{ gender: 'men', cr: 69.5, sr: 127 }, { gender: 'women', cr: 74.7, sr: 132 }],
+      [310, 123, 333, 403, 278, 428, 111, 326, 338, 325, 139, 467, 339, 351, 92, 283, 423, 295]),
+    hencse('red', 'red', [{ gender: 'men', cr: 68, sr: 122 }, { gender: 'women', cr: 73.1, sr: 134 }],
+      [288, 114, 314, 370, 272, 398, 82, 304, 319, 315, 128, 445, 332, 342, 92, 271, 392, 277]),
+  ],
+};
+
+export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, HENCSE];
