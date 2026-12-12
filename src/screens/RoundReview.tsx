@@ -3,8 +3,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { Alert } from 'react-native';
 import { Body, Button, Card, H1, H2, Row, Screen, SgValue } from '../components/ui';
-import { deleteRound, getRound, setRoundState, shotsForRound } from '../db';
-import { approachBands, roundScore, roundStrokesGained } from '../domain/strokesGained';
+import { deleteRound, getRound, holeScores, setRoundState, shotsForRound } from '../db';
+import { totalStrokes } from '../domain/stats';
+import { approachBands, roundStrokesGained } from '../domain/strokesGained';
 import type { SgCategory } from '../domain/types';
 import { formatBand } from '../domain/units';
 import { useI18n } from '../i18n';
@@ -16,12 +17,13 @@ export function RoundReview() {
   const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { params } = useRoute<RouteProp<RootStackParams, 'RoundReview'>>();
   const { data } = useLoad(async () => {
-    const [round, shots] = await Promise.all([getRound(params.roundId), shotsForRound(params.roundId)]);
-    return { round, shots };
+    const [round, shots, scores] = await Promise.all([getRound(params.roundId), shotsForRound(params.roundId), holeScores(params.roundId)]);
+    return { round, shots, scores };
   }, [params.roundId]);
 
   if (!data?.round) return null;
-  const { round, shots } = data;
+  const { round, shots, scores } = data;
+  const holesScored = Object.keys(scores).length;
   const { totals } = roundStrokesGained(shots);
   const bands = approachBands(shots, system);
   const cats: SgCategory[] = ['tee', 'approach', 'short', 'putting'];
@@ -38,9 +40,15 @@ export function RoundReview() {
       <H1>{round.course}</H1>
       <Card>
         <H2>{t('review.score')}</H2>
-        <Body style={{ fontSize: 40, lineHeight: 48, fontWeight: '800' }}>{roundScore(shots)}</Body>
-        <Body muted>{t('review.shotsDate', { n: shots.length, date: date(round.playedAt) })}</Body>
+        <Body style={{ fontSize: 40, lineHeight: 48, fontWeight: '800' }}>{totalStrokes(scores, shots)}</Body>
+        <Body muted>{holesScored > 0 ? t('review.scoreMeta', { holes: holesScored, shots: shots.length, date: date(round.playedAt) }) : t('review.shotsDate', { n: shots.length, date: date(round.playedAt) })}</Body>
       </Card>
+      {shots.length === 0 && (
+        <Card>
+          <Body muted>{t('review.noShots')}</Body>
+        </Card>
+      )}
+      {shots.length > 0 && (
       <Card>
         <H2>{t('review.sg')}</H2>
         {cats.map((c) => (
@@ -55,10 +63,13 @@ export function RoundReview() {
         </Row>
         <Body muted>{t('review.placeholder')}</Body>
       </Card>
+      )}
+      {shots.length > 0 && (
       <Card>
         <H2>{t('review.opp')}</H2>
         <Body>{t('review.oppBody', { cat: t(`sg.${worst}`), v: { n: totals[worst], d: 2 } })}</Body>
       </Card>
+      )}
       {bands.length > 0 && (
         <Card>
           <H2>{t('review.approachBands')}</H2>

@@ -8,8 +8,8 @@ export function completedScore(round: Round, shots: Shot[]): number | null {
   return holed.size >= round.holes ? roundScore(shots) : null;
 }
 
-export function averageScore(rounds: { round: Round; shots: Shot[] }[]): { avg: number; n: number } | null {
-  const scores = rounds.map((r) => completedScore(r.round, r.shots)).filter((x): x is number => x !== null);
+export function averageScore(rounds: { round: Round; shots: Shot[]; strokes?: number | null }[]): { avg: number; n: number } | null {
+  const scores = rounds.map((r) => r.strokes ?? completedScore(r.round, r.shots)).filter((x): x is number => x !== null);
   if (!scores.length) return null;
   return { avg: scores.reduce((a, b) => a + b, 0) / scores.length, n: scores.length };
 }
@@ -48,4 +48,10 @@ export function formatMinutes(min: number): string {
 export function greeting(now = new Date()): string {
   const h = now.getHours();
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/** Total strokes of a round: the entered hole scores when there are any, otherwise counted from the shots. */
+export function totalStrokes(scores: Record<number, number>, shots: Shot[]): number {
+  const entered = Object.values(scores);
+  return entered.length ? entered.reduce((a, b) => a + b, 0) : roundScore(shots);
 }

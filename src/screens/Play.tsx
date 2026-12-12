@@ -3,10 +3,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, Select } from '../components/ui';
-import { createRound, getProfile, getRoundState, listRounds, setRoundState, shotsForRound } from '../db';
+import { createRound, getProfile, getRoundState, holeScores, listRounds, setRoundState, shotsForRound } from '../db';
 import { listCourses, saveRoundPlan } from '../db/courses';
 import { Course, courseCountry, courseHandicap, coursePar, Gender, ratingFor, teeLength } from '../domain/courses';
-import { roundScore } from '../domain/strokesGained';
+import { totalStrokes } from '../domain/stats';
 import type { Round } from '../domain/types';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
@@ -30,13 +30,18 @@ export function Play() {
     const rs = await listRounds();
     return Promise.all(
       rs.map(async (r) => {
-        const shots = await shotsForRound(r.id);
+        const [shots, sc] = await Promise.all([shotsForRound(r.id), holeScores(r.id)]);
         const last = shots[shots.length - 1];
+        let hole = last ? (last.endLie === 'holed' ? last.hole + 1 : last.hole) : 1;
+        if (Object.keys(sc).length > 0) {
+          hole = r.holes;
+          for (let h = 1; h <= r.holes; h++) if (sc[h] === undefined) { hole = h; break; }
+        }
         return {
           r,
-          score: roundScore(shots),
+          score: totalStrokes(sc, shots),
           state: await getRoundState(r.id),
-          hole: last ? (last.endLie === 'holed' ? last.hole + 1 : last.hole) : 1,
+          hole,
         };
       }),
     );

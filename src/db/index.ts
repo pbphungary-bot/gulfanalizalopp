@@ -52,6 +52,10 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
           end_lie TEXT NOT NULL, end_dist REAL NOT NULL, penalty INTEGER NOT NULL DEFAULT 0
         );
         CREATE INDEX IF NOT EXISTS idx_shots_round ON shots(round_id);
+        CREATE TABLE IF NOT EXISTS hole_scores (
+          round_id INTEGER NOT NULL, hole INTEGER NOT NULL, strokes INTEGER NOT NULL,
+          PRIMARY KEY (round_id, hole)
+        );
         CREATE TABLE IF NOT EXISTS drill_logs (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           drill_id TEXT NOT NULL, category TEXT NOT NULL, logged_at TEXT NOT NULL,
@@ -120,6 +124,7 @@ export async function getRound(id: number): Promise<Round | null> {
 export async function deleteRound(id: number): Promise<void> {
   const db = await getDb();
   await db.runAsync('DELETE FROM shots WHERE round_id = ?', id);
+  await db.runAsync('DELETE FROM hole_scores WHERE round_id = ?', id);
   await db.runAsync('DELETE FROM rounds WHERE id = ?', id);
 }
 
@@ -155,9 +160,37 @@ export async function shotsForRound(roundId: number): Promise<Shot[]> {
   return rows.map(toShot);
 }
 
-export async function shotsByRound(limit = 10): Promise<{ round: Round; shots: Shot[] }[]> {
+/** Strokes the player entered for each hole of a round, by hole number. */
+export async function holeScores(roundId: number): Promise<Record<number, number>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ hole: number; strokes: number }>('SELECT hole, strokes FROM hole_scores WHERE round_id = ?', roundId);
+  return Object.fromEntries(rows.map((r) => [r.hole, r.strokes]));
+}
+
+export async function setHoleScore(roundId: number, hole: number, strokes: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('INSERT OR REPLACE INTO hole_scores (round_id, hole, strokes) VALUES (?, ?, ?)', roundId, hole, strokes);
+}
+
+/** Remove the latest shot on one hole (not the latest shot of the whole round). */
+export async function deleteLastShotOfHole(roundId: number, hole: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    'DELETE FROM shots WHERE id = (SELECT id FROM shots WHERE round_id = ? AND hole = ? ORDER BY id DESC LIMIT 1)',
+    roundId, hole,
+  );
+}
+
+/** `strokes` is the total of the entered hole scores, or null until every hole of the round has one. */
+export async function shotsByRound(limit = 10): Promise<{ round: Round; shots: Shot[]; strokes: number | null }[]> {
   const rounds = (await listRounds()).slice(0, limit);
-  return Promise.all(rounds.map(async (round) => ({ round, shots: await shotsForRound(round.id) })));
+  return Promise.all(
+    rounds.map(async (round) => {
+      const [shots, sc] = await Promise.all([shotsForRound(round.id), holeScores(round.id)]);
+      const values = Object.values(sc);
+      return { round, shots, strokes: values.length >= round.holes ? values.reduce((a, b) => a + b, 0) : null };
+    }),
+  );
 }
 
 export async function addDrillLog(l: Omit<DrillLog, 'id'>): Promise<void> {
