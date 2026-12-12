@@ -69,6 +69,7 @@ export function RoundScreen() {
   const planned = plan && hole <= plan.course.holes.length
     ? { par: plan.course.holes[hole - 1].par, si: plan.course.holes[hole - 1].si, length: plan.tee.lengths[hole - 1] }
     : null;
+  const roundDone = !!plan && hole > plan.course.holes.length;
   const curPar = holeStarted ? holeShots[0].par : planned ? planned.par : par;
 
   const start = last
@@ -140,7 +141,13 @@ export function RoundScreen() {
         <Body muted>{t('course.holeInfo', { par: planned.par, si: planned.si, len: len(planned.length) })}</Body>
       )}
 
-      {!holeStarted && !planned && (
+      {roundDone && (
+        <Card>
+          <Body>{t('round.allDone')}</Body>
+        </Card>
+      )}
+
+      {!roundDone && !holeStarted && !planned && (
         <Card>
           <H2>{t('round.setup')}</H2>
           <ChipRow>
@@ -152,6 +159,7 @@ export function RoundScreen() {
         </Card>
       )}
 
+      {!roundDone && (
       <Card>
         <H2>
           {Number.isNaN(start.dist)
@@ -184,12 +192,15 @@ export function RoundScreen() {
         )}
         <Button label={t('round.saveShot')} onPress={() => save()} disabled={!canSave} />
       </Card>
+      )}
 
+      {!roundDone && (
       <Card>
         <H2>{t('round.holeOutTitle')}</H2>
         <Body muted>{t('round.holeOutHint')}</Body>
         <Button label={t('round.nextHole')} onPress={() => save(true)} disabled={!canHole} />
       </Card>
+      )}
 
       <Row>
         <Button label={t('round.prevHole')} variant="secondary" onPress={() => setHole(hole - 1)} disabled={hole <= 1} flex />

@@ -20,7 +20,7 @@ The app icon and splash images (`assets/`) are not in the repository. Copy the `
 ## What it does today
 
 - **Languages and units:** English and Hungarian; metres by default, switchable to yards (feet on the green).
-- **Courses:** built-in Hencse National with tees, ratings and hole data, plus a form to add your own. Pick a course, tee and rating when starting a round and hole data fills in.
+- **Courses:** nine Hungarian courses built in (Balaton, Birdland, Botaniq Máriavölgyi, Budapest Highland, Forest Hills, Hencse National, Magyar Golf Club, Old Lake, Zala Springs) with tees, ratings and hole data, plus a form to add your own. Pick a course, tee and rating when starting a round and hole data fills in. 9-hole courses are supported.
 - **Play:** fast shot-by-shot tracking with a separate Next hole step, then a round review with strokes gained by category and approach by distance.
 - **Coach:** a weekly plan built from where you lose strokes, with drills and gym sessions. The logic is rule-based and transparent (`src/domain/coach.ts`).
 - **Fitness:** gym log with a rest timer and suggested next weights.
