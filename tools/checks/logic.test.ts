@@ -3,14 +3,15 @@ const assert = require('node:assert/strict');
 import { buildWeeklyPlan, diagnose } from './src/domain/coach';
 import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
 import { DRILLS, drillText } from './src/domain/drills';
-import { GYM_TEMPLATES, gymWhy, prescription } from './src/domain/gym';
+import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
+import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
 import { summarizeGir, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
 import { drillEffects } from './src/domain/progress';
 import { clubGaps, compareGroups, detectRangeMapping, detectRangeUnits, parsePath, parseSide, rangeReport, rangeShotsFromTable, rangeTrends, weekStartOf } from './src/domain/range';
 import { findSignals, rankDrills } from './src/domain/signals';
 import { expectedStrokes, shotStrokesGained } from './src/domain/strokesGained';
-import { DEFAULT_PROFILE } from './src/domain/types';
+import { BODY_AREAS, DEFAULT_PROFILE, FAULTS, GYM_WISHES } from './src/domain/types';
 import { weaknessBoard } from './src/domain/weakness';
 import { en } from './src/i18n/en';
 import { hu } from './src/i18n/hu';
@@ -150,9 +151,9 @@ check('every drill and gym card has its text in both languages', () => {
     const keys = ['name', 'goal', 'rule', 'setup', ...Array.from({ length: d.steps }, (_, i) => `step.${i + 1}`)];
     for (const k of keys) for (const dict of dicts) assert.ok(dict[`drill.${d.id}.${k}`], `drill.${d.id}.${k}`);
   }
-  const ex = (id: string) => Object.values(GYM_TEMPLATES).flatMap((x) => x.exercises).find((e) => e.id === id)!;
-  for (const id of ['hip-9090', 'hip-thrust', 'mb-throw', 'dead-bug', 'side-plank']) {
-    for (const k of ['setup', 'how', 'success']) for (const dict of dicts) assert.ok(dict[`gym.ex.${id}.${k}`], `${id} ${k}`);
+  const ex = (id: string) => GYM_BY_ID[id];
+  for (const e of GYM_LIBRARY) {
+    for (const k of ['', '.setup', '.how', '.success']) for (const dict of [gymEn, gymHu]) assert.ok(dict[`gym.ex.${e.id}${k}`], `${e.id}${k}`);
   }
   assert.equal(drillText(DRILLS.find((x) => x.id === 'app-distance-ladder')!, makeT('en'), 'imperial').dose, 'Dose: 3 × 5 balls, about 15 min');
   assert.equal(prescription(ex('side-plank'), makeT('en')), '3 × 30 s each side');
@@ -160,6 +161,59 @@ check('every drill and gym card has its text in both languages', () => {
   assert.equal(gymWhy(ex('hip-thrust'), p)?.k, 'gymwhy.fault');
   assert.equal(gymWhy(ex('dead-bug'), p)?.k, 'gymwhy.backCare');
   assert.equal(gymWhy(ex('mb-throw'), p), null);          // no reason invented
+  assert.equal(gymWhy(ex('mb-throw'), { ...p, gymWishes: ['power'] })?.k, 'gymwhy.wish');
+});
+
+check('gym library: tags are valid and every exercise has a card', () => {
+  const ids = GYM_LIBRARY.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length, 'unique ids');
+  assert.ok(ids.length >= 60 && ids.length <= 100, `library size ${ids.length}`);
+  assert.deepEqual([...GYM_CARD_IDS].sort(), [...ids].sort(), 'card text for exactly the library');
+  for (const e of GYM_LIBRARY) {
+    assert.ok(e.muscles.length > 0 && e.goals.length > 0, `${e.id} tags`);
+    for (const f of e.faults) assert.ok((FAULTS as readonly string[]).includes(f), `${e.id} fault ${f}`);
+    for (const a of e.avoid) assert.ok((BODY_AREAS as readonly string[]).includes(a), `${e.id} avoid ${a}`);
+    for (const g of e.goals) assert.ok((GYM_WISHES as readonly string[]).includes(g), `${e.id} goal ${g}`);
+    assert.ok(e.kind !== 'weight' || e.step > 0, `${e.id} needs a kg step`);
+    assert.ok(e.repsLow <= e.repsHigh && e.sets >= 2, `${e.id} dose`);
+  }
+  for (const w of GYM_WISHES) assert.ok(GYM_LIBRARY.some((e) => e.goals.includes(w)), `goal ${w} has exercises`);
+  // Never a literal distance unit in card text; kg is fine
+  for (const [k, v] of Object.entries({ ...gymEn, ...gymHu })) assert.ok(!/\d\s?(m|yd|ft|cm)(?!\p{L})/u.test(v), `${k}: ${v}`);
+});
+
+check('gym planner filters by profile', () => {
+  const ids = (xs: { ex: { id: string } }[]) => xs.map((x) => x.ex.id);
+  // Nothing told: the original workouts, so logged history carries on
+  assert.deepEqual(ids(gymSession('strength', null)), ['squat', 'rdl', 'hip-thrust', 'split-squat', 'row', 'pallof']);
+  assert.deepEqual(ids(gymSession('power', null)), ['mb-throw', 'box-jump', 'woodchop', 'landmine']);
+  assert.deepEqual(ids(gymSession('mobility', null)), ['thoracic', 'hip-9090', 'shoulder-car', 'ankle-rocks', 'dead-bug', 'side-plank']);
+  const base: any = { ...DEFAULT_PROFILE, gymDaysPerWeek: 2 };
+  // Bodyweight only
+  for (const tpl of ['strength', 'power', 'mobility'] as const) {
+    const s = gymSession(tpl, { ...base, equipment: [] });
+    assert.ok(s.length >= 4, `${tpl} bodyweight has enough`);
+    assert.ok(s.every((x) => x.ex.equip === 'none'), `${tpl} bodyweight only`);
+  }
+  assert.ok(gymSession('strength', { ...base, hasGym: false }).every((x) => x.ex.equip === 'none'));
+  // Bands only: band or bodyweight
+  assert.ok(gymSession('power', { ...base, equipment: ['band'] }).every((x) => x.ex.equip === 'none' || x.ex.equip === 'band'));
+  // Sore knee: nothing that loads the knee
+  for (const tpl of ['strength', 'power', 'mobility'] as const) {
+    assert.ok(gymSession(tpl, { ...base, injuries: ['knee'] }).every((x) => !x.ex.avoid.includes('knee')), `${tpl} knee`);
+  }
+  // Beginner: nothing harder
+  assert.ok(gymSession('strength', { ...base, gymLevel: 1 }).every((x) => x.ex.level === 1));
+  // A wish adds a matching exercise; a named fault ranks its exercises first
+  assert.ok(gymSession('strength', { ...base, gymWishes: ['shoulders'] }).some((x) => x.ex.pattern === 'shoulder'));
+  assert.ok(gymSession('mobility', { ...base, gymWishes: ['balance'] }).some((x) => x.ex.pattern === 'balance'));
+  assert.ok(gymSession('strength', { ...base, faults: ['slide'] }).filter((x) => x.ex.faults.includes('slide')).length >= 3);
+  // One gym day a week: a mobility exercise is added, with its reason
+  const one = gymSession('strength', { ...base, gymDaysPerWeek: 1 });
+  assert.equal(one[one.length - 1].ex.cat, 'mobility');
+  assert.equal(one[one.length - 1].extra?.k, 'gymwhy.oneDay');
+  // Same profile, same list (so weights can progress)
+  assert.deepEqual(ids(gymSession('power', base)), ids(gymSession('power', base)));
 });
 
 check('strokes gained baseline tables', () => {

@@ -148,8 +148,14 @@ export const FAULT_GYM: Partial<Record<Fault, NonNullable<PlannedSession['gymTem
   earlyExt: 'mobility', slide: 'strength', overSwing: 'mobility', limitedTurn: 'mobility', lowSpeed: 'power', backStrain: 'mobility',
 };
 
+/** Which workout type serves each gym wish best. */
+export const WISH_GYM: Record<string, NonNullable<PlannedSession['gymTemplate']>> = {
+  strength: 'strength', power: 'power', mobility: 'mobility', backCare: 'mobility',
+  hipMobility: 'mobility', glutes: 'strength', core: 'strength', shoulders: 'strength', balance: 'mobility',
+};
+
 function gymRotation(wishes: readonly string[] | undefined, faults: readonly Fault[] | undefined): typeof GYM_ROTATION {
-  const wanted = new Set<string>([...(wishes ?? []).map((w) => (w === 'backCare' ? 'mobility' : w)), ...(faults ?? []).map((f) => FAULT_GYM[f] ?? '')]);
+  const wanted = new Set<string>([...(wishes ?? []).map((w) => WISH_GYM[w] ?? ''), ...(faults ?? []).map((f) => FAULT_GYM[f] ?? '')]);
   const first = GYM_ROTATION.filter((g) => wanted.has(g));
   return first.length ? [...first, ...GYM_ROTATION.filter((g) => !first.includes(g))] : GYM_ROTATION;
 }

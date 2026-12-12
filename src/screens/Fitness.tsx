@@ -1,27 +1,30 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { GymDetail } from '../components/Cards';
 import { InjuryNote } from '../components/InjuryNote';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, Vibration, View } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Eyebrow, H1, H2, Row, Screen } from '../components/ui';
 import { getPlan, getProfile } from '../db';
-import type { Profile } from '../domain/types';
+import type { RootStackParams } from '../navigation';
+import type { Msg, Profile } from '../domain/types';
 import { deleteGymSet, GymSet, lastSessionSets, localDay, logGymSet, sessionsSince, setsToday } from '../db/gym';
-import { GYM_TEMPLATES, GymExercise, GymTemplateKey, prescription } from '../domain/gym';
+import { GYM_TEMPLATE_KEYS, GymExercise, GymTemplateKey, gymSession, prescription } from '../domain/gym';
 import { formatSets, suggestNext } from '../domain/progression';
 import { startOfWeek } from '../domain/stats';
 import { useI18n } from '../i18n';
 import { space, TAP, useTheme } from '../theme';
 import { useLoad } from '../useLoad';
 
-const TEMPLATE_KEYS: GymTemplateKey[] = ['strength', 'power', 'mobility'];
 const todayIndex = () => (new Date().getDay() + 6) % 7;
 
 interface Inputs { w: string; r: string }
 
 function ExerciseCard({
-  ex, today, last, inputs, onChange, onLog, onDelete, profile,
+  ex, today, last, inputs, onChange, onLog, onDelete, profile, extra,
 }: {
   profile: Profile | null;
+  extra?: Msg;
   ex: GymExercise; today: GymSet[]; last: GymSet[]; inputs: Inputs;
   onChange: (next: Inputs) => void; onLog: () => void; onDelete: (id: number) => void;
 }) {
@@ -41,16 +44,16 @@ function ExerciseCard({
         <H2>{name}</H2>
         <Text style={{ color: c.muted }}>{prescription(ex, t)}</Text>
       </Row>
-      <GymDetail ex={ex} profile={profile} />
+      <GymDetail ex={ex} profile={profile} extra={extra} />
       <Text style={{ color: c.muted, fontSize: 13 }}>
-        {last.length ? t('fit.last', { sets: sec ? last.map((s) => t('gym.secUnit', { n: s.reps })).join(', ') : formatSets(last, t) }) : t('fit.never')}
+        {last.length ? t('fit.last', { sets: sec ? last.map((s) => (s.weight !== null ? t('fit.setWSec', { n: s.setNo, w: s.weight, r: s.reps }) : t('gym.secUnit', { n: s.reps }))).join(', ') : formatSets(last, t) }) : t('fit.never')}
       </Text>
       <Text style={{ color: c.text, fontSize: 14 }}>{sec ? t('gym.holdNote') : tm(suggestion.msg)}</Text>
 
       {today.map((s) => (
         <Row key={s.id} style={{ justifyContent: 'space-between' }}>
           <Text style={{ color: c.good, fontWeight: '700' }}>
-            ✓ {s.weight !== null ? t('fit.setW', { n: s.setNo, w: s.weight, r: s.reps }) : sec ? t('fit.setSec', { n: s.setNo, r: s.reps }) : t('fit.set', { n: s.setNo, r: s.reps })}
+            ✓ {s.weight !== null && sec ? t('fit.setWSec', { n: s.setNo, w: s.weight, r: s.reps }) : s.weight !== null ? t('fit.setW', { n: s.setNo, w: s.weight, r: s.reps }) : sec ? t('fit.setSec', { n: s.setNo, r: s.reps }) : t('fit.set', { n: s.setNo, r: s.reps })}
           </Text>
           <Pressable
             accessibilityRole="button" accessibilityLabel={t('fit.delSetLabel', { n: s.setNo })} onPress={() => onDelete(s.id)}
@@ -87,14 +90,15 @@ export function Fitness() {
   const [inputs, setInputs] = useState<Record<string, Inputs>>({});
   const picked = useRef(false);
 
-  const { data: profile } = useLoad(getProfile);
+  const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { data, reload } = useLoad(async () => {
-    const plan = await getPlan();
-    const exercises = GYM_TEMPLATES[template].exercises;
-    const per = await Promise.all(exercises.map(async (e) => ({ id: e.id, today: await setsToday(e.id), last: await lastSessionSets(e.id) })));
+    const [plan, profile] = await Promise.all([getPlan(), getProfile()]);
+    const picks = gymSession(template, profile);
+    const per = await Promise.all(picks.map(async ({ ex: e }) => ({ id: e.id, today: await setsToday(e.id), last: await lastSessionSets(e.id) })));
     const done = await sessionsSince(localDay(startOfWeek()));
-    return { plan, per, done };
+    return { plan, profile, picks, per, done };
   }, [template]);
+  const profile = data?.profile ?? null;
 
   // The first time the plan loads, open today's planned gym workout if there is one.
   useEffect(() => {
@@ -120,7 +124,6 @@ export function Fitness() {
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   const plannedGym = data?.plan?.sessions.filter((s) => s.kind === 'gym').length ?? 0;
-  const tpl = GYM_TEMPLATES[template];
 
   const log = async (ex: GymExercise) => {
     const per = data?.per.find((p) => p.id === ex.id);
@@ -157,7 +160,7 @@ export function Fitness() {
       </View>
 
       <ChipRow>
-        {TEMPLATE_KEYS.map((k) => (
+        {GYM_TEMPLATE_KEYS.map((k) => (
           <Chip key={k} label={t(`gym.tpl.${k}.title`)} selected={template === k} onPress={() => setTemplate(k)} />
         ))}
       </ChipRow>
@@ -177,7 +180,8 @@ export function Fitness() {
         <Body muted style={{ fontSize: 12 }}>{t('fit.timerNote')}</Body>
       </Card>
 
-      {tpl.exercises.map((ex) => {
+      <Body muted style={{ fontSize: 13 }}>{t('fit.picked')}</Body>
+      {(data?.picks ?? []).map(({ ex, extra }) => {
         const per = data?.per.find((p) => p.id === ex.id);
         const sug = suggestNext(ex, per?.last ?? null);
         const inp = inputs[ex.id] ?? { w: sug.weight !== null ? String(sug.weight) : '', r: String(ex.repsLow) };
@@ -185,7 +189,8 @@ export function Fitness() {
           <ExerciseCard
             key={ex.id}
             ex={ex}
-            profile={profile ?? null}
+            profile={profile}
+            extra={extra}
             today={per?.today ?? []}
             last={per?.last ?? []}
             inputs={inp}
@@ -195,6 +200,8 @@ export function Fitness() {
           />
         );
       })}
+
+      <Button label={t('fit.libraryOpen')} variant="secondary" onPress={() => nav.navigate('GymLibrary')} />
 
       <Card>
         <Eyebrow>{t('home.thisWeek')}</Eyebrow>
