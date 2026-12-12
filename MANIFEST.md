@@ -101,6 +101,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 Newest first. Facts only.
 
 ```text
+2026-12-19  Added the default placeholder icons (`assets/`) to the repository so a downloaded ZIP runs without copying anything. Final artwork still to be made.
 2026-12-18  Federation confirmed: no credit wanted. Removed the course source line from the app and the credit requirement from CLAUDE.md and this file. tsc passed.
 2026-12-17  Magyar Golf Club added (4 tees, 6 ratings, 18 holes) from saved Golfigo pages; all four tee totals match. Nine courses are now built in. tsc and text check passed. Not run on a device.
 2026-12-16  Botaniq Máriavölgyi Golf Klub added (6 tees including new gold tee colour, 10 ratings, 18 holes) from saved Golfigo pages; all six tee totals match. Magyar Golf Club still waits for its tees page (the Old Lake file was sent again by mistake). tsc and text check passed. Not run on a device.
