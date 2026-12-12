@@ -7,24 +7,28 @@ import type { SgCategory } from '../domain/types';
 import { useI18n } from '../i18n';
 import { useLoad } from '../useLoad';
 import { ClubDistances } from './ClubDistances';
-import { summarizeGreens, summarizeTee } from '../domain/greens';
+import { summarizeGir, summarizeGreens, summarizeTee } from '../domain/greens';
 import { PuttingSection } from './PuttingSection';
+import { TrendsSection } from './TrendsSection';
 import { Tiger5Section } from './Tiger5Section';
 
 const CATS: SgCategory[] = ['tee', 'approach', 'short', 'putting'];
 
 export function MyGame() {
   const { t, tm, system } = useI18n();
-  const [view, setView] = useState<'overview' | 'clubs'>('overview');
+  const [view, setView] = useState<'overview' | 'trends' | 'clubs'>('overview');
   const { data } = useLoad(async () => {
-    const [rounds, logs, profile] = await Promise.all([shotsByRound(10), listDrillLogs(), getProfile()]);
+    const [rounds, logs, profile] = await Promise.all([shotsByRound(20), listDrillLogs(), getProfile()]);
+    const recent = rounds.slice(0, 10);
     return {
-      diag: diagnose(rounds.map((r) => r.shots), system),
+      all: rounds,
+      diag: diagnose(recent.map((r) => r.shots), system),
       logs,
-      count: rounds.length,
-      tiger5: summarizeTiger5(rounds),
-      greens: summarizeGreens(rounds.flatMap((r) => r.shots)),
-      tee: summarizeTee(rounds.flatMap((r) => r.shots)),
+      count: recent.length,
+      tiger5: summarizeTiger5(recent),
+      greens: summarizeGreens(recent.flatMap((r) => r.shots)),
+      gir: summarizeGir(recent.flatMap((r) => r.shots)),
+      tee: summarizeTee(recent.flatMap((r) => r.shots)),
       handicap: profile?.handicap ?? null,
     };
   });
@@ -34,10 +38,13 @@ export function MyGame() {
       <H1>{t('mg.title')}</H1>
       <ChipRow>
         <Chip label={t('mg.overview')} selected={view === 'overview'} onPress={() => setView('overview')} />
+        <Chip label={t('mg.trends')} selected={view === 'trends'} onPress={() => setView('trends')} />
         <Chip label={t('mg.clubs')} selected={view === 'clubs'} onPress={() => setView('clubs')} />
       </ChipRow>
 
       {view === 'clubs' && <ClubDistances />}
+
+      {view === 'trends' && data && <TrendsSection rounds={data.all} />}
 
       {view === 'overview' && data && (
         <>
@@ -98,7 +105,7 @@ export function MyGame() {
               );
             })}
           </Card>
-          <PuttingSection greens={data.greens} tee={data.tee} />
+          <PuttingSection greens={data.greens} tee={data.tee} gir={data.gir} />
         </>
       )}
     </Screen>

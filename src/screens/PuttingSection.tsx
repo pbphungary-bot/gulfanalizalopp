@@ -1,15 +1,15 @@
 import React from 'react';
 import { Body, Card, H2, Row } from '../components/ui';
-import { GreenStats, hasGreenData, TeeStats } from '../domain/greens';
+import { GirStats, GreenStats, hasGreenData, TeeStats } from '../domain/greens';
 import { useI18n } from '../i18n';
 
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
 /** Putting, short-game and tee-shot numbers from the shots the player recorded. */
-export function PuttingSection({ greens, tee }: { greens: GreenStats; tee: TeeStats }) {
+export function PuttingSection({ greens, tee, gir }: { greens: GreenStats; tee: TeeStats; gir: GirStats }) {
   const { t, num, short, len } = useI18n();
 
-  if (!hasGreenData(greens, tee)) {
+  if (!hasGreenData(greens, tee) && gir.holes === 0) {
     return (
       <Card>
         <H2>{t('gr.title')}</H2>
@@ -28,9 +28,24 @@ export function PuttingSection({ greens, tee }: { greens: GreenStats; tee: TeeSt
     <Card>
       <H2>{t('gr.title')}</H2>
 
+      {gir.holes > 0 && (
+        <>
+          <Body style={{ fontWeight: '800' }}>{t('gr.approach')}</Body>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Body>{t('gr.gir')}</Body>
+            <Body style={{ fontWeight: '800' }}>{t('gr.ofN', { a: gir.hit, b: gir.holes })} ({pct(gir.hit, gir.holes)}%)</Body>
+          </Row>
+          {gir.missed.total > 0 && (
+            <Body muted>
+              {t('gr.girMiss', { n: gir.missed.total })}: {t('miss.left')} {pct(gir.missed.left, gir.missed.total)}% {'·'} {t('miss.right')} {pct(gir.missed.right, gir.missed.total)}% {'·'} {t('miss.short')} {pct(gir.missed.short, gir.missed.total)}% {'·'} {t('miss.long')} {pct(gir.missed.long, gir.missed.total)}%
+            </Body>
+          )}
+        </>
+      )}
+
       {greens.holes > 0 && (
         <>
-          <Body style={{ fontWeight: '800' }}>{t('gr.putting')} <Body muted>({t('gr.holesN', { n: greens.holes })})</Body></Body>
+          <Body style={{ fontWeight: '800', marginTop: 8 }}>{t('gr.putting')} <Body muted>({t('gr.holesN', { n: greens.holes })})</Body></Body>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body>{t('gr.puttsPerHole')}</Body>
             <Body style={{ fontWeight: '800' }}>{greens.puttsPerHole === null ? '–' : num(greens.puttsPerHole, 2)}</Body>
@@ -115,6 +130,12 @@ export function PuttingSection({ greens, tee }: { greens: GreenStats; tee: TeeSt
             <Body>{t('gr.teeMissRight')}</Body>
             <Body style={{ fontWeight: '800' }}>{tee.missRight}</Body>
           </Row>
+          {tee.missShort + tee.missLong > 0 && (
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Body>{t('gr.teeMissShortLong')}</Body>
+              <Body style={{ fontWeight: '800' }}>{tee.missShort} / {tee.missLong}</Body>
+            </Row>
+          )}
           {tee.avgOfflineM !== null && (
             <Row style={{ justifyContent: 'space-between' }}>
               <Body>{t('gr.avgOff', { n: tee.offlineCount })}</Body>

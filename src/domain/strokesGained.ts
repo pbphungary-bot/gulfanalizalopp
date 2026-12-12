@@ -8,6 +8,9 @@ import type { Lie, SgCategory, Shot } from './types';
  * them with a properly licensed or validated reference dataset (see README).
  */
 
+/** Name and version of the expected-strokes table below. Shown next to every strokes-gained number. */
+export const SG_BASELINE = { id: 'placeholder', version: 1, validated: false } as const;
+
 type Pt = [number, number];
 
 const FAIRWAY_YDS: Pt[] = [
