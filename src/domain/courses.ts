@@ -32,6 +32,8 @@ export interface Course {
   tees: Tee[];
   /** Shipped with the app, so it cannot be deleted */
   builtin?: boolean;
+  /** Where the course data comes from, shown to the player */
+  source?: string;
 }
 
 export const coursePar = (c: Pick<Course, 'holes'>) => c.holes.reduce((a, h) => a + h.par, 0);
@@ -92,4 +94,26 @@ export const HENCSE: Course = {
   ],
 };
 
-export const BUILTIN_COURSES: Course[] = [HENCSE];
+/** Balaton Golf Club. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+export const BALATON: Course = {
+  id: 'balaton-golf-club',
+  name: 'Balaton Golf Club',
+  builtin: true,
+  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
+  holes: [
+    [5, 8], [4, 18], [5, 14], [3, 16], [4, 4], [4, 10], [4, 12], [4, 6], [3, 2],
+    [4, 1], [4, 11], [5, 7], [4, 3], [4, 15], [3, 13], [5, 17], [3, 9], [4, 5],
+  ].map(([par, si]) => ({ par, si })),
+  tees: [
+    hencse('white', 'white', [{ gender: 'men', cr: 73.6, sr: 132 }],
+      [511, 314, 483, 171, 377, 331, 363, 357, 184, 413, 344, 483, 366, 344, 155, 481, 174, 373]),
+    hencse('yellow', 'yellow', [{ gender: 'men', cr: 71.1, sr: 133 }, { gender: 'women', cr: 78.1, sr: 130 }],
+      [495, 294, 473, 146, 355, 298, 345, 334, 162, 402, 332, 457, 336, 264, 131, 462, 164, 339]),
+    hencse('blue', 'blue', [{ gender: 'men', cr: 69.4, sr: 126 }, { gender: 'women', cr: 75.8, sr: 133 }],
+      [480, 277, 455, 135, 325, 275, 321, 326, 135, 379, 314, 432, 326, 262, 120, 437, 153, 323]),
+    hencse('red', 'red', [{ gender: 'men', cr: 67.1, sr: 120 }, { gender: 'women', cr: 72.9, sr: 131 }],
+      [463, 242, 418, 123, 298, 241, 299, 297, 135, 338, 296, 391, 319, 253, 94, 410, 119, 300]),
+  ],
+};
+
+export const BUILTIN_COURSES: Course[] = [HENCSE, BALATON];
