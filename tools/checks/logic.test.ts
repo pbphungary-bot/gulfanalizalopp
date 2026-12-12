@@ -7,7 +7,7 @@ import { GYM_TEMPLATES, gymWhy, prescription } from './src/domain/gym';
 import { summarizeGir, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
 import { drillEffects } from './src/domain/progress';
-import { clubGaps, compareGroups, detectRangeMapping, detectRangeUnits, parsePath, parseSide, rangeReport, rangeShotsFromTable } from './src/domain/range';
+import { clubGaps, compareGroups, detectRangeMapping, detectRangeUnits, parsePath, parseSide, rangeReport, rangeShotsFromTable, rangeTrends, weekStartOf } from './src/domain/range';
 import { findSignals, rankDrills } from './src/domain/signals';
 import { expectedStrokes, shotStrokesGained } from './src/domain/strokesGained';
 import { DEFAULT_PROFILE } from './src/domain/types';
@@ -94,6 +94,29 @@ check('range import, units, letters, missing values', () => {
   assert.deepEqual([cmp.countA, cmp.countB, cmp.small], [2, 2, true]);
   r.shots[2].excluded = true;
   assert.equal(rangeReport(r.shots).find((x) => x.club === '7i')!.n, 3);
+});
+
+check('range trends by week', () => {
+  const shot = (club: string, path: number | null, carry = 150, excluded = false): any =>
+    ({ club, group: '', carryM: carry, totalM: null, sideM: null, clubSpeedKmh: null, ballSpeedKmh: null, smash: null, pathDeg: path, faceDeg: null, backspin: null, sidespin: null, launchDeg: null, excluded });
+  assert.equal(weekStartOf('2026-12-09T12:00:00'), '2026-12-07');   // Wednesday -> Monday
+  assert.equal(weekStartOf('2026-12-13T12:00:00'), '2026-12-07');   // Sunday belongs to the week before
+  const w1 = { date: '2026-12-01T12:00:00', shots: [shot('7i', -4), shot('7i', -4), shot('7i', -4), shot('7i', 9, 150, true), shot('7i', null), shot('PW', 1)] };
+  const w1b = { date: '2026-12-03T12:00:00', shots: [shot('7i', -2), shot('7i', -2), shot('7i', -2)] };
+  const w2 = { date: '2026-12-10T12:00:00', shots: [shot('7i', 0), shot('7i', 0), shot('7i', 0), shot('7i', 0)] };
+  const tr = rangeTrends([w1, w1b, w2]);
+  assert.deepEqual(tr.map((x) => x.club), ['7i']);                  // PW has one week only
+  const t7 = tr[0];
+  assert.equal(t7.weeks.length, 2);
+  assert.equal(t7.weeks[0].sessions, 2);
+  assert.equal(t7.weeks[0].shots, 7);                               // mishit left out
+  assert.equal(t7.weeks[0].n.path, 6);                              // missing path is not counted as zero
+  assert.equal(t7.weeks[0].values.path, -3);
+  assert.equal(t7.change.path, 3);
+  assert.equal(t7.weeks[0].values.face, null);                      // no face data: no value, not zero
+  assert.equal(t7.change.face, null);
+  const few = rangeTrends([{ date: '2026-12-01T12:00:00', shots: [shot('7i', -4), shot('7i', -4)] }, w2]);
+  assert.equal(few.length, 0);                                      // under 3 shots in a week: week not shown
 });
 
 check('signals rank drills and give reasons', () => {

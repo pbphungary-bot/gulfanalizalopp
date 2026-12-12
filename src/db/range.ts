@@ -86,6 +86,17 @@ export async function allRangeShots(): Promise<RangeShot[]> {
   return (await db.getAllAsync<ShotRow>('SELECT * FROM range_shots ORDER BY id')).map(toShot);
 }
 
+/** Every session with its shots, oldest first, for trends across sessions. */
+export async function rangeSessionsWithShots(): Promise<{ date: string; shots: RangeShot[] }[]> {
+  await ensureRangeTables();
+  const db = await getDb();
+  const sessions = await db.getAllAsync<{ id: number; date: string }>('SELECT id, date FROM range_sessions ORDER BY date, id');
+  const shots = await allRangeShots();
+  const by = new Map<number, RangeShot[]>();
+  for (const s of shots) by.set(s.sessionId as number, [...(by.get(s.sessionId as number) ?? []), s]);
+  return sessions.map((s) => ({ date: s.date, shots: by.get(s.id) ?? [] }));
+}
+
 export async function addRangeShots(sessionId: number, shots: RangeShot[]): Promise<void> {
   await ensureRangeTables();
   const db = await getDb();

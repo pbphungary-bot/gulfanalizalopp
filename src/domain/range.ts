@@ -307,4 +307,85 @@ export function compareGroups(shots: RangeShot[], club: string | null, groupA: s
   return { rows, countA: A.length, countB: B.length, small: A.length < 5 || B.length < 5 };
 }
 
+/* ---------- trends across sessions ---------- */
+
+/** Rules of thumb for the weekly trend. A week with fewer shots than this is not shown for that number. */
+export const TREND_RULES = { minShots: 3, thinBelow: 5 };
+
+export type TrendMetric = 'path' | 'face' | 'smash' | 'carry';
+export const TREND_METRICS: TrendMetric[] = ['path', 'face', 'smash', 'carry'];
+
+export interface TrendWeek {
+  /** Monday of the week, local date, YYYY-MM-DD */
+  weekStart: string;
+  sessions: number;
+  /** Shots of this club in the week, mishits left out */
+  shots: number;
+  /** Mean per metric; null when fewer than TREND_RULES.minShots shots had that value */
+  values: Record<TrendMetric, number | null>;
+  /** How many shots each mean is built from */
+  n: Record<TrendMetric, number>;
+}
+
+export interface ClubTrend {
+  club: string;
+  weeks: TrendWeek[];
+  /** Last week with a value minus first week with a value; null with fewer than two such weeks. Not a claim about cause. */
+  change: Record<TrendMetric, number | null>;
+}
+
+/** Monday of the local week of an ISO timestamp, as YYYY-MM-DD. */
+export function weekStartOf(iso: string): string {
+  const d = new Date(iso);
+  const back = (d.getDay() + 6) % 7;
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${m.getFullYear()}-${p(m.getMonth() + 1)}-${p(m.getDate())}`;
+}
+
+const trendValue = (s: RangeShot, m: TrendMetric): number | null =>
+  m === 'path' ? s.pathDeg : m === 'face' ? s.faceDeg : m === 'smash' ? smashOf(s) : s.carryM;
+
+/**
+ * Week-by-week averages per club across all range sessions. Mishits set aside are left out; missing values are
+ * left out of that metric's mean (never read as zero). Only clubs with at least two weeks are returned.
+ */
+export function rangeTrends(sessions: { date: string; shots: RangeShot[] }[]): ClubTrend[] {
+  const byClub = new Map<string, Map<string, { dates: Set<string>; shots: RangeShot[] }>>();
+  sessions.forEach((ses, i) => {
+    const wk = weekStartOf(ses.date);
+    for (const s of ses.shots) {
+      if (s.excluded) continue;
+      const weeks = byClub.get(s.club) ?? new Map();
+      const w = weeks.get(wk) ?? { dates: new Set<string>(), shots: [] };
+      w.dates.add(String(i));
+      w.shots.push(s);
+      weeks.set(wk, w);
+      byClub.set(s.club, weeks);
+    }
+  });
+  const out: ClubTrend[] = [];
+  for (const [club, weeks] of byClub) {
+    const list: TrendWeek[] = [];
+    for (const [weekStart, w] of [...weeks.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const values = {} as Record<TrendMetric, number | null>;
+      const n = {} as Record<TrendMetric, number>;
+      for (const m of TREND_METRICS) {
+        const xs = known(w.shots.map((s) => trendValue(s, m)));
+        n[m] = xs.length;
+        values[m] = xs.length >= TREND_RULES.minShots ? mean(xs) : null;
+      }
+      if (TREND_METRICS.some((m) => values[m] !== null)) list.push({ weekStart, sessions: w.dates.size, shots: w.shots.length, values, n });
+    }
+    if (list.length < 2) continue;
+    const change = {} as Record<TrendMetric, number | null>;
+    for (const m of TREND_METRICS) {
+      const have = list.filter((w) => w.values[m] !== null);
+      change[m] = have.length >= 2 ? (have[have.length - 1].values[m] as number) - (have[0].values[m] as number) : null;
+    }
+    out.push({ club, weeks: list, change });
+  }
+  return out.sort((a, b) => clubOrder(a.club) - clubOrder(b.club));
+}
+
 export { isZip };
