@@ -1,8 +1,10 @@
+import { GymDetail } from '../components/Cards';
 import { InjuryNote } from '../components/InjuryNote';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, Vibration, View } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Eyebrow, H1, H2, Row, Screen } from '../components/ui';
-import { getPlan } from '../db';
+import { getPlan, getProfile } from '../db';
+import type { Profile } from '../domain/types';
 import { deleteGymSet, GymSet, lastSessionSets, localDay, logGymSet, sessionsSince, setsToday } from '../db/gym';
 import { GYM_TEMPLATES, GymExercise, GymTemplateKey, prescription } from '../domain/gym';
 import { formatSets, suggestNext } from '../domain/progression';
@@ -17,8 +19,9 @@ const todayIndex = () => (new Date().getDay() + 6) % 7;
 interface Inputs { w: string; r: string }
 
 function ExerciseCard({
-  ex, today, last, inputs, onChange, onLog, onDelete,
+  ex, today, last, inputs, onChange, onLog, onDelete, profile,
 }: {
+  profile: Profile | null;
   ex: GymExercise; today: GymSet[]; last: GymSet[]; inputs: Inputs;
   onChange: (next: Inputs) => void; onLog: () => void; onDelete: (id: number) => void;
 }) {
@@ -27,6 +30,7 @@ function ExerciseCard({
   const name = t(`gym.ex.${ex.id}`);
   const suggestion = suggestNext(ex, last);
   const done = today.length >= ex.sets;
+  const sec = ex.unit === 'sec';
   const box = {
     minHeight: TAP, borderWidth: 1, borderColor: c.line, borderRadius: 14, paddingHorizontal: space.md,
     fontSize: 18, color: c.text, backgroundColor: c.cardAlt, flex: 1, minWidth: 80,
@@ -37,15 +41,16 @@ function ExerciseCard({
         <H2>{name}</H2>
         <Text style={{ color: c.muted }}>{prescription(ex, t)}</Text>
       </Row>
+      <GymDetail ex={ex} profile={profile} />
       <Text style={{ color: c.muted, fontSize: 13 }}>
-        {last.length ? t('fit.last', { sets: formatSets(last, t) }) : t('fit.never')}
+        {last.length ? t('fit.last', { sets: sec ? last.map((s) => t('gym.secUnit', { n: s.reps })).join(', ') : formatSets(last, t) }) : t('fit.never')}
       </Text>
-      <Text style={{ color: c.text, fontSize: 14 }}>{tm(suggestion.msg)}</Text>
+      <Text style={{ color: c.text, fontSize: 14 }}>{sec ? t('gym.holdNote') : tm(suggestion.msg)}</Text>
 
       {today.map((s) => (
         <Row key={s.id} style={{ justifyContent: 'space-between' }}>
           <Text style={{ color: c.good, fontWeight: '700' }}>
-            ✓ {s.weight !== null ? t('fit.setW', { n: s.setNo, w: s.weight, r: s.reps }) : t('fit.set', { n: s.setNo, r: s.reps })}
+            ✓ {s.weight !== null ? t('fit.setW', { n: s.setNo, w: s.weight, r: s.reps }) : sec ? t('fit.setSec', { n: s.setNo, r: s.reps }) : t('fit.set', { n: s.setNo, r: s.reps })}
           </Text>
           <Pressable
             accessibilityRole="button" accessibilityLabel={t('fit.delSetLabel', { n: s.setNo })} onPress={() => onDelete(s.id)}
@@ -67,7 +72,7 @@ function ExerciseCard({
         <TextInput
           accessibilityLabel={t('fit.repsLabel', { name })}
           value={inputs.r} onChangeText={(r) => onChange({ ...inputs, r })}
-          keyboardType="numeric" placeholder={t('fit.reps')} placeholderTextColor={c.muted} style={box}
+          keyboardType="numeric" placeholder={sec ? t('gym.seconds') : t('fit.reps')} placeholderTextColor={c.muted} style={box}
         />
       </Row>
       <Button label={done ? t('fit.logExtra') : t('fit.logSet', { n: today.length + 1, total: ex.sets })} onPress={onLog} variant={done ? 'secondary' : 'primary'} />
@@ -82,6 +87,7 @@ export function Fitness() {
   const [inputs, setInputs] = useState<Record<string, Inputs>>({});
   const picked = useRef(false);
 
+  const { data: profile } = useLoad(getProfile);
   const { data, reload } = useLoad(async () => {
     const plan = await getPlan();
     const exercises = GYM_TEMPLATES[template].exercises;
@@ -122,7 +128,7 @@ export function Fitness() {
     const inp = inputs[ex.id] ?? { w: suggestion.weight !== null ? String(suggestion.weight) : '', r: String(ex.repsLow) };
     const reps = parseInt(inp.r, 10);
     const weight = ex.kind === 'weight' ? parseFloat(inp.w.replace(',', '.')) : null;
-    if (Number.isNaN(reps) || reps < 1 || reps > 100) {
+    if (Number.isNaN(reps) || reps < 1 || reps > (ex.unit === 'sec' ? 600 : 100)) {
       Alert.alert(t('fit.errRepsTitle'), t('fit.errRepsBody'));
       return;
     }
@@ -179,6 +185,7 @@ export function Fitness() {
           <ExerciseCard
             key={ex.id}
             ex={ex}
+            profile={profile ?? null}
             today={per?.today ?? []}
             last={per?.last ?? []}
             inputs={inp}

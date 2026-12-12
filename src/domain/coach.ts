@@ -145,11 +145,11 @@ const GYM_ROTATION: NonNullable<PlannedSession['gymTemplate']>[] = ['strength', 
 
 /** The player's wished-for gym focus first (in the order they are listed), then the rest. */
 export const FAULT_GYM: Partial<Record<Fault, NonNullable<PlannedSession['gymTemplate']>>> = {
-  earlyExt: 'mobility', slide: 'strength', overSwing: 'mobility',
+  earlyExt: 'mobility', slide: 'strength', overSwing: 'mobility', limitedTurn: 'mobility', lowSpeed: 'power', backStrain: 'mobility',
 };
 
 function gymRotation(wishes: readonly string[] | undefined, faults: readonly Fault[] | undefined): typeof GYM_ROTATION {
-  const wanted = new Set<string>([...(wishes ?? []), ...(faults ?? []).map((f) => FAULT_GYM[f] ?? '')]);
+  const wanted = new Set<string>([...(wishes ?? []).map((w) => (w === 'backCare' ? 'mobility' : w)), ...(faults ?? []).map((f) => FAULT_GYM[f] ?? '')]);
   const first = GYM_ROTATION.filter((g) => wanted.has(g));
   return first.length ? [...first, ...GYM_ROTATION.filter((g) => !first.includes(g))] : GYM_ROTATION;
 }

@@ -56,7 +56,7 @@ export interface Profile {
   faults?: Fault[];
 }
 
-export const FAULTS = ['heel', 'toe', 'thin', 'fat', 'openFace', 'closedFace', 'outToIn', 'earlyExt', 'slide', 'overSwing'] as const;
+export const FAULTS = ['heel', 'toe', 'thin', 'fat', 'openFace', 'closedFace', 'outToIn', 'earlyExt', 'slide', 'overSwing', 'limitedTurn', 'lowSpeed', 'backStrain'] as const;
 export type Fault = (typeof FAULTS)[number];
 /** Things the player's own results can show. Drills carry these tags, so data can pick the drill. */
 export const PATTERNS = ['missLeft', 'missRight', 'missShort', 'missLong', 'threePutt', 'shortPutts'] as const;
@@ -66,7 +66,7 @@ export type DrillTag = Fault | Pattern;
 export type Handedness = 'right' | 'left';
 export const BODY_AREAS = ['neck', 'shoulder', 'elbow', 'wrist', 'back', 'hip', 'knee', 'ankle'] as const;
 export type BodyArea = (typeof BODY_AREAS)[number];
-export const GYM_WISHES = ['strength', 'power', 'mobility'] as const;
+export const GYM_WISHES = ['strength', 'power', 'mobility', 'backCare'] as const;
 export type GymWish = (typeof GYM_WISHES)[number];
 
 export const DEFAULT_PROFILE: Profile = {
@@ -146,6 +146,10 @@ export interface Drill {
   steps: number;
   /** Faults and result patterns this drill works on */
   tags: DrillTag[];
+  /** Dose: sets of reps, in balls or plain repetitions */
+  sets: number;
+  reps: number;
+  repUnit: 'balls' | 'reps';
 }
 
 export interface PlannedSession {
