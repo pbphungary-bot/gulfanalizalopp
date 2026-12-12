@@ -9,10 +9,12 @@ import { DRILL_BY_ID, drillText } from '../domain/drills';
 import { GYM_TEMPLATES, prescription } from '../domain/gym';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
+import { useTheme } from '../theme';
 import { useLoad } from '../useLoad';
 
 export function Session() {
-  const { t, system } = useI18n();
+  const { t, tm, system } = useI18n();
+  const { c } = useTheme();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { params } = useRoute<RouteProp<RootStackParams, 'Session'>>();
   const { data: plan } = useLoad(getPlan);
@@ -33,6 +35,7 @@ export function Session() {
               return (
                 <Card key={id}>
                   <H2>{text.name} · {t('common.min', { n: d.minutes })}</H2>
+                  {s.drillWhy?.[id] && <Body style={{ color: c.accent }}>{t('session.why', { why: tm(s.drillWhy[id]) })}</Body>}
                   <Body>{text.goal}</Body>
                   {text.steps.map((st, k) => (
                     <Body key={k}>{k + 1}. {st}</Body>

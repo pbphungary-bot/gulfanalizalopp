@@ -36,8 +36,8 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 | 4 | Theme (dark, light) | IMPLEMENTED_UNVERIFIED | `theme.tsx`; the earlier untappable-button bug was fixed in code | Re-confirm on a phone |
 | 5 | Round: score first, shots optional | IMPLEMENTED_UNVERIFIED | `Round.tsx`: enter the strokes per hole with a big plus/minus, a strip of all holes with their scores to jump between holes, running total against par; shot-by-shot entry is an optional panel per hole and keeps the hole score in step. `hole_scores` table; review, Play list and Home average use entered scores. Rounds stay open until Finish round, with Continue on Play | Needs a full round on a phone. Only the last shot of a hole can be undone; no editing of a single shot; manual-par rounds keep par only on screen; no GPS |
 | 6 | Strokes gained | IMPLEMENTED_UNVERIFIED, **placeholder baseline** | `strokesGained.ts` (baseline now named `SG_BASELINE`, version 1, validated: false); My Game > Trends ranks the four categories over the last 5, 10 or 20 rounds with a trend arrow (`weakness.ts`, scripted check) | **A real baseline needs licensed or validated data and cannot be invented; none was added.** Replace baseline with licensed or validated data before real benchmarks |
-| 7 | Coach (rules based plan) | IMPLEMENTED_UNVERIFIED | `coach.ts`; diagnose, allocate, weekly plan, rationale | Not AI. No plan history or undo. Needs more drills |
-| 8 | Drills | IMPLEMENTED_UNVERIFIED | `drills.ts`, 10 drills, unit-aware | Content needs review by a qualified coach |
+| 7 | Coach (rules based plan) | IMPLEMENTED_UNVERIFIED | `coach.ts`; diagnose, allocate, weekly plan, rationale. `signals.ts`: patterns read from the player's own rounds (tee and approach miss side, three-putts, short putts) and range sessions (face-to-path, path) plus named faults; drills are tagged and ranked by what they answer, each pick shows its reason; Coach screen lists the signals; `progress.ts` compares rounds before and after the first logged drill per area (needs 3 rounds each side). Scripted checks | Not AI. Thresholds in `SIGNAL_RULES` are rules of thumb, not validated norms. Before/after is not proof of cause. Early extension, fat and thin cannot be seen in the data (no video), so they come only from the player naming them. No plan history or undo |
+| 8 | Drills | IMPLEMENTED_UNVERIFIED | `drills.ts`, 16 drills with fault and pattern tags, unit-aware; text in both languages checked by script | Six new drills (face alignment, hips-to-wall, slow tempo, strike spot, low-point line, headcover path, stable base) are standard coaching drills written by the assistant; **need review by a qualified coach**; Hungarian is a draft |
 | 9 | Fitness / gym | IMPLEMENTED_UNVERIFIED | `Fitness.tsx`, `gym.ts`, `progression.ts` (double progression) | Exercise library is small; kg only; no muscle-group guidance yet |
 | 10 | Club distances (manual) | IMPLEMENTED_UNVERIFIED | `ClubDistances.tsx`, `db/clubs.ts` | None known |
 | 11 | Launch-monitor import (CSV, XLSX) | IMPLEMENTED_UNVERIFIED | `importer.ts`; scripted checks on four synthetic files and the owner's FlightScope workbook (mixed yards and metres) | Real file is not in the repo as a fixture; no automated tests; no dispersion or direction fields yet. **PDF and photo import is not built** (owner wants every format accepted; footnote warns that PDF/photo reading may contain mistakes; CSV/Excel is the safe path). Full Swing PDF reports seen: image only, colour-grouped clubs, path/face/sidespin with direction letters |
@@ -102,6 +102,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 Newest first. Facts only.
 
 ```text
+2026-12-29  Task 4: drills tagged by fault and result pattern, seven new drills (en/hu), coach ranks drills from own round and range data with a readable reason per drill, Coach lists the signals, My Game shows before/after per drilled area. Scripted checks (signals, ranking, drill text in both languages, before/after), tsc and iOS export passed; expo lint could not run (no network). Not run on a phone.
 2026-12-28  Task 3: range sessions (new tables `range_sessions`, `range_shots`, included in backup), per-club report, gaps, group comparison, CSV/Excel import with unit switches, fast manual entry. Scripted checks, tsc and Android export passed. Not run on a phone.
 2026-12-27  Task 2: greens in regulation with miss side, tee misses short/long, weakness ranking over the last 5/10/20 rounds with a trend arrow (My Game > Trends). No new strokes-gained baseline: none exists that is licensed or validated, so the placeholder stays, now named and versioned. Scripted checks for GIR and the ranking, tsc and Android export passed. Not run on a phone.
 2026-12-26  Task 1 of the four-part plan: shared profile (handedness, weaknesses, faults, gym wishes, injuries) used by Home setup, Profile screen, coach and gym screens; JSON backup and restore. tsc and Android export passed; expo lint could not run (no network); backup validation script passed. Not run on a phone. package.json changed (expo-sharing): `npm install` needed.
@@ -139,7 +140,7 @@ Statuses changed:
 Next:
 ```
 
-## 10. Handover (2026-12-25)
+## 10. Handover (2026-12-29)
 
 **Where things stand.** All work is committed and pushed on branch `claude/dreamy-allen-elqlqt`; the owner merges it into `main` (check with `git fetch` and a compare before assuming what is merged). Built since the nine courses: drop-down course picker, resume rounds, score-first round screen, Done bar for number keyboards, putting and tee-shot statistics with miss directions, the lies first cut and fringe, and the short-game shot types chip, pitch, flop and bump and run. The code type-checks and exports for iOS; logic checks (course totals, score totals, putting, lies, short-game types, SQL column migrations) passed. **Nothing from the last weeks has been confirmed on a phone** apart from the owner's screenshots, which showed the problems fixed since.
 
@@ -154,6 +155,8 @@ Next:
 - Round screen confusing, score not visible, forced shot-by-shot entry: rebuilt score first (stepper per hole, hole strip, running total, optional shot details). Owner said "good for now".
 - "What is recovery? We need first cut and fringe": added both lies, a hint on recovery and fringe, putter from the fringe is not a putt.
 - "Chips and flops are not the same, make them distinct": optional shot type (chip, pitch, flop, bump and run) with its own statistics.
+
+**Four-part plan (profile and backup, tracker depth, range sessions, coach upgrade) is built, all IMPLEMENTED_UNVERIFIED.** `npm install` is needed once (expo-sharing). Still open from it: a real strokes-gained baseline (needs licensed or validated data; placeholder kept and labelled), PDF and photo import, range trends across sessions, handedness mirroring, coach review of the new drills.
 
 **Next work, in order.**
 1. Owner phone check of everything above (a full round on a rated course, a 9-hole round on Budapest Highland, resume a round, the Done bar).

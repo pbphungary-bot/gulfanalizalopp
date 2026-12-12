@@ -5,6 +5,7 @@ import { Pressable, Text } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, H1, H2, Row, Screen } from '../components/ui';
 import { getPlan, listDrillLogs, savePlan, shotsByRound } from '../db';
 import { buildWeeklyPlan, diagnose, sessionTitle } from '../domain/coach';
+import { loadSignals } from '../db/signals';
 import type { Profile } from '../domain/types';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
@@ -17,11 +18,13 @@ export function Coach({ profile }: { profile: Profile }) {
   const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { data, reload } = useLoad(getPlan);
   const [roundDay, setRoundDay] = useState(5);
+  const { data: signals } = useLoad(() => loadSignals(profile), [profile]);
 
   const regenerate = async () => {
     const [rounds, logs] = await Promise.all([shotsByRound(10), listDrillLogs()]);
     const diag = diagnose(rounds.map((r) => r.shots), system);
-    const plan = buildWeeklyPlan(profile, diag, logs, { roundDay, seed: Math.floor(Date.now() / 6.048e8) });
+    const signals = await loadSignals(profile);
+    const plan = buildWeeklyPlan(profile, diag, logs, { roundDay, seed: Math.floor(Date.now() / 6.048e8), signals });
     await savePlan(plan);
     reload();
   };
@@ -37,6 +40,16 @@ export function Coach({ profile }: { profile: Profile }) {
           ))}
         </ChipRow>
         <Button label={data ? t('coach.rebuild') : t('coach.build')} onPress={regenerate} />
+      </Card>
+
+      <Card>
+        <H2>{t('coach.signals')}</H2>
+        {signals && signals.length > 0 ? (
+          signals.map((s, i) => <Body key={i}>• {tm(s.reason)}</Body>)
+        ) : (
+          <Body muted>{t('coach.noSignals')}</Body>
+        )}
+        <Body muted style={{ fontSize: 12 }}>{t('coach.signalsNote')}</Body>
       </Card>
 
       {data && (

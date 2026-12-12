@@ -9,6 +9,8 @@ import { useLoad } from '../useLoad';
 import { ClubDistances } from './ClubDistances';
 import { summarizeGir, summarizeGreens, summarizeTee } from '../domain/greens';
 import { PuttingSection } from './PuttingSection';
+import { drillEffects } from '../domain/progress';
+import { ProgressSection } from './ProgressSection';
 import { RangeList } from './RangeList';
 import { TrendsSection } from './TrendsSection';
 import { Tiger5Section } from './Tiger5Section';
@@ -19,10 +21,11 @@ export function MyGame() {
   const { t, tm, system } = useI18n();
   const [view, setView] = useState<'overview' | 'trends' | 'range' | 'clubs'>('overview');
   const { data } = useLoad(async () => {
-    const [rounds, logs, profile] = await Promise.all([shotsByRound(20), listDrillLogs(), getProfile()]);
+    const [rounds, logs, profile] = await Promise.all([shotsByRound(20), listDrillLogs(500), getProfile()]);
     const recent = rounds.slice(0, 10);
     return {
       all: rounds,
+      effects: drillEffects(rounds, logs),
       diag: diagnose(recent.map((r) => r.shots), system),
       logs,
       count: recent.length,
@@ -108,6 +111,7 @@ export function MyGame() {
               );
             })}
           </Card>
+          <ProgressSection effects={data.effects} />
           <PuttingSection greens={data.greens} tee={data.tee} gir={data.gir} />
         </>
       )}

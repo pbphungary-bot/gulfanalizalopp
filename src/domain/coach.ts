@@ -1,4 +1,5 @@
 import { DRILLS } from './drills';
+import { rankDrills, Signal } from './signals';
 import { approachBands, roundStrokesGained, SgTotals } from './strokesGained';
 import type { Drill, DrillLog, Fault, Msg, PlannedSession, Profile, SgCategory, Shot, TFn, WeeklyPlan } from './types';
 import type { UnitSystem } from './units';
@@ -107,6 +108,25 @@ function availableDrills(profile: Profile, category: SgCategory): Drill[] {
   return DRILLS.filter((d) => d.category === category && ok(d));
 }
 
+/**
+ * Drills that answer something the player's data shows come first, each with its reason; the rest rotate
+ * week to week as before.
+ */
+function pickDrillsBySignal(pool: Drill[], category: SgCategory, minutes: number, seed: number, signals: Signal[]) {
+  const rotated = pool.map((_, k) => pool[(k + seed) % pool.length]);
+  const ranked = rankDrills(rotated, category, signals);
+  const ids: string[] = [];
+  const why: Record<string, Msg> = {};
+  let left = minutes;
+  for (const { drill, why: w } of ranked) {
+    if (left <= 0) break;
+    ids.push(drill.id);
+    if (w) why[drill.id] = w;
+    left -= drill.minutes;
+  }
+  return { ids, why };
+}
+
 /** Rotate drills so consecutive weeks differ. */
 function pickDrills(pool: Drill[], minutes: number, seed: number): string[] {
   if (!pool.length) return [];
@@ -156,10 +176,11 @@ export function buildWeeklyPlan(
   profile: Profile,
   diag: Diagnosis,
   logs: DrillLog[],
-  opts: { roundDay?: number; seed?: number } = {},
+  opts: { roundDay?: number; seed?: number; signals?: Signal[] } = {},
 ): WeeklyPlan {
   const roundDay = opts.roundDay ?? 5;
   const seed = opts.seed ?? 0;
+  const signals = opts.signals ?? [];
   const selfWeak = profile.weaknesses ?? [];
   const allocation = allocate(diag, logs, selfWeak);
   const order = [...CATS].sort((a, b) => allocation[b] - allocation[a]);
@@ -177,6 +198,7 @@ export function buildWeeklyPlan(
     if (g && profile.hasGym) rationale.push({ k: 'plan.faultGym', p: { fault: { k: `fault.${f}` }, tpl: { k: `gym.tpl.${g}.title` } } });
   }
   for (const a of profile.injuries ?? []) rationale.push({ k: 'plan.injury', p: { area: { k: `body.${a}` } } });
+  for (const s of signals.filter((x) => x.source !== 'self').slice(0, 3)) rationale.push(s.reason);
   rationale.push({ k: 'plan.split', p: { tee: allocation.tee, approach: allocation.approach, short: allocation.short, putting: allocation.putting } });
   for (const c of CATS) {
     const m = mastery(logs, c);
@@ -216,13 +238,14 @@ export function buildWeeklyPlan(
   practiceDays.forEach((day, i) => {
     const cat = slots[i];
     const pool = availableDrills(profile, cat);
-    const drillIds = pickDrills(pool, perSessionMinutes, seed + i);
+    const { ids: drillIds, why: drillWhy } = pickDrillsBySignal(pool, cat, perSessionMinutes, seed + i, signals);
     sessions.push({
       day,
       kind: 'practice',
       category: cat,
       minutes: perSessionMinutes,
       drillIds,
+      drillWhy,
     });
   });
 

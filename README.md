@@ -38,6 +38,10 @@ The phone refreshes by itself in a few seconds (shake the phone and tap Reload i
 - **Coach:** a weekly plan built from where you lose strokes, with drills and gym sessions. The logic is rule-based and transparent (`src/domain/coach.ts`).
 - **Fitness:** gym log with a rest timer and suggested next weights.
 - **My Game:** strokes gained overview, Tiger 5 with handicap targets (estimates), putting and tee-shot numbers (lies: fairway, first cut, rough, fringe, sand, recovery, green; putts per hole, one- and three-putts, first-putt distance, holed putts by distance, which way putts and tee shots miss, short game by type (chip, pitch, flop, bump and run) and putter from off the green counted apart, fairways hit), club distances typed in or imported from CSV or Excel launch-monitor files.
+- **Profile and backup:** one profile (handicap, handedness, weaknesses, faults, gym wishes, injuries) read by the coach and gym screens; backup to a JSON file and restore (Home > Profile and backup).
+- **My Game trends:** weakness ranking over the last 5, 10 or 20 rounds; greens in regulation with miss side.
+- **Range sessions:** record a session, type shots in or import a CSV/Excel export; per-club report, gaps, two-group comparison, yards or metres.
+- **Coach:** drills are tagged by fault and result pattern; the plan picks them from your own numbers and says why; My Game shows before/after for areas you drilled.
 - **Offline first:** all data is stored on the device (SQLite). No account or connection is needed.
 
 ## Layout
@@ -62,6 +66,7 @@ tools/             golfigo_extract.py: turns two saved federation course pages i
 | `courses` | built-in courses (refreshed on every start) and courses you add |
 | `club_distances`, `monitor_shots` | club distances and imported launch-monitor shots |
 | `drill_logs`, `gym_sets` | drill results and gym sets |
+| `range_sessions`, `range_shots` | range sessions and their shots (metres, km/h, degrees) |
 
 ## Checks before a change is done
 
@@ -79,7 +84,7 @@ The logic checks (text parity, course totals, units, importer) are described in 
 - Hungarian text is a draft and needs a native review.
 - Handicap figures and Tiger 5 targets are estimates; the official index comes from the federation.
 - Nothing has been verified on a phone yet except what the owner reported (see `MANIFEST.md`).
-- Not built yet: PDF or photo import of launch-monitor reports, swing video, GPS shot capture, pin position and up-and-down counts, backup and export, cloud sync, automated tests.
+- Not built yet: PDF or photo import of launch-monitor reports, swing video, GPS shot capture, pin position and up-and-down counts, a validated strokes-gained baseline, cloud sync, automated tests.
 - Gym content is general guidance, not medical advice.
 
 The old plain-JavaScript web version of this project was removed from the main branch; it remains in the git history.
