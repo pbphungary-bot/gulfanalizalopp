@@ -1,8 +1,8 @@
 import type { Msg } from './types';
 
 export type Gender = 'men' | 'women';
-export type TeeColor = 'white' | 'yellow' | 'blue' | 'red' | 'black' | 'green' | 'orange' | 'other';
-export const TEE_COLORS: TeeColor[] = ['black', 'white', 'yellow', 'blue', 'green', 'red', 'orange', 'other'];
+export type TeeColor = 'white' | 'yellow' | 'blue' | 'red' | 'black' | 'green' | 'orange' | 'gold' | 'other';
+export const TEE_COLORS: TeeColor[] = ['black', 'gold', 'white', 'yellow', 'blue', 'green', 'red', 'orange', 'other'];
 
 /** Course Rating and Slope Rating of one tee for one gender. */
 export interface Rating {
@@ -231,4 +231,30 @@ export const OLD_LAKE: Course = {
   ],
 };
 
-export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, BUDAPEST_HIGHLAND, FOREST_HILLS, HENCSE, OLD_LAKE, ZALA_SPRINGS];
+/** Botaniq M\u00e1riav\u00f6lgyi Golf Klub. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+export const BOTANIQ: Course = {
+  id: 'botaniq-mariavolgyi-golf-klub',
+  name: 'Botaniq M\u00e1riav\u00f6lgyi Golf Klub',
+  builtin: true,
+  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
+  holes: [
+    [4, 11], [4, 13], [3, 17], [4, 7], [5, 15], [4, 5], [4, 3], [3, 9], [5, 1],
+    [4, 6], [3, 10], [4, 8], [4, 18], [5, 4], [4, 12], [5, 16], [3, 14], [4, 2],
+  ].map(([par, si]) => ({ par, si })),
+  tees: [
+    hencse('gold', 'gold', [{ gender: 'men', cr: 73.5, sr: 132 }],
+      [373, 313, 209, 418, 529, 358, 388, 143, 513, 368, 159, 397, 333, 502, 369, 538, 131, 370]),
+    hencse('white', 'white', [{ gender: 'men', cr: 72.2, sr: 136 }],
+      [373, 313, 172, 383, 467, 358, 388, 143, 513, 368, 159, 397, 333, 502, 329, 487, 131, 370]),
+    hencse('yellow', 'yellow', [{ gender: 'men', cr: 70.9, sr: 133 }, { gender: 'women', cr: 77.3, sr: 143 }],
+      [360, 297, 158, 370, 448, 337, 375, 135, 497, 358, 149, 380, 321, 485, 314, 476, 129, 359]),
+    hencse('blue', 'blue', [{ gender: 'men', cr: 69.6, sr: 127 }, { gender: 'women', cr: 75.7, sr: 138 }],
+      [345, 276, 148, 352, 426, 318, 356, 125, 476, 336, 148, 348, 313, 467, 296, 466, 123, 347]),
+    hencse('red', 'red', [{ gender: 'men', cr: 68.2, sr: 123 }, { gender: 'women', cr: 74, sr: 133 }],
+      [308, 250, 134, 339, 394, 311, 304, 115, 423, 330, 129, 327, 266, 459, 283, 446, 119, 339]),
+    hencse('orange', 'orange', [{ gender: 'men', cr: 65.9, sr: 119 }, { gender: 'women', cr: 70.9, sr: 129 }],
+      [287, 225, 123, 306, 382, 274, 295, 115, 423, 315, 120, 307, 255, 414, 276, 421, 97, 320]),
+  ],
+};
+
+export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, BOTANIQ, BUDAPEST_HIGHLAND, FOREST_HILLS, HENCSE, OLD_LAKE, ZALA_SPRINGS];
