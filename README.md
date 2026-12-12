@@ -80,7 +80,7 @@ The logic checks (text parity, course totals, units, importer) are described in 
 
 ## Known limitations
 
-- **Strokes gained uses a placeholder baseline.** The expected-strokes table in `src/domain/strokesGained.ts` is a rough approximation. Replace it with licensed or validated data before presenting benchmarks. The app labels this.
+- **Strokes gained uses an unverified baseline.** The tables in `src/domain/baselineData.ts` (generated from `tools/baseline/*.csv` by `tools/make_baseline.py`) were supplied by the owner and look tour-level, but their source and licence are not confirmed. Confirm or replace them before presenting benchmarks. The app labels this.
 - Hungarian text is a draft and needs a native review.
 - Handicap figures and Tiger 5 targets are estimates; the official index comes from the federation.
 - Nothing has been verified on a phone yet except what the owner reported (see `MANIFEST.md`).
