@@ -189,4 +189,46 @@ export const BUDAPEST_HIGHLAND: Course = {
   ],
 };
 
-export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, BUDAPEST_HIGHLAND, FOREST_HILLS, HENCSE];
+/** Zala Springs Golf Resort. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+export const ZALA_SPRINGS: Course = {
+  id: 'zala-springs-golf-resort',
+  name: 'Zala Springs Golf Resort',
+  builtin: true,
+  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
+  holes: [
+    [5, 11], [3, 15], [5, 1], [4, 13], [3, 9], [4, 5], [4, 7], [3, 17], [5, 3],
+    [4, 12], [5, 16], [3, 2], [4, 18], [4, 4], [4, 8], [3, 14], [4, 10], [5, 6],
+  ].map(([par, si]) => ({ par, si })),
+  tees: [
+    hencse('white', 'white', [{ gender: 'men', cr: 73.4, sr: 135 }],
+      [547, 173, 567, 318, 140, 301, 378, 161, 525, 418, 512, 164, 321, 398, 373, 176, 365, 558]),
+    hencse('yellow', 'yellow', [{ gender: 'men', cr: 71.4, sr: 126 }, { gender: 'women', cr: 77.7, sr: 145 }],
+      [522, 150, 545, 286, 124, 287, 377, 134, 496, 393, 491, 165, 297, 371, 348, 159, 342, 504]),
+    hencse('blue', 'blue', [{ gender: 'men', cr: 69.6, sr: 126 }, { gender: 'women', cr: 75.6, sr: 141 }],
+      [497, 124, 518, 274, 112, 277, 359, 122, 474, 367, 458, 168, 277, 353, 322, 132, 316, 478]),
+    hencse('red', 'red', [{ gender: 'men', cr: 67.7, sr: 123 }, { gender: 'women', cr: 72.4, sr: 130 }],
+      [467, 114, 496, 244, 92, 253, 344, 107, 454, 347, 425, 126, 230, 341, 293, 118, 282, 454]),
+  ],
+};
+
+/** Old Lake Golf Club. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+export const OLD_LAKE: Course = {
+  id: 'old-lake-golf-club',
+  name: 'Old Lake Golf Club',
+  builtin: true,
+  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
+  holes: [
+    [4, 9], [3, 7], [4, 13], [4, 3], [5, 1], [4, 5], [4, 17], [3, 15], [4, 11],
+    [3, 16], [4, 10], [4, 8], [5, 12], [4, 18], [4, 4], [3, 6], [4, 14], [4, 2],
+  ].map(([par, si]) => ({ par, si })),
+  tees: [
+    hencse('yellow', 'yellow', [{ gender: 'men', cr: 69.4, sr: 121 }],
+      [265, 187, 290, 299, 473, 319, 286, 146, 386, 143, 350, 359, 503, 299, 419, 206, 335, 364]),
+    hencse('blue', 'blue', [{ gender: 'men', cr: 68.2, sr: 118 }, { gender: 'women', cr: 74, sr: 131 }],
+      [238, 172, 275, 279, 453, 304, 273, 138, 373, 133, 330, 344, 483, 284, 401, 196, 322, 352]),
+    hencse('red', 'red', [{ gender: 'men', cr: 66.5, sr: 114 }, { gender: 'women', cr: 72.2, sr: 128 }],
+      [222, 156, 259, 259, 435, 285, 260, 130, 342, 123, 307, 323, 460, 270, 367, 161, 318, 339]),
+  ],
+};
+
+export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, BUDAPEST_HIGHLAND, FOREST_HILLS, HENCSE, OLD_LAKE, ZALA_SPRINGS];
