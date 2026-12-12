@@ -81,7 +81,7 @@ export function Play() {
             {rating && (
               <>
                 <Body>{t('course.teeInfo', { par: coursePar(picked), len: len(teeLength(tee)) })} · {t('course.rating', { cr: { n: rating.cr, d: 1 }, sr: rating.sr })}</Body>
-                {profile && <Body muted>{t('course.hcp', { n: courseHandicap(profile.handicap, rating, coursePar(picked)) })}</Body>}
+                {profile && <Body muted>{t('course.hcp', { n: courseHandicap(profile.handicap, rating, coursePar(picked), picked.holes.length) })}</Body>}
               </>
             )}
             {picked.source && <Body muted style={{ fontSize: 12 }}>{t('course.source', { source: picked.source })}</Body>}

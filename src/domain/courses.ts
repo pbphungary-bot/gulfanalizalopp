@@ -40,9 +40,10 @@ export const coursePar = (c: Pick<Course, 'holes'>) => c.holes.reduce((a, h) => 
 export const teeLength = (t: Tee) => t.lengths.reduce((a, b) => a + b, 0);
 export const ratingFor = (t: Tee, g: Gender): Rating | undefined => t.ratings.find((r) => r.gender === g);
 
-/** WHS course handicap (estimate): index x slope / 113 + (CR - par), rounded. */
-export function courseHandicap(index: number, r: Rating, par: number): number {
-  return Math.round((index * r.sr) / 113 + (r.cr - par));
+/** WHS course handicap (estimate): index x slope / 113 + (CR - par), rounded. Half the index on a 9-hole course. */
+export function courseHandicap(index: number, r: Rating, par: number, holes = 18): number {
+  const idx = holes === 9 ? index / 2 : index;
+  return Math.round((idx * r.sr) / 113 + (r.cr - par));
 }
 
 const err = (k: string, p?: Msg['p']): Msg => ({ k, p });
@@ -57,14 +58,19 @@ export function validateCourse(c: Course): Msg[] {
     if (![3, 4, 5, 6].includes(h.par)) out.push(err('course.err.par', { n: i + 1 }));
   });
   const si = c.holes.map((h) => h.si).sort((a, b) => a - b);
-  if (si.some((v, i) => v !== i + 1)) out.push(err('course.err.si', { max: n }));
+  // A 9-hole course may number its holes 1-9, or use half of the 1-18 scale (e.g. only odd numbers).
+  const siOk = n === 9
+    ? si.every((v, i) => Number.isInteger(v) && v >= 1 && v <= 18 && (i === 0 || v > si[i - 1]))
+    : si.every((v, i) => v === i + 1);
+  if (!siOk) out.push(err('course.err.si', { max: n === 9 ? 18 : n }));
   if (!c.tees.length) out.push(err('course.err.noTee'));
   for (const t of c.tees) {
     if (t.lengths.length !== n || t.lengths.some((l) => !(l >= 20 && l <= 700))) out.push(err('course.err.lengths', { tee: { k: `tee.${t.color}` } }));
     if (!t.ratings.length) out.push(err('course.err.noRating', { tee: { k: `tee.${t.color}` } }));
     for (const r of t.ratings) {
       if (!(r.sr >= 55 && r.sr <= 155)) out.push(err('course.err.sr', { tee: { k: `tee.${t.color}` } }));
-      if (!(r.cr >= 50 && r.cr <= 90)) out.push(err('course.err.cr', { tee: { k: `tee.${t.color}` } }));
+      const [crLo, crHi] = n === 9 ? [25, 45] : [50, 90];
+      if (!(r.cr >= crLo && r.cr <= crHi)) out.push(err('course.err.cr', { tee: { k: `tee.${t.color}` } }));
     }
   }
   return out;
@@ -140,4 +146,47 @@ export const BIRDLAND: Course = {
   ],
 };
 
-export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, HENCSE];
+/** Forest Hills Hotel & Golf. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+export const FOREST_HILLS: Course = {
+  id: 'forest-hills-hotel-golf',
+  name: 'Forest Hills Hotel & Golf',
+  builtin: true,
+  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
+  holes: [
+    [5, 9], [4, 13], [4, 5], [4, 11], [3, 15], [4, 3], [5, 7], [3, 17], [4, 1],
+    [4, 12], [4, 16], [5, 2], [4, 8], [3, 14], [4, 10], [4, 4], [3, 18], [5, 6],
+  ].map(([par, si]) => ({ par, si })),
+  tees: [
+    hencse('white', 'white', [{ gender: 'men', cr: 73.6, sr: 143 }],
+      [488, 303, 416, 370, 177, 335, 527, 190, 398, 425, 345, 512, 301, 175, 344, 396, 168, 510]),
+    hencse('yellow', 'yellow', [{ gender: 'men', cr: 71.7, sr: 133 }],
+      [459, 274, 389, 342, 165, 311, 499, 162, 381, 395, 304, 493, 278, 152, 321, 369, 150, 476]),
+    hencse('blue', 'blue', [{ gender: 'men', cr: 69.2, sr: 129 }, { gender: 'women', cr: 74.2, sr: 128 }],
+      [439, 245, 360, 321, 140, 286, 462, 133, 351, 359, 261, 471, 261, 133, 290, 327, 135, 441]),
+    hencse('red', 'red', [{ gender: 'men', cr: 67.2, sr: 127 }, { gender: 'women', cr: 71.7, sr: 123 }],
+      [413, 225, 331, 297, 124, 270, 433, 100, 323, 336, 247, 442, 241, 113, 268, 300, 121, 425]),
+  ],
+};
+
+/** Budapest Highland Golf Club. Data from the Hungarian Golf Federation's published course pages (Golfigo). */
+export const BUDAPEST_HIGHLAND: Course = {
+  id: 'budapest-highland-golf-club',
+  name: 'Budapest Highland Golf Club',
+  builtin: true,
+  source: 'Magyar Golf Sz\u00f6vets\u00e9g (Golfigo)',
+  holes: [
+    [5, 3], [4, 13], [4, 9], [4, 11], [4, 7], [3, 17], [4, 5], [5, 1], [3, 15],
+  ].map(([par, si]) => ({ par, si })),
+  tees: [
+    hencse('white', 'white', [{ gender: 'men', cr: 35.4, sr: 125 }],
+      [444, 254, 303, 307, 302, 147, 325, 497, 170]),
+    hencse('yellow', 'yellow', [{ gender: 'men', cr: 35.2, sr: 124 }],
+      [444, 250, 297, 300, 295, 141, 320, 490, 164]),
+    hencse('blue', 'blue', [{ gender: 'men', cr: 34.9, sr: 122 }, { gender: 'women', cr: 37.1, sr: 129 }],
+      [437, 245, 292, 294, 287, 136, 315, 468, 159]),
+    hencse('red', 'red', [{ gender: 'men', cr: 34.7, sr: 117 }, { gender: 'women', cr: 36.6, sr: 126 }],
+      [422, 239, 288, 288, 276, 132, 309, 462, 153]),
+  ],
+};
+
+export const BUILTIN_COURSES: Course[] = [BALATON, BIRDLAND, BUDAPEST_HIGHLAND, FOREST_HILLS, HENCSE];
