@@ -37,7 +37,7 @@ The phone refreshes by itself in a few seconds (shake the phone and tap Reload i
 - **Round review:** total score, strokes gained by category, approach by distance, biggest opportunity. A Continue button reopens the round.
 - **Coach:** a weekly plan built from where you lose strokes, with drills and gym sessions. The logic is rule-based and transparent (`src/domain/coach.ts`).
 - **Fitness:** gym log with a rest timer and suggested next weights.
-- **My Game:** strokes gained overview, Tiger 5 with handicap targets (estimates), club distances typed in or imported from CSV or Excel launch-monitor files.
+- **My Game:** strokes gained overview, Tiger 5 with handicap targets (estimates), putting and tee-shot numbers (putts per hole, one- and three-putts, first-putt distance, holed putts by distance, which way putts and tee shots miss, chips against putter from off the green, fairways hit), club distances typed in or imported from CSV or Excel launch-monitor files.
 - **Offline first:** all data is stored on the device (SQLite). No account or connection is needed.
 
 ## Layout
@@ -57,7 +57,7 @@ tools/             golfigo_extract.py: turns two saved federation course pages i
 | Table | Holds |
 |---|---|
 | `kv` | profile, weekly plan, settings (`language`, `units`, `themeMode`), per-round state (`roundstate:<id>` open or done) and course choice (`roundplan:<id>`), one-time migration flags |
-| `rounds`, `shots` | rounds and shot-by-shot data; distances in **metres** |
+| `rounds`, `shots` | rounds and shot-by-shot data (including optional `miss_dir` and `offline`); distances in **metres** |
 | `hole_scores` | the strokes entered for each hole of a round |
 | `courses` | built-in courses (refreshed on every start) and courses you add |
 | `club_distances`, `monitor_shots` | club distances and imported launch-monitor shots |
@@ -79,7 +79,7 @@ The logic checks (text parity, course totals, units, importer) are described in 
 - Hungarian text is a draft and needs a native review.
 - Handicap figures and Tiger 5 targets are estimates; the official index comes from the federation.
 - Nothing has been verified on a phone yet except what the owner reported (see `MANIFEST.md`).
-- Not built yet: PDF or photo import of launch-monitor reports, swing video, GPS shot capture, putting and green data, backup and export, cloud sync, automated tests.
+- Not built yet: PDF or photo import of launch-monitor reports, swing video, GPS shot capture, pin position and up-and-down counts, backup and export, cloud sync, automated tests.
 - Gym content is general guidance, not medical advice.
 
 The old plain-JavaScript web version of this project was removed from the main branch; it remains in the git history.

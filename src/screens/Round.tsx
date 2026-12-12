@@ -7,13 +7,14 @@ import { addShot, deleteLastShotOfHole, getRound, holeScores, setHoleScore, setR
 import { getCourse, getRoundPlan } from '../db/courses';
 import type { Course, Tee } from '../domain/courses';
 import { expectedStrokes } from '../domain/strokesGained';
-import type { Lie, Round, Shot } from '../domain/types';
+import type { Lie, MissDir, Round, Shot } from '../domain/types';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
 import { space, useTheme } from '../theme';
 
 const CLUBS = ['Driver', '3W', '5W', 'Hybrid', '4i', '5i', '6i', '7i', '8i', '9i', 'PW', 'GW', 'SW', 'LW', 'Putter'];
 const END_LIES: Lie[] = ['fairway', 'rough', 'sand', 'recovery', 'green'];
+const MISS_DIRS: MissDir[] = ['left', 'right', 'short', 'long'];
 const MAX_STROKES = 15;
 
 const strokesOf = (shots: Shot[]) => shots.length + shots.reduce((a, s) => a + s.penalty, 0);
@@ -47,6 +48,8 @@ export function RoundScreen() {
   const [endLie, setEndLie] = useState<Lie>('fairway');
   const [endDist, setEndDist] = useState('');
   const [penalty, setPenalty] = useState(0);
+  const [missDir, setMissDir] = useState<MissDir | null>(null);
+  const [offline, setOffline] = useState('');
 
   const refresh = useCallback(async () => {
     const [r, s, stored] = await Promise.all([getRound(params.roundId), shotsForRound(params.roundId), holeScores(params.roundId)]);
@@ -91,7 +94,7 @@ export function RoundScreen() {
   const shown = scores[hole] ?? holePar;
 
   // Collapse the shot details when moving to another hole.
-  useEffect(() => { setShowShots(false); setEndDist(''); setPenalty(0); setEndLie('fairway'); setClub(holePar === 3 ? '7i' : 'Driver'); }, [hole]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setShowShots(false); setEndDist(''); setPenalty(0); setMissDir(null); setOffline(''); setEndLie('fairway'); setClub(holePar === 3 ? '7i' : 'Driver'); }, [hole]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scoredHoles = Object.keys(scores).map(Number).filter((h) => h >= 1 && h <= totalHoles);
   const totalStrokes = scoredHoles.reduce((a, h) => a + scores[h], 0);
@@ -138,6 +141,8 @@ export function RoundScreen() {
     : { lie: 'tee' as Lie, dist: planned ? planned.length : parseLen(yardage) };
   const inputs = endLie === 'green' ? parseShort(endDist) : parseLen(endDist);
   const canSave = !holeDone && !Number.isNaN(start.dist) && start.dist > 0 && !Number.isNaN(inputs) && inputs >= 0;
+  const offlineM = offline.trim() === '' || Number.isNaN(parseLen(offline)) ? null : parseLen(offline);
+  const showOffline = start.lie === 'tee' && holePar >= 4 && endLie !== 'fairway' && endLie !== 'green';
   const canHole = !holeDone && !Number.isNaN(start.dist) && start.dist >= 0;
 
   const saveShot = async (holeOut = false) => {
@@ -147,10 +152,14 @@ export function RoundScreen() {
       roundId: round.id, hole, par: holePar, shotNo: holeShots.length + 1,
       club: holeOut && start.lie === 'green' ? 'Putter' : club,
       startLie: start.lie, startDist: start.dist, endLie: lie, endDist: lie === 'holed' ? 0 : inputs, penalty,
+      missDir: holeOut ? null : missDir,
+      offline: holeOut || offlineM === null ? null : offlineM,
     });
     await writeScore(hole, holeShots.length + 1 + holeShots.reduce((a, s) => a + s.penalty, 0) + penalty);
     setEndDist('');
     setPenalty(0);
+    setMissDir(null);
+    setOffline('');
     setClub(lie === 'green' ? 'Putter' : club);
     await refresh();
   };
@@ -168,7 +177,9 @@ export function RoundScreen() {
     ? expectedStrokes(start.lie, start.dist) - expectedStrokes(endLie, inputs) - 1 - penalty
     : null;
   const lieText = (s: Shot) =>
-    s.endLie === 'holed' ? t('lie.holed') : `${t(`lie.${s.endLie}`)} ${s.endLie === 'green' ? short(s.endDist) : len(s.endDist)}`;
+    s.endLie === 'holed'
+      ? t('lie.holed')
+      : `${t(`lie.${s.endLie}`)} ${s.endLie === 'green' ? short(s.endDist) : len(s.endDist)}${s.missDir ? `, ${t(`miss.${s.missDir}`)}` : ''}`;
 
   if (!ready) return null;
 
@@ -284,6 +295,15 @@ export function RoundScreen() {
                   ))}
                 </ChipRow>
                 <Field label={t('round.dist', { unit: unit(endLie) })} value={endDist} onChangeText={setEndDist} keyboardType="decimal-pad" />
+                <Body muted>{t('shot.missTitle')}</Body>
+                <ChipRow>
+                  {MISS_DIRS.map((m) => (
+                    <Chip key={m} label={t(`miss.${m}`)} selected={missDir === m} onPress={() => setMissDir(missDir === m ? null : m)} />
+                  ))}
+                </ChipRow>
+                {showOffline && (
+                  <Field label={t('shot.offline', { unit: unitLong })} value={offline} onChangeText={setOffline} keyboardType="decimal-pad" />
+                )}
                 <Body muted>{t('round.penalty')}</Body>
                 <ChipRow>
                   {[0, 1, 2].map((n) => (

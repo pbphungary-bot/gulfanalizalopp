@@ -31,6 +31,14 @@ async function migrateToMetres(db: SQLite.SQLiteDatabase): Promise<void> {
   });
 }
 
+/** Shot details added later (miss direction, distance off the line). Adding a column keeps every saved shot. */
+async function addShotDetailColumns(db: SQLite.SQLiteDatabase): Promise<void> {
+  const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(shots)');
+  const have = new Set(cols.map((c) => c.name));
+  if (!have.has('miss_dir')) await db.execAsync('ALTER TABLE shots ADD COLUMN miss_dir TEXT');
+  if (!have.has('offline')) await db.execAsync('ALTER TABLE shots ADD COLUMN offline REAL');
+}
+
 /** Local-first: everything lives on the device so rounds work with no signal. */
 export function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
@@ -63,6 +71,7 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         );
       `);
       await db.execAsync('PRAGMA foreign_keys = ON;');
+      await addShotDetailColumns(db);
       await migrateToMetres(db);
       return db;
     })();
@@ -131,18 +140,20 @@ export async function deleteRound(id: number): Promise<void> {
 type ShotRow = {
   id: number; round_id: number; hole: number; par: number; shot_no: number; club: string;
   start_lie: Shot['startLie']; start_dist: number; end_lie: Shot['endLie']; end_dist: number; penalty: number;
+  miss_dir: Shot['missDir'] | null; offline: number | null;
 };
 const toShot = (r: ShotRow): Shot => ({
   id: r.id, roundId: r.round_id, hole: r.hole, par: r.par, shotNo: r.shot_no, club: r.club,
   startLie: r.start_lie, startDist: r.start_dist, endLie: r.end_lie, endDist: r.end_dist, penalty: r.penalty,
+  missDir: r.miss_dir ?? null, offline: r.offline ?? null,
 });
 
 export async function addShot(s: Omit<Shot, 'id'>): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    `INSERT INTO shots (round_id, hole, par, shot_no, club, start_lie, start_dist, end_lie, end_dist, penalty)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    s.roundId, s.hole, s.par, s.shotNo, s.club, s.startLie, s.startDist, s.endLie, s.endDist, s.penalty,
+    `INSERT INTO shots (round_id, hole, par, shot_no, club, start_lie, start_dist, end_lie, end_dist, penalty, miss_dir, offline)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    s.roundId, s.hole, s.par, s.shotNo, s.club, s.startLie, s.startDist, s.endLie, s.endDist, s.penalty, s.missDir ?? null, s.offline ?? null,
   );
 }
 

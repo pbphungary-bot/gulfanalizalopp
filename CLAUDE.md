@@ -36,6 +36,8 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 
 **Round screen.** Score first: the strokes per hole live in the `hole_scores` table and are what the review, the Play list and the Home average show. Shot-by-shot data is optional, per hole, and when shots are saved the hole score is set to the shots plus penalties. A hole whose last shot is "holed" takes no more shots. Rounds before this had no hole scores; their scores are derived from holed-out shots. A round is `open` until Finish round (`roundstate:<id>` in `kv`); do not auto-close rounds.
 
+**Shot details.** Optional fields (`missDir`, `offline`) must stay optional: a missing value means "not recorded", never zero or "fine". Putting numbers count only holes and putts the player actually recorded (`src/domain/greens.ts`, pure functions). Add shot columns only with a check-then-ALTER migration like `addShotDetailColumns`.
+
 **Forms and keyboards.** Number fields use the `Field` component or `doneBarProps` so the iPhone number keyboard gets a Done bar (it has no Done key). New screens use `Screen` from `src/components/ui.tsx`, which handles the status bar and the keyboard. Long lists of choices use `Select` (drop-down with search), not rows of chips.
 
 **Safety.** Gym text is general guidance, not medical advice. Never prescribe through pain. Keep the safety line on gym screens.
@@ -79,4 +81,4 @@ Dark first (navy and slate with lime or emerald accent) plus a light mode for us
 
 ## 8. Not built yet (do not imply otherwise)
 
-Swing video, GPS and maps, accounts and sync, cloud backup, real AI coaching, more Hungarian courses beyond the nine built in, a CSV or Excel course importer, PDF and photo import of launch-monitor reports, putting and green-miss recording, backup and export, tests in the repository. See `MANIFEST.md`.
+Swing video, GPS and maps, accounts and sync, cloud backup, real AI coaching, more Hungarian courses beyond the nine built in, a CSV or Excel course importer, PDF and photo import of launch-monitor reports, backup and export, tests in the repository. See `MANIFEST.md`.

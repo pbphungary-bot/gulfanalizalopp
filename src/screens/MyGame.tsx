@@ -7,6 +7,8 @@ import type { SgCategory } from '../domain/types';
 import { useI18n } from '../i18n';
 import { useLoad } from '../useLoad';
 import { ClubDistances } from './ClubDistances';
+import { summarizeGreens, summarizeTee } from '../domain/greens';
+import { PuttingSection } from './PuttingSection';
 import { Tiger5Section } from './Tiger5Section';
 
 const CATS: SgCategory[] = ['tee', 'approach', 'short', 'putting'];
@@ -21,6 +23,8 @@ export function MyGame() {
       logs,
       count: rounds.length,
       tiger5: summarizeTiger5(rounds),
+      greens: summarizeGreens(rounds.flatMap((r) => r.shots)),
+      tee: summarizeTee(rounds.flatMap((r) => r.shots)),
       handicap: profile?.handicap ?? null,
     };
   });
@@ -94,6 +98,7 @@ export function MyGame() {
               );
             })}
           </Card>
+          <PuttingSection greens={data.greens} tee={data.tee} />
         </>
       )}
     </Screen>

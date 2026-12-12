@@ -66,6 +66,9 @@ export interface Round {
   kind: 'practice' | 'competition';
 }
 
+/** Which way a shot missed: left or right of the target line, or short or long of the hole. */
+export type MissDir = 'left' | 'right' | 'short' | 'long';
+
 export interface Shot {
   id: number;
   roundId: number;
@@ -80,6 +83,10 @@ export interface Shot {
   /** metres to the hole; 0 when holed */
   endDist: number;
   penalty: number; // penalty strokes incurred by this shot
+  /** Optional: which way the shot missed. Not set when it was fine or not recorded. */
+  missDir?: MissDir | null;
+  /** Optional, tee shots: metres the ball finished off the fairway or intended line. */
+  offline?: number | null;
 }
 
 export interface DrillLog {
