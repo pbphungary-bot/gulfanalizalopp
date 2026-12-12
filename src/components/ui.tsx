@@ -1,6 +1,6 @@
 import { NavigationRouteContext } from '@react-navigation/native';
-import React, { useContext, useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, ViewStyle } from 'react-native';
+import React, { useContext, useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Palette, space, TAP, useTheme } from '../theme';
 
@@ -160,6 +160,86 @@ export function StatCard({ label, value, note }: { label: string; value: string;
       <Eyebrow>{label}</Eyebrow>
       <Text style={{ fontSize: 30, fontWeight: '800', color: c.text, letterSpacing: -0.5 }}>{value}</Text>
       <Text style={{ fontSize: 12, color: c.muted }}>{note}</Text>
+    </View>
+  );
+}
+
+export interface SelectOption {
+  key: string;
+  label: string;
+}
+
+/** Drop-down: a field that opens a list to choose from, with an optional search box. */
+export function Select({
+  label, valueLabel, placeholder, options, selectedKey, onSelect, searchable, searchPlaceholder, emptyText, closeLabel,
+}: {
+  label?: string;
+  valueLabel?: string;
+  placeholder: string;
+  options: SelectOption[];
+  selectedKey?: string | null;
+  onSelect: (key: string) => void;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  emptyText: string;
+  closeLabel: string;
+}) {
+  const { c } = useTheme();
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? options.filter((o) => o.label.toLowerCase().includes(needle)) : options;
+  return (
+    <View style={{ marginBottom: space.md }}>
+      {!!label && <Text style={styles.label}>{label}</Text>}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label ? `${label}: ${valueLabel ?? placeholder}` : valueLabel ?? placeholder}
+        onPress={() => { setQ(''); setOpen(true); }}
+        style={[styles.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }]}
+      >
+        <Text numberOfLines={1} style={{ flex: 1, fontSize: 18, color: valueLabel ? c.text : c.muted }}>{valueLabel ?? placeholder}</Text>
+        <Text style={{ fontSize: 16, color: c.muted }}>{'\u25be'}</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }} onPress={() => setOpen(false)}>
+          <Pressable
+            onPress={() => {}}
+            style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: c.line, maxHeight: '80%', padding: space.lg, paddingBottom: 36, gap: space.sm }}
+          >
+            {!!label && <Text style={{ fontSize: 17, fontWeight: '800', color: c.text }}>{label}</Text>}
+            {searchable && (
+              <TextInput
+                value={q}
+                onChangeText={setQ}
+                placeholder={searchPlaceholder}
+                placeholderTextColor={c.muted}
+                autoCorrect={false}
+                style={styles.input}
+              />
+            )}
+            <ScrollView keyboardShouldPersistTaps="handled">
+              {shown.map((o) => {
+                const on = o.key === selectedKey;
+                return (
+                  <Pressable
+                    key={o.key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => { onSelect(o.key); setOpen(false); }}
+                    style={{ minHeight: TAP, justifyContent: 'center', paddingHorizontal: space.sm, borderRadius: 12, backgroundColor: on ? c.cardAlt : 'transparent' }}
+                  >
+                    <Text style={{ fontSize: 17, fontWeight: on ? '800' : '500', color: on ? c.accent : c.text }}>{o.label}</Text>
+                  </Pressable>
+                );
+              })}
+              {shown.length === 0 && <Text style={{ color: c.muted, padding: space.md }}>{emptyText}</Text>}
+            </ScrollView>
+            <Button label={closeLabel} variant="secondary" onPress={() => setOpen(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

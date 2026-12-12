@@ -32,8 +32,11 @@ export interface Course {
   tees: Tee[];
   /** Shipped with the app, so it cannot be deleted */
   builtin?: boolean;
+  /** Two-letter country code, e.g. HU. Courses saved before this field existed count as HU. */
+  country?: string;
 }
 
+export const courseCountry = (c: Pick<Course, 'country'>) => c.country ?? 'HU';
 export const coursePar = (c: Pick<Course, 'holes'>) => c.holes.reduce((a, h) => a + h.par, 0);
 export const teeLength = (t: Tee) => t.lengths.reduce((a, b) => a + b, 0);
 export const ratingFor = (t: Tee, g: Gender): Rating | undefined => t.ratings.find((r) => r.gender === g);
@@ -82,6 +85,7 @@ export const HENCSE: Course = {
   id: 'hencse-national',
   name: 'Hencse National Golf & Country Club',
   builtin: true,
+  country: 'HU',
   holes: [
     [5, 9], [4, 5], [4, 7], [4, 1], [3, 11], [5, 17], [4, 13], [4, 3], [3, 15],
     [4, 10], [4, 18], [3, 12], [4, 4], [5, 8], [4, 2], [5, 14], [3, 16], [4, 6],
@@ -103,6 +107,7 @@ export const BALATON: Course = {
   id: 'balaton-golf-club',
   name: 'Balaton Golf Club',
   builtin: true,
+  country: 'HU',
   holes: [
     [5, 8], [4, 18], [5, 14], [3, 16], [4, 4], [4, 10], [4, 12], [4, 6], [3, 2],
     [4, 1], [4, 11], [5, 7], [4, 3], [4, 15], [3, 13], [5, 17], [3, 9], [4, 5],
@@ -124,6 +129,7 @@ export const BIRDLAND: Course = {
   id: 'birdland-golf-country-club',
   name: 'Birdland Golf & Country Club',
   builtin: true,
+  country: 'HU',
   holes: [
     [4, 15], [3, 11], [4, 1], [5, 9], [4, 5], [5, 13], [3, 7], [4, 3], [4, 17],
     [4, 8], [3, 18], [5, 4], [4, 10], [4, 6], [3, 14], [4, 2], [5, 12], [4, 16],
@@ -147,6 +153,7 @@ export const FOREST_HILLS: Course = {
   id: 'forest-hills-hotel-golf',
   name: 'Forest Hills Hotel & Golf',
   builtin: true,
+  country: 'HU',
   holes: [
     [5, 9], [4, 13], [4, 5], [4, 11], [3, 15], [4, 3], [5, 7], [3, 17], [4, 1],
     [4, 12], [4, 16], [5, 2], [4, 8], [3, 14], [4, 10], [4, 4], [3, 18], [5, 6],
@@ -168,6 +175,7 @@ export const BUDAPEST_HIGHLAND: Course = {
   id: 'budapest-highland-golf-club',
   name: 'Budapest Highland Golf Club',
   builtin: true,
+  country: 'HU',
   holes: [
     [5, 3], [4, 13], [4, 9], [4, 11], [4, 7], [3, 17], [4, 5], [5, 1], [3, 15],
   ].map(([par, si]) => ({ par, si })),
@@ -188,6 +196,7 @@ export const ZALA_SPRINGS: Course = {
   id: 'zala-springs-golf-resort',
   name: 'Zala Springs Golf Resort',
   builtin: true,
+  country: 'HU',
   holes: [
     [5, 11], [3, 15], [5, 1], [4, 13], [3, 9], [4, 5], [4, 7], [3, 17], [5, 3],
     [4, 12], [5, 16], [3, 2], [4, 18], [4, 4], [4, 8], [3, 14], [4, 10], [5, 6],
@@ -209,6 +218,7 @@ export const OLD_LAKE: Course = {
   id: 'old-lake-golf-club',
   name: 'Old Lake Golf Club',
   builtin: true,
+  country: 'HU',
   holes: [
     [4, 9], [3, 7], [4, 13], [4, 3], [5, 1], [4, 5], [4, 17], [3, 15], [4, 11],
     [3, 16], [4, 10], [4, 8], [5, 12], [4, 18], [4, 4], [3, 6], [4, 14], [4, 2],
@@ -228,6 +238,7 @@ export const BOTANIQ: Course = {
   id: 'botaniq-mariavolgyi-golf-klub',
   name: 'Botaniq M\u00e1riav\u00f6lgyi Golf Klub',
   builtin: true,
+  country: 'HU',
   holes: [
     [4, 11], [4, 13], [3, 17], [4, 7], [5, 15], [4, 5], [4, 3], [3, 9], [5, 1],
     [4, 6], [3, 10], [4, 8], [4, 18], [5, 4], [4, 12], [5, 16], [3, 14], [4, 2],
@@ -253,6 +264,7 @@ export const MAGYAR_GOLF_CLUB: Course = {
   id: 'magyar-golf-club',
   name: 'Magyar Golf Club',
   builtin: true,
+  country: 'HU',
   holes: [
     [4, 9], [4, 15], [5, 13], [4, 1], [5, 7], [3, 5], [3, 3], [4, 17], [4, 11],
     [4, 12], [4, 16], [5, 6], [4, 10], [3, 18], [4, 8], [4, 14], [3, 2], [5, 4],

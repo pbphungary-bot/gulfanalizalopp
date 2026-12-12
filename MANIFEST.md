@@ -34,7 +34,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 | 2 | Language (en/hu) | IMPLEMENTED_UNVERIFIED | `src/i18n`; parity enforced by types; script check passed | **Hungarian is a draft; needs a native golfer's review** |
 | 3 | Units (metres/yards, ft on green) | IMPLEMENTED_UNVERIFIED | `units.ts`; migration tested on a real SQLite file with sample rows; unit script checks | Weight unit (kg/lb) not switchable yet |
 | 4 | Theme (dark, light) | IMPLEMENTED_UNVERIFIED | `theme.tsx`; the earlier untappable-button bug was fixed in code | Re-confirm on a phone |
-| 5 | Round and shot entry | IMPLEMENTED_UNVERIFIED | `Round.tsx`, `db` shots | Needs a full round on a phone; no edit of a past shot; no GPS |
+| 5 | Round and shot entry | IMPLEMENTED_UNVERIFIED | `Round.tsx`, `db` shots | Rounds stay open until Finish round; Play shows a Continue card and a past-round list that reopens unfinished rounds (rounds from before this change open the review, which has a Continue button). Needs a full round on a phone; no edit of a past shot; no GPS |
 | 6 | Strokes gained | IMPLEMENTED_UNVERIFIED, **placeholder baseline** | `strokesGained.ts` | Replace baseline with licensed or validated data before real benchmarks |
 | 7 | Coach (rules based plan) | IMPLEMENTED_UNVERIFIED | `coach.ts`; diagnose, allocate, weekly plan, rationale | Not AI. No plan history or undo. Needs more drills |
 | 8 | Drills | IMPLEMENTED_UNVERIFIED | `drills.ts`, 10 drills, unit-aware | Content needs review by a qualified coach |
@@ -101,6 +101,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 Newest first. Facts only.
 
 ```text
+2026-12-20  Owner phone test findings: course list as many buttons was unusable, no way back into a round, round-review score clipped. Fixed: Country and Course drop-downs with search (new Select component), country on courses, rounds keep an open/done state with Continue on Play and on the review, score text line height. tsc, text check, Android export passed; expo lint could not run (no network). Not re-tested on a phone.
 2026-12-19  Added the default placeholder icons (`assets/`) to the repository so a downloaded ZIP runs without copying anything. Final artwork still to be made.
 2026-12-18  Federation confirmed: no credit wanted. Removed the course source line from the app and the credit requirement from CLAUDE.md and this file. tsc passed.
 2026-12-17  Magyar Golf Club added (4 tees, 6 ratings, 18 holes) from saved Golfigo pages; all four tee totals match. Nine courses are now built in. tsc and text check passed. Not run on a device.

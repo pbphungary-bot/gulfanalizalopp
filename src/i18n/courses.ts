@@ -1,5 +1,15 @@
 /** Course and tee text, kept apart from the main dictionaries. English is the source of truth. */
 export const courseEn = {
+  'select.search': 'Search',
+  'select.none': 'Nothing found.',
+  'select.close': 'Close',
+  'country.label': 'Country',
+  'country.HU': 'Hungary', 'country.SK': 'Slovakia', 'country.AT': 'Austria',
+  'course.choose': 'Choose a course',
+  'play.continue': 'Continue round',
+  'play.inProgress': 'In progress \u00b7 hole {n}',
+  'play.openTitle': 'Round in progress',
+  'review.continue': 'Continue this round',
   'nav.addCourse': 'Add a course',
   'imp.safeNote': '* CSV or Excel is the safest way to import. Reading PDFs or photos of reports is planned and may contain mistakes, so always check the preview before saving.',
   'round.holeOutTitle': 'Finished this hole?',
@@ -53,6 +63,16 @@ export const courseEn = {
 } as const;
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
+  'select.search': 'Keres\u00e9s',
+  'select.none': 'Nincs tal\u00e1lat.',
+  'select.close': 'Bez\u00e1r\u00e1s',
+  'country.label': 'Orsz\u00e1g',
+  'country.HU': 'Magyarorsz\u00e1g', 'country.SK': 'Szlov\u00e1kia', 'country.AT': 'Ausztria',
+  'course.choose': 'V\u00e1lassz p\u00e1ly\u00e1t',
+  'play.continue': 'K\u00f6r folytat\u00e1sa',
+  'play.inProgress': 'Folyamatban \u00b7 {n}. lyuk',
+  'play.openTitle': 'Folyamatban l\u00e9v\u0151 k\u00f6r',
+  'review.continue': 'K\u00f6r folytat\u00e1sa',
   'nav.addCourse': 'Pálya hozzáadása',
   'imp.safeNote': '* A CSV vagy Excel a legbiztonságosabb importálási mód. A PDF-ek és a riportokról készült fotók beolvasása tervben van, és hibákat tartalmazhat, ezért mentés előtt mindig ellenőrizd az előnézetet.',
   'round.holeOutTitle': 'Végeztél ezzel a lyukkal?',
