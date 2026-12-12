@@ -37,7 +37,7 @@ The phone refreshes by itself in a few seconds (shake the phone and tap Reload i
 - **Round review:** total score, strokes gained by category, approach by distance, biggest opportunity. A Continue button reopens the round.
 - **Coach:** a weekly plan built from where you lose strokes, with drills and gym sessions. The logic is rule-based and transparent (`src/domain/coach.ts`).
 - **Fitness:** gym log with a rest timer and suggested next weights.
-- **My Game:** strokes gained overview, Tiger 5 with handicap targets (estimates), putting and tee-shot numbers (putts per hole, one- and three-putts, first-putt distance, holed putts by distance, which way putts and tee shots miss, chips against putter from off the green, fairways hit), club distances typed in or imported from CSV or Excel launch-monitor files.
+- **My Game:** strokes gained overview, Tiger 5 with handicap targets (estimates), putting and tee-shot numbers (lies: fairway, first cut, rough, fringe, sand, recovery, green; putts per hole, one- and three-putts, first-putt distance, holed putts by distance, which way putts and tee shots miss, chips against putter from off the green, fairways hit), club distances typed in or imported from CSV or Excel launch-monitor files.
 - **Offline first:** all data is stored on the device (SQLite). No account or connection is needed.
 
 ## Layout

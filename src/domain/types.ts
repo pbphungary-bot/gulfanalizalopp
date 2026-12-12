@@ -18,7 +18,11 @@ export interface Msg {
 
 export type TFn = (key: string, params?: Record<string, MsgParam>) => string;
 
-export type Lie = 'tee' | 'fairway' | 'rough' | 'sand' | 'recovery' | 'green' | 'holed' | 'penalty';
+/**
+ * Where the ball lies. 'recovery' is trouble: trees, a bad lie, or a shot that can only be played out sideways.
+ * A chip is not a lie: it is a short shot from near the green, from any lie.
+ */
+export type Lie = 'tee' | 'fairway' | 'firstcut' | 'rough' | 'fringe' | 'sand' | 'recovery' | 'green' | 'holed' | 'penalty';
 
 export type SgCategory = 'tee' | 'approach' | 'short' | 'putting';
 

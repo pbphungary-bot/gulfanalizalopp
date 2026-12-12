@@ -1,5 +1,9 @@
 /** Course and tee text, kept apart from the main dictionaries. English is the source of truth. */
 export const courseEn = {
+  'lie.firstcut': 'first cut',
+  'lie.fringe': 'fringe',
+  'lie.recovery.hint': 'Recovery means trouble: trees, a bad lie, or a shot you can only play out sideways.',
+  'lie.fringe.hint': 'The short grass around the green. A putter shot from here is not counted as a putt.',
   'shot.missTitle': 'Missed to the (optional)',
   'shot.offline': 'Distance off the fairway ({unit}, optional)',
   'miss.left': 'left', 'miss.right': 'right', 'miss.short': 'short', 'miss.long': 'long',
@@ -113,6 +117,10 @@ export const courseEn = {
 } as const;
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
+  'lie.firstcut': 'first cut',
+  'lie.fringe': 'fringe',
+  'lie.recovery.hint': 'A mentőütés bajt jelent: fák, rossz fekvés, vagy olyan ütés, amit csak oldalra tudsz kijátszani.',
+  'lie.fringe.hint': 'A green körüli rövid fű. Az innen ütött putter-ütés nem számít puttnak.',
   'shot.missTitle': 'Mellé ment (nem k\u00f6telez\u0151)',
   'shot.offline': 'T\u00e1vols\u00e1g a fairwayt\u0151l ({unit}, nem k\u00f6telez\u0151)',
   'miss.left': 'balra', 'miss.right': 'jobbra', 'miss.short': 'r\u00f6vid', 'miss.long': 'hossz\u00fa',

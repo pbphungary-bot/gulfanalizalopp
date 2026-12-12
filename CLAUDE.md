@@ -38,6 +38,8 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 
 **Shot details.** Optional fields (`missDir`, `offline`) must stay optional: a missing value means "not recorded", never zero or "fine". Putting numbers count only holes and putts the player actually recorded (`src/domain/greens.ts`, pure functions). Add shot columns only with a check-then-ALTER migration like `addShotDetailColumns`.
 
+**Lies.** `tee, fairway, firstcut, rough, fringe, sand, recovery, green, holed, penalty`. `recovery` means trouble (trees, bad lie, forced sideways play); it is not a chip. A chip is a short shot from near the green from any lie, counted by distance (30 yards or less) and club (not the putter). A putt is only a shot that starts on the `green`: a putter shot from the fringe or elsewhere off the green is counted separately and never in putts per hole. Placeholder strokes-gained values exist for every lie.
+
 **Forms and keyboards.** Number fields use the `Field` component or `doneBarProps` so the iPhone number keyboard gets a Done bar (it has no Done key). New screens use `Screen` from `src/components/ui.tsx`, which handles the status bar and the keyboard. Long lists of choices use `Select` (drop-down with search), not rows of chips.
 
 **Safety.** Gym text is general guidance, not medical advice. Never prescribe through pain. Keep the safety line on gym screens.

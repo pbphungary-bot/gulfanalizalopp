@@ -13,7 +13,7 @@ import type { RootStackParams } from '../navigation';
 import { space, useTheme } from '../theme';
 
 const CLUBS = ['Driver', '3W', '5W', 'Hybrid', '4i', '5i', '6i', '7i', '8i', '9i', 'PW', 'GW', 'SW', 'LW', 'Putter'];
-const END_LIES: Lie[] = ['fairway', 'rough', 'sand', 'recovery', 'green'];
+const END_LIES: Lie[] = ['fairway', 'firstcut', 'rough', 'fringe', 'sand', 'recovery', 'green'];
 const MISS_DIRS: MissDir[] = ['left', 'right', 'short', 'long'];
 const MAX_STROKES = 15;
 
@@ -294,6 +294,7 @@ export function RoundScreen() {
                     <Chip key={l} label={t(`lie.${l}`)} selected={endLie === l} onPress={() => setEndLie(l)} />
                   ))}
                 </ChipRow>
+                {(endLie === 'recovery' || endLie === 'fringe') && <Body muted style={{ fontSize: 12 }}>{t(`lie.${endLie}.hint`)}</Body>}
                 <Field label={t('round.dist', { unit: unit(endLie) })} value={endDist} onChangeText={setEndDist} keyboardType="decimal-pad" />
                 <Body muted>{t('shot.missTitle')}</Body>
                 <ChipRow>
