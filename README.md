@@ -15,7 +15,7 @@ npx expo start --clear
 
 Scan the QR code with the Expo Go app on a phone or tablet. On Windows PowerShell, use `npx.cmd` if `npx` is blocked.
 
-The app icon and splash images (`assets/`) are not in the repository. Copy the `assets` folder from a fresh `npx create-expo-app` starter, or add your own.
+The `assets/` folder holds Expo's default placeholder icon and splash images. Replace them with your own artwork when you have it, keeping the same file names.
 
 ## What it does today
 

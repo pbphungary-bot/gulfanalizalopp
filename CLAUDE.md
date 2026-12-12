@@ -56,7 +56,7 @@ Work on branch `claude/dreamy-allen-elqlqt`: commit, then `git push -u origin cl
 - If the working folder has no `origin`, do not add one by hand if that is refused. Say so, and either send the changed files to the owner or ask them to start a session from the repository. Earlier sessions had to push file by file through a GitHub tool; that is no longer available.
 - **Always verify after pushing:** compare changed files with the remote copy using `gh api -H "Accept: application/vnd.github.raw" repos/<owner>/<repo>/contents/<path>?ref=<branch>` and `cmp` (reading works; writing through `gh api` is blocked). Typing long files by hand once produced wrong Hungarian words, so generate data from source files with a script where possible.
 - Never commit deletions you were not asked for; the folder can be out of date. Fetch first and compare with the remote.
-- The owner runs the app on Windows: download the branch ZIP, copy `assets` from a fresh `create-expo-app`, `npm install`, `npx expo start --clear` (`npx.cmd` if PowerShell blocks `npx`). The starter `assets/` folder is not in the repository.
+- The owner runs the app on Windows: download the branch ZIP, `npm install`, `npx expo start --clear` (`npx.cmd` if PowerShell blocks `npx`). The `assets/` folder (Expo's default placeholder icons) is in the repository, so nothing needs copying.
 
 ## 6. Design
 
