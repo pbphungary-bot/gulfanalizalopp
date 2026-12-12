@@ -1,7 +1,7 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
-import { Body, Button, Card, Chip, ChipRow, Field, H2, Screen } from '../components/ui';
+import { Body, Button, Card, Chip, ChipRow, doneBarProps, Field, H2, Screen } from '../components/ui';
 import { deleteCourse, getCourse, saveCourse } from '../db/courses';
 import { Course, Gender, Rating, Tee, TEE_COLORS, TeeColor, validateCourse } from '../domain/courses';
 import { useI18n } from '../i18n';
@@ -31,6 +31,7 @@ function Cell({ label, value, onChange }: { label: string; value: string; onChan
         value={value}
         onChangeText={onChange}
         keyboardType="decimal-pad"
+        {...doneBarProps}
         accessibilityLabel={label}
         style={{ minHeight: TAP, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: space.sm, fontSize: 16, color: c.text, backgroundColor: c.cardAlt }}
       />

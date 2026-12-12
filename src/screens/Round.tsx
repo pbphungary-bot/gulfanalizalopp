@@ -135,7 +135,7 @@ export function RoundScreen() {
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
         <H1>{t('round.hole', { n: hole })}</H1>
-        <Text style={{ fontSize: 16, color: c.muted }}>{t('round.header', { course: round?.course ?? '', n: total })}</Text>
+        <Text numberOfLines={2} style={{ flex: 1, textAlign: 'right', fontSize: 16, color: c.muted }}>{t('round.header', { course: round?.course ?? '', n: total })}</Text>
       </Row>
 
       {planned && (

@@ -1,5 +1,6 @@
 /** Course and tee text, kept apart from the main dictionaries. English is the source of truth. */
 export const courseEn = {
+  'common.done': 'Done',
   'select.search': 'Search',
   'select.none': 'Nothing found.',
   'select.close': 'Close',
@@ -63,6 +64,7 @@ export const courseEn = {
 } as const;
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
+  'common.done': 'K\u00e9sz',
   'select.search': 'Keres\u00e9s',
   'select.none': 'Nincs tal\u00e1lat.',
   'select.close': 'Bez\u00e1r\u00e1s',
