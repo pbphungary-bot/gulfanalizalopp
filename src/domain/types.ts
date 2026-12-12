@@ -45,7 +45,24 @@ export interface Profile {
   hasGym: boolean;
   gymDaysPerWeek: number;
   usesLaunchMonitor: boolean;
+  /** Everything below is optional: a missing value means "not told", never a default answer. */
+  handedness?: Handedness | null;
+  /** Areas the player says they want to work on. Their own words, not measured; the coach labels it so. */
+  weaknesses?: SgCategory[];
+  /** Body areas to go easy on. Used for a caution note only, never to prescribe treatment. */
+  injuries?: BodyArea[];
+  gymWishes?: GymWish[];
+  /** Swing or contact faults the player says they have. Self-reported; drills and gym work are tagged by these. */
+  faults?: Fault[];
 }
+
+export const FAULTS = ['heel', 'toe', 'thin', 'fat', 'openFace', 'closedFace', 'outToIn', 'earlyExt', 'slide', 'overSwing'] as const;
+export type Fault = (typeof FAULTS)[number];
+export type Handedness = 'right' | 'left';
+export const BODY_AREAS = ['neck', 'shoulder', 'elbow', 'wrist', 'back', 'hip', 'knee', 'ankle'] as const;
+export type BodyArea = (typeof BODY_AREAS)[number];
+export const GYM_WISHES = ['strength', 'power', 'mobility'] as const;
+export type GymWish = (typeof GYM_WISHES)[number];
 
 export const DEFAULT_PROFILE: Profile = {
   name: '',
@@ -59,6 +76,11 @@ export const DEFAULT_PROFILE: Profile = {
   hasGym: true,
   gymDaysPerWeek: 2,
   usesLaunchMonitor: false,
+  handedness: null,
+  weaknesses: [],
+  injuries: [],
+  gymWishes: [],
+  faults: [],
 };
 
 export interface Round {

@@ -135,6 +135,8 @@ export function Home({ profile }: { profile: Profile }) {
         )}
         {plan && <Body muted style={{ fontSize: 12 }}>{t('home.legend')}</Body>}
       </Card>
+
+      <Button variant="secondary" label={t('prof.open')} onPress={() => nav.navigate('Profile')} />
     </Screen>
   );
 }

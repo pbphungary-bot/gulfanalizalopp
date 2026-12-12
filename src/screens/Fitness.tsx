@@ -1,3 +1,4 @@
+import { InjuryNote } from '../components/InjuryNote';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, Vibration, View } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Eyebrow, H1, H2, Row, Screen } from '../components/ui';
@@ -196,6 +197,7 @@ export function Fitness() {
         </Row>
       </Card>
       <Body muted style={{ fontSize: 12 }}>{t('gym.safety')}</Body>
+      <InjuryNote />
     </Screen>
   );
 }

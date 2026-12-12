@@ -30,7 +30,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 
 | # | Module | Status | Evidence | Gaps / next |
 |---|---|---|---|---|
-| 1 | Profile and onboarding | IMPLEMENTED_UNVERIFIED | `Onboarding.tsx`, `db` profile in kv | Edit profile later; gender and handedness not stored |
+| 1 | Profile and onboarding | IMPLEMENTED_UNVERIFIED | One shared `ProfileForm` (first run and Home > Profile and backup): handicap, handedness, self-named weaknesses, known faults, gym wishes and days, injuries (caution note only), equipment. Coach reads weaknesses (only until rounds exist), faults and wishes (gym order) and injuries; live weakness ranking from rounds | Needs a phone run; gender not stored; faults do not tag drills yet (task 4) |
 | 2 | Language (en/hu) | IMPLEMENTED_UNVERIFIED | `src/i18n`; parity enforced by types; script check passed | **Hungarian is a draft; needs a native golfer's review** |
 | 3 | Units (metres/yards, ft on green) | IMPLEMENTED_UNVERIFIED | `units.ts`; migration tested on a real SQLite file with sample rows; unit script checks | Weight unit (kg/lb) not switchable yet |
 | 4 | Theme (dark, light) | IMPLEMENTED_UNVERIFIED | `theme.tsx`; the earlier untappable-button bug was fixed in code | Re-confirm on a phone |
@@ -50,7 +50,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 | 17 | GPS shot capture | NOT_STARTED | — | Needs a plan for permissions, battery, and a map or distance data source with licensing |
 | 18 | Swing video | NOT_STARTED | — | Storage, playback, frame step, annotations; no automated swing claims without a validated method |
 | 19 | Exercise library (MuscleWiki style) | NOT_STARTED | Requested | Own curated library: goal → quality → muscle group → exercise. Do not copy another site's content |
-| 20 | Backup, export, restore | NOT_STARTED | — | JSON export and import; needed before real use |
+| 20 | Backup, export, restore | IMPLEMENTED_UNVERIFIED | `domain/backup.ts` (format v1, validation), `db/backup.ts` (export, transactional replace-restore); Profile screen shares a JSON file via expo-sharing and restores with a confirm; validation checked by script (bad JSON, wrong app, newer version, bad column names, bad values) | **New dependency expo-sharing: owner must run `npm install`.** Restore not run against a real device database; built-in courses are not exported; replaces, does not merge |
 | 21 | Accounts, sync, cloud | NOT_STARTED | — | Only if a real need appears; requires owner approval |
 | 22 | Real AI coaching | NOT_STARTED | — | Only on validated structured data, with consent for any outside processing |
 | 23 | Automated tests and CI | NOT_STARTED | The check scripts (text parity, course totals, units, importer, score totals) live outside the repository. `tools/golfigo_extract.py` is in the repository and checks every course it reads | Move the check scripts into the repository and run them in CI |
@@ -101,6 +101,7 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 Newest first. Facts only.
 
 ```text
+2026-12-26  Task 1 of the four-part plan: shared profile (handedness, weaknesses, faults, gym wishes, injuries) used by Home setup, Profile screen, coach and gym screens; JSON backup and restore. tsc and Android export passed; expo lint could not run (no network); backup validation script passed. Not run on a phone. package.json changed (expo-sharing): `npm install` needed.
 2026-12-25  Owner asked for chips and flops as distinct shots. Added an optional shot type (chip, pitch, flop, bump and run) with a hint for each, saved in a new nullable `shot_kind` column (check-then-ALTER), and a My Game breakdown per type. Logic check with typed and unmarked short shots, tsc, text check and iOS export passed. Not run on a phone.
 2026-12-24  Owner asked what "recovery" means and for first cut and fringe. Added the lies first cut and fringe (round screen chips, placeholder strokes-gained values, fringe counts as short game, both count as easy chips for Tiger 5), hints under recovery and fringe, and wrote the lie definitions into CLAUDE.md. Putter from the fringe is counted apart from putts. Logic check with fringe, first cut and rough shots, tsc, text check and iOS export passed. Not run on a phone.
 2026-12-23  Putting and green data, and tee-shot misses (modules 15 and 16): optional "missed to the" chips on every shot, distance off the fairway on tee shots that miss, new My Game section. New nullable shot columns added with a check-then-ALTER migration (old shots keep NULL). tsc, text check, iOS export, a hand-checked logic run and an SQL migration test passed. Not run on a phone.

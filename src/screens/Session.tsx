@@ -1,5 +1,6 @@
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { InjuryNote } from '../components/InjuryNote';
 import React from 'react';
 import { Body, Button, Card, H1, H2, Screen } from '../components/ui';
 import { getPlan } from '../db';
@@ -47,6 +48,7 @@ export function Session() {
                 <Body key={e.id}>• {t(`gym.ex.${e.id}`)} — {prescription(e, t)}</Body>
               ))}
               <Body muted>{t('gym.safety')}</Body>
+              <InjuryNote />
             </>
           )}
           {s.kind === 'recovery' &&

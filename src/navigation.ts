@@ -4,6 +4,7 @@ export type RootStackParams = {
   RoundReview: { roundId: number };
   Session: { dayIndex: number };
   Drill: { drillId: string };
+  Profile: undefined;
   AddCourse: { courseId?: string } | undefined;
 };
 export type TabParams = {
