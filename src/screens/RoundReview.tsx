@@ -1,8 +1,9 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { Alert } from 'react-native';
 import { Body, Button, Card, H1, H2, Row, Screen, SgValue } from '../components/ui';
-import { deleteRound, getRound, shotsForRound } from '../db';
+import { deleteRound, getRound, setRoundState, shotsForRound } from '../db';
 import { approachBands, roundScore, roundStrokesGained } from '../domain/strokesGained';
 import type { SgCategory } from '../domain/types';
 import { formatBand } from '../domain/units';
@@ -12,7 +13,7 @@ import { useLoad } from '../useLoad';
 
 export function RoundReview() {
   const { t, num, date, system } = useI18n();
-  const nav = useNavigation();
+  const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { params } = useRoute<RouteProp<RootStackParams, 'RoundReview'>>();
   const { data } = useLoad(async () => {
     const [round, shots] = await Promise.all([getRound(params.roundId), shotsForRound(params.roundId)]);
@@ -37,7 +38,7 @@ export function RoundReview() {
       <H1>{round.course}</H1>
       <Card>
         <H2>{t('review.score')}</H2>
-        <Body style={{ fontSize: 40, fontWeight: '800' }}>{roundScore(shots)}</Body>
+        <Body style={{ fontSize: 40, lineHeight: 48, fontWeight: '800' }}>{roundScore(shots)}</Body>
         <Body muted>{t('review.shotsDate', { n: shots.length, date: date(round.playedAt) })}</Body>
       </Card>
       <Card>
@@ -69,6 +70,7 @@ export function RoundReview() {
           ))}
         </Card>
       )}
+      <Button label={t('review.continue')} variant="secondary" onPress={async () => { await setRoundState(round.id, 'open'); nav.replace('Round', { roundId: round.id }); }} />
       <Button label={t('review.delete')} variant="danger" onPress={remove} />
     </Screen>
   );

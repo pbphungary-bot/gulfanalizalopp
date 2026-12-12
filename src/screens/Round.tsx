@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen } from '../components/ui';
-import { addShot, deleteLastShot, getRound, shotsForRound } from '../db';
+import { addShot, deleteLastShot, getRound, setRoundState, shotsForRound } from '../db';
 import { getCourse, getRoundPlan } from '../db/courses';
 import type { Course, Tee } from '../domain/courses';
 import { expectedStrokes } from '../domain/strokesGained';
@@ -116,12 +116,13 @@ export function RoundScreen() {
     }
   };
 
-  const finish = () => {
+  const finish = async () => {
     if (!round) return;
     if (shots.length === 0) {
       Alert.alert(t('round.noShotsTitle'), t('round.noShotsBody'));
       return;
     }
+    await setRoundState(round.id, 'done');
     nav.replace('RoundReview', { roundId: round.id });
   };
 

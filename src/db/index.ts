@@ -79,6 +79,11 @@ async function kvSet(key: string, value: unknown): Promise<void> {
 export const getSetting = <T,>(key: string) => kvGet<T>(`setting:${key}`);
 export const saveSetting = (key: string, value: unknown) => kvSet(`setting:${key}`, value);
 
+/** A round stays 'open' until the player presses Finish round. Rounds from before this had no state. */
+export type RoundState = 'open' | 'done';
+export const getRoundState = (roundId: number) => getSetting<RoundState>(`roundstate:${roundId}`);
+export const setRoundState = (roundId: number, state: RoundState) => saveSetting(`roundstate:${roundId}`, state);
+
 export async function getProfile(): Promise<Profile | null> {
   const p = await kvGet<Profile>('profile');
   return p ? { ...DEFAULT_PROFILE, ...p } : null;

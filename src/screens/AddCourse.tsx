@@ -44,6 +44,7 @@ export function AddCourse() {
   const { params } = useRoute<RouteProp<RootStackParams, 'AddCourse'>>();
   const editing = params?.courseId;
   const [name, setName] = useState('');
+  const [country, setCountry] = useState('HU');
   const [n, setN] = useState<9 | 18>(18);
   const [holes, setHoles] = useState<HoleForm[]>(Array.from({ length: 18 }, (_, i) => ({ par: '4', si: String(i + 1) })));
   const [tees, setTees] = useState<TeeForm[]>([emptyTee('white', 18)]);
@@ -54,6 +55,7 @@ export function AddCourse() {
     const c = await getCourse(editing);
     if (c) {
       setName(c.name);
+      setCountry(c.country ?? 'HU');
       setN(c.holes.length as 9 | 18);
       setHoles(c.holes.map((h) => ({ par: String(h.par), si: String(h.si) })));
       setTees(c.tees.map((tee) => ({
@@ -80,6 +82,7 @@ export function AddCourse() {
   const build = (): Course => ({
     id: editing ?? `custom-${Date.now()}`,
     name,
+    country,
     holes: holes.map((h) => ({ par: num(h.par), si: num(h.si) })),
     tees: tees.map((f, i): Tee => ({
       id: `${f.color}-${i}`,
@@ -113,6 +116,12 @@ export function AddCourse() {
       <Card>
         <H2>{t('course.new')}</H2>
         <Field label={t('course.name')} value={name} onChangeText={setName} />
+        <Body muted>{t('country.label')}</Body>
+        <ChipRow>
+          {['HU', 'SK', 'AT'].map((code) => (
+            <Chip key={code} label={t(`country.${code}`)} selected={country === code} onPress={() => setCountry(code)} />
+          ))}
+        </ChipRow>
         <Body muted>{t('course.holesCount')}</Body>
         <ChipRow>
           <Chip label="18" selected={n === 18} onPress={() => setCount(18)} />
