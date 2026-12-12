@@ -73,6 +73,9 @@ export interface Round {
 /** Which way a shot missed: left or right of the target line, or short or long of the hole. */
 export type MissDir = 'left' | 'right' | 'short' | 'long';
 
+/** Short-game shot types. Chosen by the player; they are different shots with different results. */
+export type ShotKind = 'chip' | 'pitch' | 'flop' | 'bumprun';
+
 export interface Shot {
   id: number;
   roundId: number;
@@ -91,6 +94,8 @@ export interface Shot {
   missDir?: MissDir | null;
   /** Optional, tee shots: metres the ball finished off the fairway or intended line. */
   offline?: number | null;
+  /** Optional, short game: chip, pitch, flop or bump and run. */
+  kind?: ShotKind | null;
 }
 
 export interface DrillLog {

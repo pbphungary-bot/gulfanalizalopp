@@ -7,7 +7,8 @@ import { addShot, deleteLastShotOfHole, getRound, holeScores, setHoleScore, setR
 import { getCourse, getRoundPlan } from '../db/courses';
 import type { Course, Tee } from '../domain/courses';
 import { expectedStrokes } from '../domain/strokesGained';
-import type { Lie, MissDir, Round, Shot } from '../domain/types';
+import { SHOT_KINDS } from '../domain/greens';
+import type { Lie, MissDir, Round, Shot, ShotKind } from '../domain/types';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
 import { space, useTheme } from '../theme';
@@ -50,6 +51,7 @@ export function RoundScreen() {
   const [penalty, setPenalty] = useState(0);
   const [missDir, setMissDir] = useState<MissDir | null>(null);
   const [offline, setOffline] = useState('');
+  const [kind, setKind] = useState<ShotKind | null>(null);
 
   const refresh = useCallback(async () => {
     const [r, s, stored] = await Promise.all([getRound(params.roundId), shotsForRound(params.roundId), holeScores(params.roundId)]);
@@ -94,7 +96,7 @@ export function RoundScreen() {
   const shown = scores[hole] ?? holePar;
 
   // Collapse the shot details when moving to another hole.
-  useEffect(() => { setShowShots(false); setEndDist(''); setPenalty(0); setMissDir(null); setOffline(''); setEndLie('fairway'); setClub(holePar === 3 ? '7i' : 'Driver'); }, [hole]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setShowShots(false); setEndDist(''); setPenalty(0); setMissDir(null); setOffline(''); setKind(null); setEndLie('fairway'); setClub(holePar === 3 ? '7i' : 'Driver'); }, [hole]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scoredHoles = Object.keys(scores).map(Number).filter((h) => h >= 1 && h <= totalHoles);
   const totalStrokes = scoredHoles.reduce((a, h) => a + scores[h], 0);
@@ -142,6 +144,8 @@ export function RoundScreen() {
   const inputs = endLie === 'green' ? parseShort(endDist) : parseLen(endDist);
   const canSave = !holeDone && !Number.isNaN(start.dist) && start.dist > 0 && !Number.isNaN(inputs) && inputs >= 0;
   const offlineM = offline.trim() === '' || Number.isNaN(parseLen(offline)) ? null : parseLen(offline);
+  // Short-game shots (off the green, within about 50 yards, not the putter) can be given a type.
+  const showKind = start.lie !== 'green' && start.lie !== 'tee' && club !== 'Putter' && start.dist <= 46;
   const showOffline = start.lie === 'tee' && holePar >= 4 && endLie !== 'fairway' && endLie !== 'green';
   const canHole = !holeDone && !Number.isNaN(start.dist) && start.dist >= 0;
 
@@ -153,6 +157,7 @@ export function RoundScreen() {
       club: holeOut && start.lie === 'green' ? 'Putter' : club,
       startLie: start.lie, startDist: start.dist, endLie: lie, endDist: lie === 'holed' ? 0 : inputs, penalty,
       missDir: holeOut ? null : missDir,
+      kind: showKind ? kind : null,
       offline: holeOut || offlineM === null ? null : offlineM,
     });
     await writeScore(hole, holeShots.length + 1 + holeShots.reduce((a, s) => a + s.penalty, 0) + penalty);
@@ -160,6 +165,7 @@ export function RoundScreen() {
     setPenalty(0);
     setMissDir(null);
     setOffline('');
+    setKind(null);
     setClub(lie === 'green' ? 'Putter' : club);
     await refresh();
   };
@@ -267,7 +273,7 @@ export function RoundScreen() {
           <>
             <Body muted>{t('round.shotDetailsHint')}</Body>
             {holeShots.map((s, i) => (
-              <Body key={s.id}>{t('round.shotLine', { n: i + 1, club: s.club, lie: lieText(s) })}</Body>
+              <Body key={s.id}>{t('round.shotLine', { n: i + 1, club: s.kind ? `${s.club} (${t(`kind.${s.kind}`)})` : s.club, lie: lieText(s) })}</Body>
             ))}
 
             {holeDone ? (
@@ -288,6 +294,17 @@ export function RoundScreen() {
                     <Chip key={cl} label={cl} selected={club === cl} onPress={() => setClub(cl)} />
                   ))}
                 </ChipRow>
+                {showKind && (
+                  <>
+                    <Body muted>{t('shot.kindTitle')}</Body>
+                    <ChipRow>
+                      {SHOT_KINDS.map((k) => (
+                        <Chip key={k} label={t(`kind.${k}`)} selected={kind === k} onPress={() => setKind(kind === k ? null : k)} />
+                      ))}
+                    </ChipRow>
+                    {kind && <Body muted style={{ fontSize: 12 }}>{t(`kind.${kind}.hint`)}</Body>}
+                  </>
+                )}
                 <Body muted>{t('round.finish')}</Body>
                 <ChipRow>
                   {END_LIES.map((l) => (

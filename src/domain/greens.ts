@@ -1,5 +1,5 @@
 import { M_PER_YD } from './units';
-import type { Shot } from './types';
+import type { Shot, ShotKind } from './types';
 
 /** Putt distance bands in metres. Shown in feet or metres by the unit setting. */
 export const PUTT_BAND_EDGES_M = [1, 2, 4, 8];
@@ -10,6 +10,19 @@ export interface PuttBand {
   hiM: number | null;
   putts: number;
   made: number;
+}
+
+export const SHOT_KINDS: ShotKind[] = ['chip', 'pitch', 'flop', 'bumprun'];
+
+/** One short-game shot type: how many, how often it finished on the green, and how close. */
+export interface KindStats {
+  kind: ShotKind;
+  shots: number;
+  /** Finished on the green or holed */
+  onGreen: number;
+  holed: number;
+  /** Average distance to the hole of shots that finished on the green, metres */
+  avgProximityM: number | null;
 }
 
 export interface GreenStats {
@@ -24,8 +37,11 @@ export interface GreenStats {
   bands: PuttBand[];
   /** Missed putts where the player recorded which way it missed */
   misses: { short: number; long: number; left: number; right: number; total: number };
-  /** Chips and pitches: shots inside about 30 yards from off the green, not with the putter */
+  /** Short-game shots: inside about 30 yards from off the green, not with the putter, or marked with a shot type */
   chips: number;
+  /** The same shots split by the shot type the player marked, and how many were not marked */
+  byKind: KindStats[];
+  unmarkedShortGame: number;
   /** Shots played with the putter from off the green (fringe, fairway, rough) */
   putterFromOffGreen: number;
 }
@@ -75,6 +91,7 @@ export function summarizeGreens(shots: Shot[]): GreenStats {
   }
 
   const shortGame = 30 * M_PER_YD;
+  const shortShots = shots.filter((s) => s.startLie !== 'green' && s.startLie !== 'tee' && s.club !== 'Putter' && (s.startDist <= shortGame || !!s.kind));
   return {
     holes,
     puttsPerHole: holes ? puttTotal / holes : null,
@@ -83,7 +100,17 @@ export function summarizeGreens(shots: Shot[]): GreenStats {
     firstPuttAvgM: firstN ? firstSum / firstN : null,
     bands,
     misses,
-    chips: shots.filter((s) => s.startLie !== 'green' && s.startLie !== 'tee' && s.club !== 'Putter' && s.startDist <= shortGame).length,
+    chips: shortShots.length,
+    byKind: SHOT_KINDS.map((kind) => {
+      const own = shortShots.filter((s) => s.kind === kind);
+      const on = own.filter((s) => s.endLie === 'green' || s.endLie === 'holed');
+      const prox = own.filter((s) => s.endLie === 'green').map((s) => s.endDist);
+      return {
+        kind, shots: own.length, onGreen: on.length, holed: own.filter((s) => s.endLie === 'holed').length,
+        avgProximityM: prox.length ? prox.reduce((a, b) => a + b, 0) / prox.length : null,
+      };
+    }).filter((k) => k.shots > 0),
+    unmarkedShortGame: shortShots.filter((s) => !s.kind).length,
     putterFromOffGreen: shots.filter((s) => s.club === 'Putter' && s.startLie !== 'green').length,
   };
 }

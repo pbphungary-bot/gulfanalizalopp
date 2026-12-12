@@ -1,5 +1,15 @@
 /** Course and tee text, kept apart from the main dictionaries. English is the source of truth. */
 export const courseEn = {
+  'shot.kindTitle': 'Type of shot (optional)',
+  'kind.chip': 'Chip', 'kind.pitch': 'Pitch', 'kind.flop': 'Flop', 'kind.bumprun': 'Bump and run',
+  'kind.chip.hint': 'Chip: a low shot with a little carry, then it rolls.',
+  'kind.pitch.hint': 'Pitch: a higher shot that flies most of the way and stops quickly.',
+  'kind.flop.hint': 'Flop: a very high, soft shot that lands and stops almost at once.',
+  'kind.bumprun.hint': 'Bump and run: a low shot that runs along the ground most of the way.',
+  'gr.shortGame': 'Short game by type of shot',
+  'gr.kindLine': '{n} shots \u00b7 on the green {pct}% \u00b7 holed {h}',
+  'gr.avgClose': 'average finish {d}',
+  'gr.unmarked': 'Short shots without a type: {n}',
   'lie.firstcut': 'first cut',
   'lie.fringe': 'fringe',
   'lie.recovery.hint': 'Recovery means trouble: trees, a bad lie, or a shot you can only play out sideways.',
@@ -117,6 +127,16 @@ export const courseEn = {
 } as const;
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
+  'shot.kindTitle': '\u00dct\u00e9s t\u00edpusa (nem k\u00f6telez\u0151)',
+  'kind.chip': 'Chip', 'kind.pitch': 'Pitch', 'kind.flop': 'Flop', 'kind.bumprun': 'Bump and run',
+  'kind.chip.hint': 'Chip: alacsony \u00fct\u00e9s kis rep\u00fcl\u00e9ssel, ut\u00e1na g\u00f6rd\u00fcl.',
+  'kind.pitch.hint': 'Pitch: magasabb \u00fct\u00e9s, nagyr\u00e9szt rep\u00fcl, \u00e9s gyorsan meg\u00e1ll.',
+  'kind.flop.hint': 'Flop: nagyon magas, puha \u00fct\u00e9s, szinte azonnal meg\u00e1ll.',
+  'kind.bumprun.hint': 'Bump and run: alacsony \u00fct\u00e9s, nagyr\u00e9szt a f\u00f6ld\u00f6n g\u00f6rd\u00fcl.',
+  'gr.shortGame': 'R\u00f6vidj\u00e1t\u00e9k az \u00fct\u00e9s t\u00edpusa szerint',
+  'gr.kindLine': '{n} \u00fct\u00e9s \u00b7 greenen {pct}% \u00b7 lyukba {h}',
+  'gr.avgClose': '\u00e1tlagos v\u00e9gt\u00e1vols\u00e1g {d}',
+  'gr.unmarked': 'T\u00edpus n\u00e9lk\u00fcli r\u00f6vid \u00fct\u00e9sek: {n}',
   'lie.firstcut': 'first cut',
   'lie.fringe': 'fringe',
   'lie.recovery.hint': 'A mentőütés bajt jelent: fák, rossz fekvés, vagy olyan ütés, amit csak oldalra tudsz kijátszani.',

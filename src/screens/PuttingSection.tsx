@@ -86,6 +86,20 @@ export function PuttingSection({ greens, tee }: { greens: GreenStats; tee: TeeSt
         </>
       )}
 
+      {greens.byKind.length > 0 && (
+        <>
+          <Body muted style={{ marginTop: 4 }}>{t('gr.shortGame')}</Body>
+          {greens.byKind.map((k) => (
+            <Body key={k.kind}>
+              <Body style={{ fontWeight: '800' }}>{t(`kind.${k.kind}`)}: </Body>
+              {t('gr.kindLine', { n: k.shots, pct: pct(k.onGreen, k.shots), h: k.holed })}
+              {k.avgProximityM !== null ? ` \u00b7 ${t('gr.avgClose', { d: short(k.avgProximityM) })}` : ''}
+            </Body>
+          ))}
+          {greens.unmarkedShortGame > 0 && <Body muted style={{ fontSize: 12 }}>{t('gr.unmarked', { n: greens.unmarkedShortGame })}</Body>}
+        </>
+      )}
+
       {tee.attempts > 0 && (
         <>
           <Body style={{ fontWeight: '800', marginTop: 8 }}>{t('gr.tee')}</Body>
