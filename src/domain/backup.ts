@@ -4,7 +4,7 @@ export const BACKUP_VERSION = 1;
 
 /** Tables in restore order (parents before children). `courses` holds only the player's own courses. */
 export const BACKUP_TABLES = [
-  'kv', 'rounds', 'shots', 'hole_scores', 'drill_logs', 'courses', 'club_distances', 'monitor_shots', 'gym_sets',
+  'kv', 'rounds', 'shots', 'hole_scores', 'drill_logs', 'courses', 'club_distances', 'monitor_shots', 'gym_sets', 'range_sessions', 'range_shots',
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -55,5 +55,5 @@ export function checkBackup(text: string): BackupCheck {
 
 export function backupCounts(file: BackupFile): { rounds: number; shots: number; courses: number; sessions: number } {
   const t = file.tables;
-  return { rounds: t.rounds.length, shots: t.shots.length, courses: t.courses.length, sessions: t.gym_sets.length + t.drill_logs.length };
+  return { rounds: t.rounds.length, shots: t.shots.length, courses: t.courses.length, sessions: t.gym_sets.length + t.drill_logs.length + t.range_sessions.length };
 }

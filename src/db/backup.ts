@@ -3,13 +3,14 @@ import { BACKUP_APP, BACKUP_TABLES, BACKUP_VERSION, BackupFile, BackupRow, Backu
 import { ensureClubTables } from './clubs';
 import { ensureCourseTable } from './courses';
 import { ensureGymTables } from './gym';
+import { ensureRangeTables } from './range';
 import { getDb } from './index';
 
 const BUILTIN_IDS = BUILTIN_COURSES.map((c) => c.id);
 
 async function prepare() {
   const db = await getDb();
-  await Promise.all([ensureClubTables(), ensureCourseTable(), ensureGymTables()]);
+  await Promise.all([ensureClubTables(), ensureCourseTable(), ensureGymTables(), ensureRangeTables()]);
   return db;
 }
 

@@ -2,7 +2,7 @@ import * as Localization from 'expo-localization';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { getSetting, saveSetting } from '../db';
 import type { Msg, MsgParam, TFn } from '../domain/types';
-import { defaultSystem, longFromM, longToM, longUnit, shortFromM, shortToM, shortUnit, UnitSystem } from '../domain/units';
+import { defaultSystem, longFromM, longToM, longUnit, shortFromM, shortToM, shortUnit, speedFromKmh, speedUnit, UnitSystem } from '../domain/units';
 import { fmtNum, formatDate, Lang, LANGS, makeT, pad } from './core';
 
 export { LANG_NAME, LANGS } from './core';
@@ -50,6 +50,9 @@ export interface I18n {
   /** Typed text in the current unit to metres. NaN if it is not a number */
   parseLen: (text: string) => number;
   parseShort: (text: string) => number;
+  /** Speed stored in km/h, shown as km/h or mph, one decimal */
+  speed: (kmh: number) => string;
+  unitSpeed: string;
   t: TFn;
   /** Translate a stored message (or legacy plain text) */
   tm: (m: Msg | string) => string;
@@ -98,6 +101,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       },
       parseLen: (text) => longToM(parseNumber(text), system),
       parseShort: (text) => shortToM(parseNumber(text), system),
+      speed: (kmh) => `${fmtNum(Math.round(speedFromKmh(kmh, system) * 10) / 10, undefined, lang)} ${speedUnit(system)}`,
+      unitSpeed: speedUnit(system),
       t,
       tm: (m) => (typeof m === 'string' ? m : t(m.k, m.p)),
       tn: (key, n, params) => t(`${key}.${n === 1 ? 'one' : 'other'}`, { n, ...params }),

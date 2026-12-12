@@ -16,6 +16,7 @@ import { Home } from './src/screens/Home';
 import { MyGame } from './src/screens/MyGame';
 import { Onboarding } from './src/screens/Onboarding';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { RangeSessionScreen } from './src/screens/RangeSession';
 import { Play } from './src/screens/Play';
 import { RoundScreen } from './src/screens/Round';
 import { RoundReview } from './src/screens/RoundReview';
@@ -97,6 +98,7 @@ function Root() {
             <Stack.Screen name="Profile" options={{ title: t('nav.profile') }}>
               {() => <ProfileScreen profile={profile} onChanged={setProfile} />}
             </Stack.Screen>
+            <Stack.Screen name="RangeSession" component={RangeSessionScreen} options={{ title: t('nav.range') }} />
             <Stack.Screen name="Drill" component={DrillScreen} options={{ title: t('nav.drill') }} />
           </Stack.Navigator>
         </NavigationContainer>
