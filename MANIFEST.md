@@ -135,9 +135,9 @@ Statuses changed:
 Next:
 ```
 
-## 10. Handover (2026-12-22)
+## 10. Handover (2026-12-25)
 
-**Where things stand.** Everything is on GitHub on branch `claude/dreamy-allen-elqlqt`. The owner merges it into `main`; the last merged state included the nine courses and the Play flow, and newer commits (keyboard Done bar, score-first round screen, documents, `tools/golfigo_extract.py`) may still be waiting. Check with `git fetch` and a compare before assuming. The code type-checks and exports for iOS and Android. **Nothing from the last weeks has been confirmed on a phone** apart from the owner's screenshots, which showed the problems fixed since.
+**Where things stand.** All work is committed and pushed on branch `claude/dreamy-allen-elqlqt`; the owner merges it into `main` (check with `git fetch` and a compare before assuming what is merged). Built since the nine courses: drop-down course picker, resume rounds, score-first round screen, Done bar for number keyboards, putting and tee-shot statistics with miss directions, the lies first cut and fringe, and the short-game shot types chip, pitch, flop and bump and run. The code type-checks and exports for iOS; logic checks (course totals, score totals, putting, lies, short-game types, SQL column migrations) passed. **Nothing from the last weeks has been confirmed on a phone** apart from the owner's screenshots, which showed the problems fixed since.
 
 **How the owner works.** Windows, PowerShell, a git clone at `Documents\GitHub\gulfanalizalopp`, Expo Go on an iPhone. They keep `npx expo start` running and `git pull` in a second window. They test, send screenshots, and ask for changes in plain language. Keep answers short and say exactly which command to run. Say when `npm install` is needed.
 
@@ -148,10 +148,12 @@ Next:
 - Review score clipped: line height fixed.
 - Input stops working after a while (Round screen, distance field): likely the iPhone number keyboard hiding the buttons; Done bar, keyboard-aware scrolling and drag-to-dismiss added. **Not confirmed.** If it returns: ask what was done last, whether the tab bar still responds, and for any red error text in the PowerShell window.
 - Round screen confusing, score not visible, forced shot-by-shot entry: rebuilt score first (stepper per hole, hole strip, running total, optional shot details). Owner said "good for now".
+- "What is recovery? We need first cut and fringe": added both lies, a hint on recovery and fringe, putter from the fringe is not a putt.
+- "Chips and flops are not the same, make them distinct": optional shot type (chip, pitch, flop, bump and run) with its own statistics.
 
 **Next work, in order.**
 1. Owner phone check of everything above (a full round on a rated course, a 9-hole round on Budapest Highland, resume a round, the Done bar).
-2. Owner tests putting and tee-shot data (modules 15 and 16, now built): add shots with "missed to the" on a few holes and check My Game. Then ask what is missing (pin position, up-and-down, greens in regulation, approach miss summary).
+2. Owner tests putting, tee-shot and short-game data (modules 15 and 16, now built): add shots with "missed to the", a first cut or fringe lie and a shot type on a few holes and check My Game. Then ask what is missing (pin position, up-and-down, greens in regulation, approach miss summary, bunker shots as a type).
 3. Import preview flow for any format and the Full Swing fields (module 11): path (IO/OI), face (C/O), sidespin (D/F), launch, backspin, apex, smash; signed direction values; a "which club is this colour" step. PDF and photo reading is not built; a footnote says so. Method undecided: on the phone (private, less accurate, needs a development build) or opt-in cloud AI (accurate, needs consent, a server key, a cost).
 4. Backup and export (module 20) before anyone relies on the data.
 5. A CSV or Excel course importer, and more courses as the owner sends saved pages (see `CLAUDE.md` section 6).
