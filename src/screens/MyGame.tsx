@@ -6,12 +6,10 @@ import { summarizeTiger5 } from '../domain/tiger5';
 import type { SgCategory } from '../domain/types';
 import { useI18n } from '../i18n';
 import { useLoad } from '../useLoad';
-import { ClubDistances } from './ClubDistances';
 import { summarizeGir, summarizeGreens, summarizeTee } from '../domain/greens';
 import { PuttingSection } from './PuttingSection';
 import { drillEffects } from '../domain/progress';
 import { ProgressSection } from './ProgressSection';
-import { RangeList } from './RangeList';
 import { TrendsSection } from './TrendsSection';
 import { Tiger5Section } from './Tiger5Section';
 
@@ -19,7 +17,7 @@ const CATS: SgCategory[] = ['tee', 'approach', 'short', 'putting'];
 
 export function MyGame() {
   const { t, tm, system } = useI18n();
-  const [view, setView] = useState<'overview' | 'trends' | 'range' | 'clubs'>('overview');
+  const [view, setView] = useState<'overview' | 'trends'>('overview');
   const { data } = useLoad(async () => {
     const [rounds, logs, profile] = await Promise.all([shotsByRound(20), listDrillLogs(500), getProfile()]);
     const recent = rounds.slice(0, 10);
@@ -43,12 +41,7 @@ export function MyGame() {
       <ChipRow>
         <Chip label={t('mg.overview')} selected={view === 'overview'} onPress={() => setView('overview')} />
         <Chip label={t('mg.trends')} selected={view === 'trends'} onPress={() => setView('trends')} />
-        <Chip label={t('mg.range')} selected={view === 'range'} onPress={() => setView('range')} />
-        <Chip label={t('mg.clubs')} selected={view === 'clubs'} onPress={() => setView('clubs')} />
       </ChipRow>
-
-      {view === 'clubs' && <ClubDistances />}
-      {view === 'range' && <RangeList />}
 
       {view === 'trends' && data && <TrendsSection rounds={data.all} />}
 

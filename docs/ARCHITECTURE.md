@@ -10,7 +10,7 @@ How the app is put together, where each piece of data lives, and the rules each 
 | Storage | `src/db/` | SQLite through `expo-sqlite`. `index.ts` opens the database, runs migrations and holds the core tables. Other files own their tables and create them on first use (`ensureClubTables`, `ensureGymTables`, `ensureCourseTable`, `ensureRangeTables`). |
 | Text | `src/i18n/` | `en.ts` (source) and `hu.ts` must have the same keys, enforced by types. `courses.ts` holds course-related text for both languages. Stored coach messages are language-neutral `Msg` objects (`{ k, p }`), translated when shown. |
 | Screens | `src/screens/`, `src/components/` | Keep logic out of screens. `Screen`, `Field`, `Select`, `Chip` and the Done bar live in `components/ui.tsx`. |
-| Navigation | `App.tsx`, `src/navigation.ts` | Five tabs (Home, Coach, Play, Fitness, My Game) plus stack screens: Round, RoundReview, Session, Drill, AddCourse, Profile, RangeSession. React Navigation, not Expo Router. |
+| Navigation | `App.tsx`, `src/navigation.ts` | Four tabs (Home, Play, Training plan, My Game) plus stack screens; the Training tab (`screens/Training.tsx`) holds three views: This week (`Coach.tsx`), Range (`RangeList.tsx` and `ClubDistances.tsx`) and Gym (`Fitness.tsx`, kept mounted while hidden so rest timers survive a switch). `Coach` and `Fitness` render content only; `Training` owns the `Screen`: Round, RoundReview, Session, Drill, AddCourse, Profile, RangeSession. React Navigation, not Expo Router. |
 
 ## 2. Units and conventions
 

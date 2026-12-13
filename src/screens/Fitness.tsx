@@ -4,7 +4,7 @@ import { GymDetail } from '../components/Cards';
 import { InjuryNote } from '../components/InjuryNote';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, Vibration, View } from 'react-native';
-import { Body, Button, Card, Chip, ChipRow, Eyebrow, H1, H2, Row, Screen } from '../components/ui';
+import { Body, Button, Card, Chip, ChipRow, Eyebrow, H2, Row } from '../components/ui';
 import { getPlan, getProfile } from '../db';
 import type { RootStackParams } from '../navigation';
 import type { Msg, Profile } from '../domain/types';
@@ -83,6 +83,7 @@ function ExerciseCard({
   );
 }
 
+/** The gym log and planner. Shown inside the Training tab (no screen of its own). */
 export function Fitness() {
   const { c } = useTheme();
   const { t } = useI18n();
@@ -152,10 +153,9 @@ export function Fitness() {
     ]);
 
   return (
-    <Screen>
+    <>
       <View style={{ gap: 4 }}>
         <Eyebrow accent>{t(`gym.tpl.${template}.title`)}</Eyebrow>
-        <H1>{t('fit.title')}</H1>
         <Body muted>{t(`gym.tpl.${template}.note`)}</Body>
       </View>
 
@@ -212,6 +212,6 @@ export function Fitness() {
       </Card>
       <Body muted style={{ fontSize: 12 }}>{t('gym.safety')}</Body>
       <InjuryNote />
-    </Screen>
+    </>
   );
 }

@@ -89,9 +89,9 @@ export function Home({ profile }: { profile: Profile }) {
           <Button
             flex
             label={t('home.startTraining')}
-            onPress={() => (practiceToday ? nav.navigate('Session', { dayIndex: practiceToday.day }) : nav.navigate('Coach'))}
+            onPress={() => (practiceToday ? nav.navigate('Session', { dayIndex: practiceToday.day }) : nav.navigate('Training'))}
           />
-          <Button flex variant="secondary" label={t('home.viewPlan')} onPress={() => nav.navigate('Coach')} />
+          <Button flex variant="secondary" label={t('home.viewPlan')} onPress={() => nav.navigate('Training')} />
         </Row>
       </Card>
 
@@ -112,7 +112,7 @@ export function Home({ profile }: { profile: Profile }) {
                   onPress={() => {
                     const s = sessions.find((x) => x.kind !== 'round');
                     if (s) nav.navigate('Session', { dayIndex: i });
-                    else nav.navigate('Coach');
+                    else nav.navigate('Training');
                   }}
                   style={{
                     flex: 1, alignItems: 'center', gap: 6, paddingVertical: space.sm, borderRadius: 14,

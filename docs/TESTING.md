@@ -69,6 +69,17 @@ Known gap: a new session always takes today's date, so two different weeks canno
 | 9 | Shot on the green; off a par 4 tee; 25 m from the green | Putter; Driver; no suggestion |
 | 10 | No range data and no saved club distances | Nothing is suggested, the old defaults stay |
 
+## 3c. Phone test: Training plan tab
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Open the app | Four tabs: Home, Play, Training plan (Edzésterv), My Game; no Coach or Fitness tab |
+| 2 | Training plan > This week | The plan, signals and sessions as the Coach tab showed them; tapping a session still opens it |
+| 3 | Home > the plan buttons | They open the Training plan tab |
+| 4 | Training plan > Range > Sessions, then Club distances | Your range sessions (with the weekly trend card) and your club distances, as before |
+| 5 | My Game | Only Overview and Trends |
+| 6 | Gym: start a rest timer, switch to This week and back | The timer and typed sets are still there |
+
 Known limits: the swipe rows use a horizontal scroll view, not a gesture library, so they may feel slightly different from native swipe rows. Delete in the middle of a hole's shots is not offered (edit the shot, or undo the last).
 
 ## 4. Reporting findings

@@ -48,7 +48,7 @@ The phone refreshes by itself in a few seconds (shake the phone and tap Reload i
 ## Layout
 
 ```
-App.tsx            navigation: five tabs (Home, Coach, Play, Fitness, My Game) plus stack screens
+App.tsx            navigation: four tabs (Home, Play, Training plan, My Game) plus stack screens
 src/domain/        pure logic, no UI: units, strokes gained and its baseline tables, coach, signals, drills, gym, courses, importer, range, weakness, progress, backup, greens, stats, tiger5
 src/db/            SQLite storage (index.ts: profile, rounds, shots, hole scores; clubs, courses, gym, range, backup, signals in their own files)
 src/i18n/          English (en.ts, courses.ts) and Hungarian (hu.ts, courses.ts) text
