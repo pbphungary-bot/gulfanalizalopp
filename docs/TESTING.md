@@ -58,8 +58,8 @@ Known gap: a new session always takes today's date, so two different weeks canno
 
 | # | Do | Expect |
 |---|----|--------|
-| 1 | Play > New round | No "Add a course" button in the card; the course list ends with "My course isn't listed: add it" |
-| 2 | Pick that option | Add course opens |
+| 1 | Play > New round | No "Add a course" button; an underlined link "Can't find your course? Add it" sits under the Course field, and the course list also ends with "My course isn't listed: add it" |
+| 2 | Tap the link, or pick that list entry | Add course opens |
 | 3 | Add course > Request a course by email | Mail app opens, to info@playbyplay.hu, course name and country filled in |
 | 4 | Get an example file, share it to yourself, edit a few numbers, Import CSV or Excel | Form fills with 18 holes and 3 tees; add a name and save; the course appears in the list |
 | 5 | Import with the wrong length unit selected | Lengths are off by about 9%, so check the unit chip before importing |

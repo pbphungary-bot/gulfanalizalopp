@@ -140,6 +140,9 @@ export function Play() {
           emptyText={t('select.none')}
           closeLabel={t('select.close')}
         />
+        <Pressable accessibilityRole="button" onPress={() => nav.navigate('AddCourse')} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ color: c.accent, fontWeight: '700', fontSize: 16, textDecorationLine: 'underline' }}>{t('course.cantFind')}</Text>
+        </Pressable>
         {picked && tee && (
           <>
             <Body muted>{t('course.tee')}</Body>

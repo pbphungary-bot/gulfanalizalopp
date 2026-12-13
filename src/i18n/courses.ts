@@ -169,6 +169,7 @@ export const courseEn = {
   'course.fastPars': 'Pars of all {n} holes',
   'course.fastSi': 'Stroke indexes of all {n} holes',
   'course.fastLengths': '{tee} tee lengths ({unit}) of all {n} holes',
+  'course.cantFind': "Can't find your course? Add it",
 } as const;
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
@@ -341,4 +342,5 @@ export const courseHu: Record<keyof typeof courseEn, string> = {
   'course.fastPars': 'Mind a(z) {n} lyuk parja',
   'course.fastSi': 'Mind a(z) {n} lyuk stroke indexe',
   'course.fastLengths': '{tee} tee hosszai ({unit}), mind a(z) {n} lyuk',
+  'course.cantFind': 'Nem tal\u00e1lod a p\u00e1ly\u00e1t? Vedd fel',
 };
