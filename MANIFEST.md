@@ -8,7 +8,7 @@
 - **Tagline:** YOUR GAME. DECODED.
 - **Platforms:** iOS, iPad, Android. No desktop or web target.
 - **Markets and languages:** Hungary (main), Slovakia, Austria. Hungarian and English. Metric default.
-- **Owner:** the user. Last audit: 2026-12-31, from the repository on branch `claude/dreamy-allen-elqlqt`.
+- **Owner:** the user. Last audit: 2026-12-31, from the repository on branch `claude/dreamy-allen-elqlqt`. Updated 2026-12-13 for the score-entry, course and club-suggestion work; none of that is confirmed on a phone yet (see section 10).
 - **Status legend:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED_UNVERIFIED` · `VERIFIED`
 - **Evidence policy:** `IMPLEMENTED_UNVERIFIED` means the code exists and passes type checking, bundling and any listed logic checks. `VERIFIED` needs an automated test in the repository, or a manual run on a real device written down with its date. Nothing is `VERIFIED` today.
 

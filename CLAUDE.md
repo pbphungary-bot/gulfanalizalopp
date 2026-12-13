@@ -1,6 +1,6 @@
 # CLAUDE.md — Golf performance app
 
-> How to work in this repository. Read this first, then `MANIFEST.md` (what the product must do and what is really done). `AGENTS.md` holds the Expo rules and commands and still applies; this file adds the project rules. If they disagree, ask.
+> How to work in this repository. Read this first, then `MANIFEST.md` (what the product must do and what is really done). `AGENTS.md` holds the Expo rules and commands and still applies; this file adds the project rules. If they disagree, ask. `docs/ARCHITECTURE.md` explains how things work and `docs/TESTING.md` lists what to run and what the owner tests on the phone.
 
 ## 1. What this is
 
