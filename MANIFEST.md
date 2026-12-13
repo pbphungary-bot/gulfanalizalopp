@@ -87,6 +87,10 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 7. Business model: personal tool, subscription, or coach edition.
 8. Privacy basis and retention for video, location and health-related inputs (injuries and back care are health-related and stay on the device).
 9. PDF and photo import method (on the phone or opt-in cloud AI), and whether to add video clips to the cards (needs real clips).
+10. The Coach tab is labelled "AI Coach" (`tab.coach` in `src/i18n/en.ts`), but the coach is rules based and `CLAUDE.md` forbids calling it AI. Rename to "Coach"? Waiting for the owner.
+11. Whether to split this file into current status and history (for example `docs/HISTORY.md`). Owner decided on 2026-12-13 to leave it as it is and review the decision later.
+12. Optional round-screen extras, not built: keep the screen awake (needs a new package), jump to the next hole after a hole is holed, undo after deleting a round, a short summary right after finishing.
+13. When to merge `claude/dreamy-allen-elqlqt` into `main`. The owner's phone only shows new work after checking out that branch or merging it.
 
 ## 8. Decisions already made
 
@@ -102,6 +106,13 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 - Coach reasons come only from the player's own data or words; no reason is invented.
 - No new strokes-gained numbers are called official until the baseline licence is confirmed.
 - Work order for the four-part plan: profile and backup, tracker depth, range sessions, coach upgrade.
+- A round is never closed automatically. A round with every hole scored offers Finish (still open) or Edit round (already finished); Continue is only for a round left unfinished (owner, 2026-12-13).
+- Any saved shot can be edited by tapping it; only the last shot of a hole can be undone. A typed 0 as the distance to the hole means holed.
+- Scorecard colours: eagle gold, birdie red, par plain, bogey blue, double bogey or worse deep blue, with shapes (circle, double circle, square, double square) so colour is not the only signal.
+- The club for the next shot is suggested from the player's own data (range medians with 5+ shots, else saved club distances), shown with its source and always overridable. It is an estimate: wind, elevation and lie are ignored. The owner wants it because it saves choosing the club for every shot.
+- Adding a course is separate from starting a round. Scorecard photos are not read by the app: the player asks any AI assistant to turn the photo into a CSV in the example layout and imports that, then checks the numbers. Course requests go by email to info@playbyplay.hu (owner supplied the address; the app only opens the mail app).
+- Rounds in progress are swipeable cards with "n of N holes scored"; past rounds are deleted by swiping them left, with a confirmation. A round can be deleted inside the round and in the review.
+- A round exports as CSV (metres, one row per shot, empty cell = not recorded). Range trends are shown week by week per club and describe movement, not cause.
 
 ## 9. Log
 
@@ -167,6 +178,20 @@ Next:
 
 **How the owner works.** Windows, PowerShell, a git clone at `Documents\GitHub\gulfanalizalopp`, Expo Go on an iPhone. They keep `npx expo start` running and `git pull` in a second window. They test, send screenshots, and ask for changes in plain language. Keep answers short and say exactly which command to run. **`npm install` is needed once** (expo-sharing was added to `package.json`).
 
+**Owner phone test of score entering (2026-12-13), and what was done.** Each item is built and **waiting for the owner to confirm on the phone**; none is confirmed.
+- Edit a listed shot instead of undoing three times: tap a shot to edit it. Built.
+- Undo last should scroll to the top: built (also after the ball is holed).
+- PGA-style score colours at the top: built, with shapes.
+- Club chosen automatically from range data and profile, like the putter on the green: built as a suggestion from range medians or saved club distances. Profile data is not used.
+- Typing 0 means holed: built.
+- "Ball in the hole" scrolls to the top: built.
+- After finishing: Edit round, or Finish, never Continue on a complete round; Continue stays for a round left at, say, hole 13: built.
+- Delete only visible inside a round, maybe by swipe: built (swipe left on a past round, button inside the round and the review).
+- New round separate from adding a course, with a way to the Add course screen when the course is not found: built (a link under the Course field and a list entry); the owner could not find the first version (the entry was hidden when searching), so the link was added.
+- Scorecard upload and course registration (photo, "contact us", manual): built as CSV/Excel import, example file, a tip to convert a photo with an AI assistant, whole rows typed at once, and a Request a course email. Photo reading is not built.
+- Several rounds in progress should be swipeable: built.
+- Export a round: built (CSV).
+
 **Owner feedback so far, and what was done.**
 - Cannot reach the next hole: Next hole is part of the score card, the hole strip jumps to any hole.
 - Course list as many buttons: replaced by Country and Course drop-downs with search.
@@ -192,7 +217,9 @@ Next:
 
 **Facts about the two sample launch-monitor PDFs (Full Swing Golf, 29 Nov and 3 Dec 2026).** Seven pages each, image only (no text layer), six colour groups of roughly 40 to 180 yd carry, units yards, mph, feet. Some "to target" values (about 197 ft or 552 ft) look like a target setting, not a real miss; do not trust them without a check. Full Swing CSV exports use mixed units (carry in yards, offline in feet); the range importer has separate unit choices for that reason.
 
-**Environment notes.** Pushing works with `git push -u origin claude/dreamy-allen-elqlqt` in a session that has the repository attached; writing through the GitHub web API is blocked. `npx expo lint` and `npx expo install` need hosts the build environment may block (use `npm install <package>@~58.x` for a version that matches the SDK, then check `package.json`). Hosts such as kaggle.com may be blocked too. Never commit deletions you were not asked for. Compare pushed files with the repository copy.
+**Delivery gotchas seen on 2026-12-13.** New work lives on the branch, so a `git pull` on `main` shows nothing new until the branch is merged or checked out (`git fetch`, `git checkout claude/dreamy-allen-elqlqt`, `git pull`). `npm install` was needed because `expo-sharing` was missing from the owner's `node_modules`; `npx expo install --check --fix` then aligned `expo` 58.1.3, `react-native` 0.88.2 and `react-native-screens` 4.31 (the same versions are in `package.json`). `package-lock.json` is excluded from git in the session clone. `--clear` on `npx expo start` only clears Metro's cache; use it after switching branches or changing packages.
+
+**Environment notes.** Pushing works with `git push -u origin claude/dreamy-allen-elqlqt` in a session that has the repository attached; writing through the GitHub web API is blocked. `npx expo lint` fails in the build environment (it needs api.expo.dev, which is blocked) and so far has never been run there; `npx expo install` needs hosts the environment may block (use `npm install <package>@~58.x` for a version that matches the SDK, then check `package.json`). Hosts such as kaggle.com may be blocked too. Never commit deletions you were not asked for. Compare pushed files with the repository copy.
 
 **Rules to remember.** Distances in metres, speeds in km/h; no new text outside the dictionaries; Hungarian is a draft; the strokes-gained baseline is unverified and labelled; estimates are labelled; the coach is not AI; a reason is shown only when the player's own data or words support it; add every new table to the backup; run `bash tools/run_checks.sh` and add a check for every new rule.
 
