@@ -1,6 +1,6 @@
 # CLAUDE.md — Golf performance app
 
-> How to work in this repository. Read this first, then `MANIFEST.md` (what the product must do and what is really done). `AGENTS.md` holds the Expo rules and commands and still applies; this file adds the project rules. If they disagree, ask.
+> How to work in this repository. Read this first, then `MANIFEST.md` (what the product must do and what is really done). `AGENTS.md` holds the Expo rules and commands and still applies; this file adds the project rules. If they disagree, ask. `docs/ARCHITECTURE.md` explains how things work and `docs/TESTING.md` lists what to run and what the owner tests on the phone.
 
 ## 1. What this is
 
@@ -88,7 +88,7 @@ The script prints the course code and checks that every tee's hole lengths add u
 
 ## 7. Design
 
-Dark first (navy and slate with lime or emerald accent) plus a light mode for use in sun. Large touch targets, readable on a course in daylight, one clear next action per screen. Every button must do something; no placeholder charts. Include empty, error and offline states. Keep the five tabs: Home, Coach, Play, Fitness, My Game; add features inside them before adding tabs.
+Dark first (navy and slate with lime or emerald accent) plus a light mode for use in sun. Large touch targets, readable on a course in daylight, one clear next action per screen. Every button must do something; no placeholder charts. Include empty, error and offline states. Keep the four tabs: Home, Play, Training plan (Edzésterv: this week's plan, Range with sessions and club distances, Gym) and My Game (rounds: overview and trends); add features inside them before adding tabs. The owner merged Coach and Fitness, and moved Range out of My Game, on 2026-12-13.
 
 ## 8. Not built yet (do not imply otherwise)
 

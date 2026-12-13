@@ -69,6 +69,31 @@ Known gap: a new session always takes today's date, so two different weeks canno
 | 9 | Shot on the green; off a par 4 tee; 25 m from the green | Putter; Driver; no suggestion |
 | 10 | No range data and no saved club distances | Nothing is suggested, the old defaults stay |
 
+## 3c. Phone test: Training plan tab
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Open the app | Four tabs: Home, Play, Training plan (Edzésterv), My Game; no Coach or Fitness tab |
+| 2 | Training plan > This week | The plan, signals and sessions as the Coach tab showed them; tapping a session still opens it |
+| 3 | Home > the plan buttons | They open the Training plan tab |
+| 4 | Training plan > Range > Sessions, then Club distances | Your range sessions (with the weekly trend card) and your club distances, as before |
+| 5 | My Game | Only Overview and Trends |
+| 6 | Gym: start a rest timer, switch to This week and back | The timer and typed sets are still there |
+
+## 3d. Phone test: My Game, Clubs and range session
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | My Game > Overview | One strokes-gained card with the four categories, then Tiger 5, putting and greens, drill success, before/after; no repeated numbers |
+| 2 | Training plan > Range > Club distances | A table of clubs with carry, spread, smash and source ("range 8", "saved" or "few shots 3") |
+| 3 | Tap a club in the table | A week-by-week card for that club (or a note that it needs two weeks); tap again to close it |
+| 4 | Scroll down | Saved distances: add, import and history work as before |
+| 5 | Open a range session with shots | Info card with an editable date, then the summary table; tapping a club opens its full card |
+| 6 | Change the date to last week (2026-12-06 style), Save goal and notes | The session moves in the list; a date like 2026-02-30 is refused with a message |
+| 7 | Tap Add shots by hand / Import a file | The form opens under the buttons; tapping the same button closes it |
+| 8 | Create a new session | The entry form is already open |
+| 9 | Two sessions in different weeks (use step 6), same club, 3+ shots each | Club table > that club shows both weeks |
+
 Known limits: the swipe rows use a horizontal scroll view, not a gesture library, so they may feel slightly different from native swipe rows. Delete in the middle of a hole's shots is not offered (edit the shot, or undo the last).
 
 ## 4. Reporting findings

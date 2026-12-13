@@ -8,7 +8,7 @@
 - **Tagline:** YOUR GAME. DECODED.
 - **Platforms:** iOS, iPad, Android. No desktop or web target.
 - **Markets and languages:** Hungary (main), Slovakia, Austria. Hungarian and English. Metric default.
-- **Owner:** the user. Last audit: 2026-12-31, from the repository on branch `claude/dreamy-allen-elqlqt`.
+- **Owner:** the user. Last audit: 2026-12-31, from the repository on branch `claude/dreamy-allen-elqlqt`. Updated 2026-12-13 for the score-entry, course and club-suggestion work; none of that is confirmed on a phone yet (see section 10).
 - **Status legend:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED_UNVERIFIED` · `VERIFIED`
 - **Evidence policy:** `IMPLEMENTED_UNVERIFIED` means the code exists and passes type checking, bundling and any listed logic checks. `VERIFIED` needs an automated test in the repository, or a manual run on a real device written down with its date. Nothing is `VERIFIED` today.
 
@@ -24,7 +24,7 @@ Primary: an ambitious amateur who plays, uses a launch monitor or range, and wan
 
 ## 3. Navigation
 
-Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and why) · **Play** (courses, rounds, shot entry) · **Fitness** (gym log) · **My Game** (strokes gained, club distances, imports). Settings today: language, units and theme buttons on Home; Profile and backup is a button on Home. My Game has four views: Overview, Trends, Range, Club distances. New features go inside these tabs first.
+Four tabs: **Home** (today, progress, next action) · **Play** (courses, rounds, shot entry) · **Training plan** / *Edzésterv* (three views: This week = weekly plan, signals and why; Range = sessions and club distances; Gym = gym log) · **My Game** (rounds: Overview and Trends). Coach and Fitness were merged, and Range moved out of My Game, on 2026-12-13 because the plan schedules gym sessions and range is practice. Settings today: language, units and theme buttons on Home; Profile and backup is a button on Home. New features go inside these tabs first. My Game and the range session screen were then tidied the same day (see the log).
 
 ## 4. Module ledger
 
@@ -87,6 +87,10 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 7. Business model: personal tool, subscription, or coach edition.
 8. Privacy basis and retention for video, location and health-related inputs (injuries and back care are health-related and stay on the device).
 9. PDF and photo import method (on the phone or opt-in cloud AI), and whether to add video clips to the cards (needs real clips).
+10. ~~"AI Coach" tab label~~ Settled 2026-12-13: Coach and Fitness became one tab, "Training plan" (Hungarian "Edzésterv"), and the word AI was removed from the Home heading too.
+11. Whether to split this file into current status and history (for example `docs/HISTORY.md`). Owner decided on 2026-12-13 to leave it as it is and review the decision later.
+12. Optional round-screen extras, not built: keep the screen awake (needs a new package), jump to the next hole after a hole is holed, undo after deleting a round, a short summary right after finishing.
+13. When to merge `claude/dreamy-allen-elqlqt` into `main`. The owner's phone only shows new work after checking out that branch or merging it.
 
 ## 8. Decisions already made
 
@@ -102,12 +106,21 @@ Five tabs: **Home** (today, progress, next action) · **Coach** (weekly plan and
 - Coach reasons come only from the player's own data or words; no reason is invented.
 - No new strokes-gained numbers are called official until the baseline licence is confirmed.
 - Work order for the four-part plan: profile and backup, tracker depth, range sessions, coach upgrade.
+- A round is never closed automatically. A round with every hole scored offers Finish (still open) or Edit round (already finished); Continue is only for a round left unfinished (owner, 2026-12-13).
+- Any saved shot can be edited by tapping it; only the last shot of a hole can be undone. A typed 0 as the distance to the hole means holed.
+- Scorecard colours: eagle gold, birdie red, par plain, bogey blue, double bogey or worse deep blue, with shapes (circle, double circle, square, double square) so colour is not the only signal.
+- The club for the next shot is suggested from the player's own data (range medians with 5+ shots, else saved club distances), shown with its source and always overridable. It is an estimate: wind, elevation and lie are ignored. The owner wants it because it saves choosing the club for every shot.
+- Adding a course is separate from starting a round. Scorecard photos are not read by the app: the player asks any AI assistant to turn the photo into a CSV in the example layout and imports that, then checks the numbers. Course requests go by email to info@playbyplay.hu (owner supplied the address; the app only opens the mail app).
+- Rounds in progress are swipeable cards with "n of N holes scored"; past rounds are deleted by swiping them left, with a confirmation. A round can be deleted inside the round and in the review.
+- A round exports as CSV (metres, one row per shot, empty cell = not recorded). Range trends are shown week by week per club and describe movement, not cause.
 
 ## 9. Log
 
 Newest first. Facts only.
 
 ```text
+2026-12-13  Steps 2 and 3 of the restructure: My Game Overview is one strokes-gained card (the duplicated "working" and "costing" lists are gone), then Tiger 5, putting and greens, drill success and before/after. Training plan > Range > Club distances is now a table of the player's numbers per club (`clubNumbers`: median range carry with 5+ shots, else latest saved distance, else "few shots"; spread, smash, source) with a week-by-week trend for the tapped club (moved here from the session list) and the saved-distance entry and import below it. A range session starts with a summary table (tap a club for its full card), then gaps, group comparison and shots; adding shots by hand or importing sit behind two buttons (entry opens by itself on an empty session); the session date is editable (year-month-day, also 13.12.2026). Checks: club numbers and date parsing (16 checks pass), tsc and Android export passed; not run on a phone.
+2026-12-13  Tabs restructured at the owner's request: Coach and Fitness merged into one tab "Training plan" (Hungarian "Edzésterv") with views This week, Range (Sessions and Club distances, moved out of My Game) and Gym; My Game keeps Overview and Trends. Home buttons open the Training tab; text that said "AI coach" or "Coach tab" updated. tsc, 15 logic checks and Android export passed; not run on a phone. Next: slim My Game, Clubs table merging range medians and saved distances, range session screen (summary first, editable date).
 2026-12-13  Play flow, courses and club suggestion: Add course is no longer in the new-round card (the course list ends with "My course isn't listed: add it"); Add course gets CSV/Excel import (`courseFromGrid`, example file, lengths in metres or yards, only fills the form), whole rows typed at once (pars, stroke indexes, lengths), a tip to turn a scorecard photo into CSV with any AI assistant, and Request a course by email to info@playbyplay.hu; the next shot's club is suggested from own range medians (5+ shots) or saved club distances, shown with its source, overridable. Checks: club suggestion, course import and request link (15 checks pass), tsc and Android export passed; lint not run (network). Photo or PDF scorecards are not read by the app. Not run on a phone.
 2026-12-13  Score entry and rounds (owner's first phone test of score entering): tap a saved shot to edit it; typed 0 = holed; Undo last and holed scroll to the top; scorecard colours and shapes for hole scores (`scoreKind`); a complete round offers Finish or Edit round (Continue only when unfinished); delete inside the round and by swipe on past rounds; open rounds as swipeable cards with holes scored; export a round as CSV from the review. Checks: score kinds and CSV export (13 checks pass), tsc and Android export passed; `expo lint` not run (network). SQL for `updateShot`, the swipe rows and the export share sheet are not covered by checks. Not run on a phone. Still open from the same test: separate New round from Add course, scorecard import via CSV, Request a course by email, club suggestion from range data.
 2026-12-12  Gym library: 88 hand-written exercises (was 17) in the existing card format, each tagged with workout type, movement pattern, equipment (none, band, dumbbell, gym), level 1 to 3, muscles, goals (gym wishes, now also hip mobility, glutes, core, shoulders, balance), linked faults and body areas to avoid. Profile gains optional equipment and gym level. The planner (`gymSession`) fills one exercise per movement slot from what fits the profile, adds one for a named wish or fault, adds a mobility exercise with one gym day a week, and is deterministic so weights progress. With nothing told it gives the original workouts, so logged history carries on. New library screen (Fitness > Browse all exercises). Checks added: text for every exercise in both languages, valid tags, no distance units in card text, planner filtering by equipment, injury and level, wishes, one-day rule, original lists kept. tsc, run_checks (11 passed) and Android export passed; expo lint ran with 6 errors and 4 warnings, all in files and lines this change did not add (Round, RangeSession, useLoad, Fitness rest timer and plan effect, coach, Session imports). Not run on a phone. Exercise text not reviewed by a coach. No package.json change.
@@ -167,6 +180,20 @@ Next:
 
 **How the owner works.** Windows, PowerShell, a git clone at `Documents\GitHub\gulfanalizalopp`, Expo Go on an iPhone. They keep `npx expo start` running and `git pull` in a second window. They test, send screenshots, and ask for changes in plain language. Keep answers short and say exactly which command to run. **`npm install` is needed once** (expo-sharing was added to `package.json`).
 
+**Owner phone test of score entering (2026-12-13), and what was done.** Each item is built and **waiting for the owner to confirm on the phone**; none is confirmed.
+- Edit a listed shot instead of undoing three times: tap a shot to edit it. Built.
+- Undo last should scroll to the top: built (also after the ball is holed).
+- PGA-style score colours at the top: built, with shapes.
+- Club chosen automatically from range data and profile, like the putter on the green: built as a suggestion from range medians or saved club distances. Profile data is not used.
+- Typing 0 means holed: built.
+- "Ball in the hole" scrolls to the top: built.
+- After finishing: Edit round, or Finish, never Continue on a complete round; Continue stays for a round left at, say, hole 13: built.
+- Delete only visible inside a round, maybe by swipe: built (swipe left on a past round, button inside the round and the review).
+- New round separate from adding a course, with a way to the Add course screen when the course is not found: built (a link under the Course field and a list entry); the owner could not find the first version (the entry was hidden when searching), so the link was added.
+- Scorecard upload and course registration (photo, "contact us", manual): built as CSV/Excel import, example file, a tip to convert a photo with an AI assistant, whole rows typed at once, and a Request a course email. Photo reading is not built.
+- Several rounds in progress should be swipeable: built.
+- Export a round: built (CSV).
+
 **Owner feedback so far, and what was done.**
 - Cannot reach the next hole: Next hole is part of the score card, the hole strip jumps to any hole.
 - Course list as many buttons: replaced by Country and Course drop-downs with search.
@@ -177,8 +204,6 @@ Next:
 - "What is recovery? We need first cut and fringe": both lies added, hints, putter from the fringe is not a putt.
 - "Chips and flops are not the same": optional shot type with its own statistics.
 - Four-part plan, drill and gym card format, baseline files: see the log.
-
-**Open question for the owner:** the Coach tab reads "AI Coach" (`tab.coach` in `src/i18n/en.ts`) while this file and `CLAUDE.md` say the coach is rules based and must not be called AI. Not changed without the owner's word.
 
 **Next work, in order.**
 1. **Owner phone check** of everything built (steps in `docs/TESTING.md`; new since the last check: shot editing, typed 0, scorecard colours, round lifecycle and swipes, CSV export, course import and request, club suggestion, weekly range trends): a full round on a rated course with shot details; a 9-hole round on Budapest Highland; resume a round; the Done bar; Profile and backup (save a backup, restore it on a throwaway round first); a range session with a CSV from the monitor or typed shots; the Coach signals and the new drill and gym cards. The restore code has never run against a real device database.
@@ -192,7 +217,9 @@ Next:
 
 **Facts about the two sample launch-monitor PDFs (Full Swing Golf, 29 Nov and 3 Dec 2026).** Seven pages each, image only (no text layer), six colour groups of roughly 40 to 180 yd carry, units yards, mph, feet. Some "to target" values (about 197 ft or 552 ft) look like a target setting, not a real miss; do not trust them without a check. Full Swing CSV exports use mixed units (carry in yards, offline in feet); the range importer has separate unit choices for that reason.
 
-**Environment notes.** Pushing works with `git push -u origin claude/dreamy-allen-elqlqt` in a session that has the repository attached; writing through the GitHub web API is blocked. `npx expo lint` and `npx expo install` need hosts the build environment may block (use `npm install <package>@~58.x` for a version that matches the SDK, then check `package.json`). Hosts such as kaggle.com may be blocked too. Never commit deletions you were not asked for. Compare pushed files with the repository copy.
+**Delivery gotchas seen on 2026-12-13.** New work lives on the branch, so a `git pull` on `main` shows nothing new until the branch is merged or checked out (`git fetch`, `git checkout claude/dreamy-allen-elqlqt`, `git pull`). `npm install` was needed because `expo-sharing` was missing from the owner's `node_modules`; `npx expo install --check --fix` then aligned `expo` 58.1.3, `react-native` 0.88.2 and `react-native-screens` 4.31 (the same versions are in `package.json`). `package-lock.json` is excluded from git in the session clone. `--clear` on `npx expo start` only clears Metro's cache; use it after switching branches or changing packages.
+
+**Environment notes.** Pushing works with `git push -u origin claude/dreamy-allen-elqlqt` in a session that has the repository attached; writing through the GitHub web API is blocked. `npx expo lint` fails in the build environment (it needs api.expo.dev, which is blocked) and so far has never been run there; `npx expo install` needs hosts the environment may block (use `npm install <package>@~58.x` for a version that matches the SDK, then check `package.json`). Hosts such as kaggle.com may be blocked too. Never commit deletions you were not asked for. Compare pushed files with the repository copy.
 
 **Rules to remember.** Distances in metres, speeds in km/h; no new text outside the dictionaries; Hungarian is a draft; the strokes-gained baseline is unverified and labelled; estimates are labelled; the coach is not AI; a reason is shown only when the player's own data or words support it; add every new table to the backup; run `bash tools/run_checks.sh` and add a check for every new rule.
 

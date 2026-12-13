@@ -42,10 +42,11 @@ export async function createRangeSession(s: Omit<RangeSession, 'id'>): Promise<n
   return res.lastInsertRowId;
 }
 
-export async function updateRangeSession(id: number, goal: string, notes: string): Promise<void> {
+export async function updateRangeSession(id: number, goal: string, notes: string, date?: string): Promise<void> {
   await ensureRangeTables();
   const db = await getDb();
-  await db.runAsync('UPDATE range_sessions SET goal = ?, notes = ? WHERE id = ?', goal, notes, id);
+  if (date) await db.runAsync('UPDATE range_sessions SET goal = ?, notes = ?, date = ? WHERE id = ?', goal, notes, date, id);
+  else await db.runAsync('UPDATE range_sessions SET goal = ?, notes = ? WHERE id = ?', goal, notes, id);
 }
 
 export async function getRangeSession(id: number): Promise<RangeSession | null> {

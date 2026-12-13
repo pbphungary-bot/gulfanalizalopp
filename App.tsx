@@ -9,8 +9,6 @@ import { getProfile } from './src/db';
 import type { Profile } from './src/domain/types';
 import type { RootStackParams, TabParams } from './src/navigation';
 import { AddCourse } from './src/screens/AddCourse';
-import { Coach } from './src/screens/Coach';
-import { Fitness } from './src/screens/Fitness';
 import { GymLibrary } from './src/screens/GymLibrary';
 import { DrillScreen } from './src/screens/Drill';
 import { Home } from './src/screens/Home';
@@ -19,6 +17,7 @@ import { Onboarding } from './src/screens/Onboarding';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { RangeSessionScreen } from './src/screens/RangeSession';
 import { Play } from './src/screens/Play';
+import { Training } from './src/screens/Training';
 import { RoundScreen } from './src/screens/Round';
 import { RoundReview } from './src/screens/RoundReview';
 import { Session } from './src/screens/Session';
@@ -28,7 +27,7 @@ import { ThemeProvider, useTheme } from './src/theme';
 const Tab = createBottomTabNavigator<TabParams>();
 const Stack = createNativeStackNavigator<RootStackParams>();
 
-const GLYPH: Record<keyof TabParams, string> = { Home: '◉', Coach: '◈', Play: '⛳', Fitness: '⚡', MyGame: '▥' };
+const GLYPH: Record<keyof TabParams, string> = { Home: '◉', Play: '⛳', Training: '◈', MyGame: '▥' };
 
 function Tabs({ profile }: { profile: Profile }) {
   const { c } = useTheme();
@@ -48,9 +47,8 @@ function Tabs({ profile }: { profile: Profile }) {
       })}
     >
       <Tab.Screen name="Home" options={{ title: t('tab.home') }}>{() => <Home profile={profile} />}</Tab.Screen>
-      <Tab.Screen name="Coach" options={{ title: t('tab.coach') }}>{() => <Coach profile={profile} />}</Tab.Screen>
       <Tab.Screen name="Play" component={Play} options={{ title: t('tab.play') }} />
-      <Tab.Screen name="Fitness" component={Fitness} options={{ title: t('tab.fitness') }} />
+      <Tab.Screen name="Training" options={{ title: t('tab.training') }}>{() => <Training profile={profile} />}</Tab.Screen>
       <Tab.Screen name="MyGame" component={MyGame} options={{ title: t('tab.mygame') }} />
     </Tab.Navigator>
   );

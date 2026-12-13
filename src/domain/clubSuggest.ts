@@ -21,15 +21,21 @@ export const SUGGEST_RULES = {
   minGapM: 8,
 };
 
-/** Median carry from range sessions (at least 5 shots), else the latest saved club distance. */
-export function buildCarryTable(range: ClubReport[], distances: ClubDistance[]): CarryRef[] {
-  const out = new Map<string, CarryRef>();
-  for (const r of range) if (r.n >= SUGGEST_RULES.minRangeShots) out.set(r.club, { club: r.club, carryM: r.carryMedian, source: 'range' });
+/** The newest saved distance per club. */
+export function latestByClub(distances: ClubDistance[]): Map<string, ClubDistance> {
   const latest = new Map<string, ClubDistance>();
   for (const d of distances) {
     const cur = latest.get(d.club);
     if (!cur || d.recordedAt > cur.recordedAt || (d.recordedAt === cur.recordedAt && d.id > cur.id)) latest.set(d.club, d);
   }
+  return latest;
+}
+
+/** Median carry from range sessions (at least 5 shots), else the latest saved club distance. */
+export function buildCarryTable(range: ClubReport[], distances: ClubDistance[]): CarryRef[] {
+  const out = new Map<string, CarryRef>();
+  for (const r of range) if (r.n >= SUGGEST_RULES.minRangeShots) out.set(r.club, { club: r.club, carryM: r.carryMedian, source: 'range' });
+  const latest = latestByClub(distances);
   for (const [club, d] of latest) if (!out.has(club) && d.carry > 0) out.set(club, { club, carryM: d.carry, source: 'distances' });
   return [...out.values()];
 }

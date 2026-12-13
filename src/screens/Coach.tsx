@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { Pressable, Text } from 'react-native';
-import { Body, Button, Card, Chip, ChipRow, H1, H2, Row, Screen } from '../components/ui';
+import { Body, Button, Card, Chip, ChipRow, H2, Row } from '../components/ui';
 import { getPlan, listDrillLogs, savePlan, shotsByRound } from '../db';
 import { buildWeeklyPlan, diagnose, sessionTitle } from '../domain/coach';
 import { loadSignals } from '../db/signals';
@@ -12,6 +12,7 @@ import type { RootStackParams } from '../navigation';
 import { useTheme } from '../theme';
 import { useLoad } from '../useLoad';
 
+/** The weekly plan, signals and sessions. Shown inside the Training tab (no screen of its own). */
 export function Coach({ profile }: { profile: Profile }) {
   const { c } = useTheme();
   const { t, tm, system } = useI18n();
@@ -30,8 +31,7 @@ export function Coach({ profile }: { profile: Profile }) {
   };
 
   return (
-    <Screen>
-      <H1>{t('coach.title')}</H1>
+    <>
       <Card>
         <H2>{t('coach.playDay')}</H2>
         <ChipRow>
@@ -74,6 +74,6 @@ export function Coach({ profile }: { profile: Profile }) {
           ))}
         </>
       )}
-    </Screen>
+    </>
   );
 }
