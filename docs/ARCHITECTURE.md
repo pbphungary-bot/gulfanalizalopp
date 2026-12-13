@@ -38,6 +38,20 @@ Database `golf.db` on the device. Tables from `db/index.ts`: `kv`, `rounds`, `sh
 
 **Migrations.** Changing stored data needs a one-time, transactional migration with a `kv` flag (see `migrateToMetres`) or a check-then-ALTER (see `addShotDetailColumns`). Never delete or rewrite user data silently.
 
+## Round screen behaviour (score entry)
+
+- **Edit a shot:** tap a listed shot (`Round.tsx`); `updateShot` in `db/index.ts` changes club, finish lie and distance, penalty, miss side, offline and type, and moves the start of the next shot of the hole to the new finish. Shot numbers and order never change. The hole score is recomputed from the shots and penalties. A shot that is not the last cannot end in the hole.
+- **Typed 0 = holed:** a finish distance of exactly 0 saves the shot as holed (last shot only). An empty field is not 0.
+- **Scroll to top:** `Screen` offers `useScrollToTop()`; used after Undo last and after the ball is holed.
+- **Scorecard marks:** `scoreKind(strokes, par)` (pure, `domain/scoreKind.ts`) and `ScoreMark` (`components/ScoreMark.tsx`). Eagle: gold double circle; birdie: red circle; par: plain; bogey: blue square; double bogey or worse: deep blue double square. Shape repeats the colour for colour-blind players. No par known: plain.
+- **Round lifecycle:** state `open` or `done` in `kv` (`roundstate:<id>`). Complete round (every hole scored): `open` shows Finish round; `done` shows Edit round (review) and Save changes (round screen). Incomplete: Continue round. Rounds are never closed automatically.
+- **Delete:** button in the round and in the review (confirm), and swipe left on a past round in Play (`SwipeDeleteRow`, `components/Swipe.tsx`, no gesture library).
+- **Rounds in progress:** `SwipeCards` on Play, one card per open round with "n of N holes scored".
+- **Club suggestion:** `suggestClub` (`domain/clubSuggest.ts`, table from `db/suggest.ts`). Median carry per club from range sessions with 5+ shots (mishits left out), else the latest saved club distance. The nearest carry within 12% of the distance (at least 8 m) is picked and shown with its source; ties go to the longer club. No suggestion on the green (putter is automatic), off a par 4/5 tee, with no table, or when nothing is close. Wind, elevation and lie are ignored: an estimate. Any tap on a club overrides it until the next shot.
+- **Play flow:** New round (country, course, tee, type) is separate from adding a course; the course picker ends with "My course isn't listed: add it", which opens Add course.
+- **Add course shortcuts:** `courseFromGrid` reads a CSV or Excel table (`hole,par,si`, one column per tee named by colour, optional `CR_MEN, SR_MEN, CR_WOMEN, SR_WOMEN` rows; Hungarian colour names and decimal comma accepted; lengths in metres or yards as chosen) and only fills the form. `parseRow` takes a whole row typed at once. The example file is shared from the screen (`courseTemplateCsv`). "Request a course" opens a `mailto:` link (`domain/contact.ts`) to info@playbyplay.hu.
+- **Export:** `roundToCsv` (`domain/roundExport.ts`) writes one row per shot (a hole without shots: one row with the hole score), columns `course,date,hole,par,hole_strokes,shot_no,club,start_lie,start_dist_m,end_lie,end_dist_m,penalty,miss_dir,offline_m,shot_type`. Distances in metres whatever the display unit. Empty cell = not recorded. Comma separated, decimal point, UTF-8 with BOM; text cells starting with `= + - @` are prefixed with an apostrophe. Shared through `expo-sharing` from the review screen.
+
 ## 4. Backup
 
 `domain/backup.ts` defines format version 1 and checks a file before anything is written (`checkBackup`: not JSON, not this app, newer version, broken rows or column names). `db/backup.ts` builds the file (`buildBackup`) and restores it (`restoreBackup`).
@@ -113,7 +127,7 @@ npx expo export --platform android --output-dir <tmp>
 bash tools/run_checks.sh  # logic checks, no network needed
 ```
 
-`tools/run_checks.sh` compiles `tools/checks/logic.test.ts` with the project's TypeScript and runs it with node. It covers: backup validation; greens in regulation and tee misses; weakness ranking and trend rule; range import (units, direction letters, missing values, exclusions, comparison); range trends by week (week start, mishits left out, missing is not zero, minimum shots, change); signals, drill ranking and reasons; before/after per drill; text for every drill and gym card in both languages; gym library tags and the planner's filtering (equipment, injury, level, wishes, one-day rule, original lists kept); the strokes-gained tables (a hole's gains add up to expected minus score). **Not covered:** screens, SQL against a real database, the metres migration, course totals (`tools/golfigo_extract.py` checks those when a course is added).
+`tools/run_checks.sh` compiles `tools/checks/logic.test.ts` with the project's TypeScript and runs it with node. It covers: backup validation; greens in regulation and tee misses; weakness ranking and trend rule; range import (units, direction letters, missing values, exclusions, comparison); range trends by week (week start, mishits left out, missing is not zero, minimum shots, change); score kinds for scorecard colours; club suggestion; course import, typed rows and request link; round CSV export (quoting, empty cells, formula guard); signals, drill ranking and reasons; before/after per drill; text for every drill and gym card in both languages; gym library tags and the planner's filtering (equipment, injury, level, wishes, one-day rule, original lists kept); the strokes-gained tables (a hole's gains add up to expected minus score). **Not covered:** screens, SQL against a real database, the metres migration, course totals (`tools/golfigo_extract.py` checks those when a course is added).
 
 ## 11. Adding things
 

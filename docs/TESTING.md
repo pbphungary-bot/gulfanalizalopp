@@ -36,6 +36,41 @@ Setup: `git pull` while `npx expo start` runs. `package.json` did not change, so
 
 Known gap: a new session always takes today's date, so two different weeks cannot be made in one sitting without older data (a restored backup or an imported older session). An editable session date is the proposed fix.
 
-## 3. Reporting findings
+## 3. Phone test: score entry and rounds
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Add 3 shots on a hole, tap shot 2 | Form opens as "Edit shot 2" with its values; Save changes updates the line; the next shot's start distance follows |
+| 2 | Edit a penalty | The hole score changes to shots plus penalties |
+| 3 | Try 0 as the finish distance on shot 1 of 3 | Save disabled and a message says a shot that is not the last cannot end in the hole |
+| 4 | New shot, type 0 as the finish distance | Hole is complete, screen jumps to the top |
+| 5 | Scroll down, tap Undo last | Screen jumps to the top |
+| 6 | Score a birdie, par, bogey, double on a rated course | Hole strip: red circle, plain, blue square, double square; eagle: gold double circle |
+| 7 | Same on a manual round without shots | No colours until the par is known (shots saved on that hole) |
+| 8 | Score all holes, press Finish | Review shows Edit round, not Continue; Edit round opens the round, button says Save changes |
+| 9 | Leave a round after 13 holes, open it from Play | Card says "13 of 18 holes scored", button Continue round |
+| 10 | Two rounds in progress | Swipe sideways between their cards; hint shows "Round 1 of 2" |
+| 11 | Swipe a past round left, tap Delete, Cancel, then Delete | Row slides back on Cancel; round disappears on Delete |
+| 12 | Delete inside a round and from the review | Confirmation, then the round is gone |
+| 13 | Review > Export round (CSV), open in Excel or Sheets | One row per shot, distances in metres, empty cells where nothing was recorded, accents correct |
+
+## 3b. Phone test: Play flow, courses and club suggestion
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Play > New round | No "Add a course" button; an underlined link "Can't find your course? Add it" sits under the Course field, and the course list also ends with "My course isn't listed: add it" |
+| 2 | Tap the link, or pick that list entry | Add course opens |
+| 3 | Add course > Request a course by email | Mail app opens, to info@playbyplay.hu, course name and country filled in |
+| 4 | Get an example file, share it to yourself, edit a few numbers, Import CSV or Excel | Form fills with 18 holes and 3 tees; add a name and save; the course appears in the list |
+| 5 | Import with the wrong length unit selected | Lengths are off by about 9%, so check the unit chip before importing |
+| 6 | Import a file without a `hole` header | A clear message, nothing changes |
+| 7 | Type pars as "4 4 3 5 ..." and press Fill in; try one number too few | Pars fill; the short row shows "Type exactly 18 numbers" |
+| 8 | Round with range data (7i and 9i, 5+ shots each): shot from about 140 m on the fairway | 7i is pre-selected, a grey line says it comes from your range data; tapping another club changes it |
+| 9 | Shot on the green; off a par 4 tee; 25 m from the green | Putter; Driver; no suggestion |
+| 10 | No range data and no saved club distances | Nothing is suggested, the old defaults stay |
+
+Known limits: the swipe rows use a horizontal scroll view, not a gesture library, so they may feel slightly different from native swipe rows. Delete in the middle of a hole's shots is not offered (edit the shot, or undo the last).
+
+## 4. Reporting findings
 
 Send screenshots with the shots you entered. The change will be described, and nothing is called working until you confirm it on the device.

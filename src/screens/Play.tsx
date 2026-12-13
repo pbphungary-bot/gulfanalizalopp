@@ -1,9 +1,10 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Alert, Pressable, Text } from 'react-native';
+import { SwipeCards, SwipeDeleteRow } from '../components/Swipe';
 import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, Select } from '../components/ui';
-import { createRound, getProfile, getRoundState, holeScores, listRounds, setRoundState, shotsForRound } from '../db';
+import { createRound, deleteRound, getProfile, getRoundState, holeScores, listRounds, setRoundState, shotsForRound } from '../db';
 import { listCourses, saveRoundPlan } from '../db/courses';
 import { Course, courseCountry, courseHandicap, coursePar, Gender, ratingFor, teeLength } from '../domain/courses';
 import { totalStrokes } from '../domain/stats';
@@ -14,6 +15,7 @@ import { useTheme } from '../theme';
 import { useLoad } from '../useLoad';
 
 const MANUAL = '__manual';
+const ADD = '__add';
 
 export function Play() {
   const { c } = useTheme();
@@ -26,7 +28,8 @@ export function Play() {
   const [courseId, setCourseId] = useState<string | null>(null);
   const [teeId, setTeeId] = useState<string | null>(null);
   const [gender, setGender] = useState<Gender>('men');
-  const { data: rounds } = useLoad(async () => {
+  const [openIdx, setOpenIdx] = useState(0);
+  const { data: rounds, reload } = useLoad(async () => {
     const rs = await listRounds();
     return Promise.all(
       rs.map(async (r) => {
@@ -42,6 +45,7 @@ export function Play() {
           score: totalStrokes(sc, shots),
           state: await getRoundState(r.id),
           hole,
+          scored: Object.keys(sc).length,
         };
       }),
     );
@@ -62,7 +66,8 @@ export function Play() {
   const genders = (tee?.ratings.map((r) => r.gender) ?? []) as Gender[];
   const effGender: Gender = genders.includes(gender) ? gender : genders[0] ?? 'men';
   const rating = tee ? ratingFor(tee, effGender) : undefined;
-  const openRound = rounds?.find((x) => x.state === 'open' && x.score > 0) ?? rounds?.find((x) => x.state === 'open');
+  const openRounds = (rounds ?? []).filter((x) => x.state === 'open');
+  const doneRounds = (rounds ?? []).filter((x) => x.state !== 'open');
 
   const start = async () => {
     const id = await createRound({
@@ -80,17 +85,32 @@ export function Play() {
   const openRoundRow = (r: Round, state: string | null | undefined) =>
     state === 'open' ? nav.navigate('Round', { roundId: r.id }) : nav.navigate('RoundReview', { roundId: r.id });
 
+  const confirmDelete = (r: Round) =>
+    Alert.alert(t('review.deleteTitle'), `${r.course}\n${t('review.deleteBody')}`, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: async () => { await deleteRound(r.id); setOpenIdx(0); reload(); } },
+    ]);
+
   return (
     <Screen>
       <H1>{t('play.title')}</H1>
 
-      {openRound && (
-        <Card style={{ borderColor: c.accent }}>
+      {openRounds.length > 0 && (
+        <>
           <H2>{t('play.openTitle')}</H2>
-          <Body>{openRound.r.course}</Body>
-          <Body muted>{t('play.inProgress', { n: openRound.hole })}</Body>
-          <Button label={t('play.continue')} onPress={() => nav.navigate('Round', { roundId: openRound.r.id })} />
-        </Card>
+          <SwipeCards onIndex={setOpenIdx}>
+            {openRounds.map(({ r, hole, scored, score }) => (
+              <Card key={r.id} style={{ borderColor: c.accent }}>
+                <Body style={{ fontWeight: '700' }}>{r.course}</Body>
+                <Body muted>{date(r.playedAt)}</Body>
+                <Body>{t('play.holesScored', { n: scored, total: r.holes })}{score > 0 ? ` \u00b7 ${score}` : ''}</Body>
+                {scored < r.holes && <Body muted>{t('play.inProgress', { n: hole })}</Body>}
+                <Button label={scored >= r.holes ? t('round.finishRound') : t('play.continue')} onPress={() => nav.navigate('Round', { roundId: r.id })} />
+              </Card>
+            ))}
+          </SwipeCards>
+          {openRounds.length > 1 && <Body muted style={{ fontSize: 12 }}>{t('play.swipeHint', { i: Math.min(openIdx, openRounds.length - 1) + 1, n: openRounds.length })}</Body>}
+        </>
       )}
 
       <Card>
@@ -109,14 +129,20 @@ export function Play() {
           label={t('course.pick')}
           valueLabel={picked ? picked.name : manual ? t('course.manual') : undefined}
           placeholder={t('course.choose')}
-          options={[...inCountry.map((x) => ({ key: x.id, label: x.name })), { key: MANUAL, label: t('course.manual') }]}
+          options={[...inCountry.map((x) => ({ key: x.id, label: x.name })), { key: MANUAL, label: t('course.manual') }, { key: ADD, label: t('course.notListed') }]}
           selectedKey={courseId}
-          onSelect={(id) => { setCourseId(id); setTeeId(null); }}
+          onSelect={(id) => {
+            if (id === ADD) { nav.navigate('AddCourse'); return; } // not in the list: go and add it
+            setCourseId(id); setTeeId(null);
+          }}
           searchable
           searchPlaceholder={t('select.search')}
           emptyText={t('select.none')}
           closeLabel={t('select.close')}
         />
+        <Pressable accessibilityRole="button" onPress={() => nav.navigate('AddCourse')} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ color: c.accent, fontWeight: '700', fontSize: 16, textDecorationLine: 'underline' }}>{t('course.cantFind')}</Text>
+        </Pressable>
         {picked && tee && (
           <>
             <Body muted>{t('course.tee')}</Body>
@@ -147,7 +173,6 @@ export function Play() {
           </>
         )}
         {manual && <Field label={t('play.course')} value={course} onChangeText={setCourse} placeholder={t('play.coursePh')} />}
-        <Button label={t('course.add')} variant="secondary" onPress={() => nav.navigate('AddCourse')} />
         <ChipRow>
           {manual && (
             <>
@@ -161,18 +186,20 @@ export function Play() {
         <Button label={t('play.start')} onPress={start} disabled={!picked && !manual} />
       </Card>
 
-      {rounds && rounds.length > 0 && <H2>{t('play.past')}</H2>}
-      {rounds?.map(({ r, score, state, hole }) => (
-        <Pressable key={r.id} onPress={() => openRoundRow(r, state)} accessibilityRole="button">
-          <Card>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Body style={{ fontWeight: '700', flex: 1 }}>{r.course}</Body>
-              <Text style={{ fontWeight: '800', fontSize: 20, color: c.accent }}>{score || '–'}</Text>
-            </Row>
-            <Body muted>{t('play.meta', { date: date(r.playedAt), holes: r.holes, kind: t(`play.kind.${r.kind}`) })}</Body>
-            {state === 'open' && <Body style={{ color: c.accent, fontWeight: '700' }}>{t('play.inProgress', { n: hole })}</Body>}
-          </Card>
-        </Pressable>
+      {doneRounds.length > 0 && <H2>{t('play.past')}</H2>}
+      {doneRounds.length > 0 && <Body muted style={{ fontSize: 12 }}>{t('play.swipeDelete')}</Body>}
+      {doneRounds.map(({ r, score, state }) => (
+        <SwipeDeleteRow key={r.id} label={t('common.delete')} onDelete={() => confirmDelete(r)}>
+          <Pressable onPress={() => openRoundRow(r, state)} accessibilityRole="button">
+            <Card>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Body style={{ fontWeight: '700', flex: 1 }}>{r.course}</Body>
+                <Text style={{ fontWeight: '800', fontSize: 20, color: c.accent }}>{score || '\u2013'}</Text>
+              </Row>
+              <Body muted>{t('play.meta', { date: date(r.playedAt), holes: r.holes, kind: t(`play.kind.${r.kind}`) })}</Body>
+            </Card>
+          </Pressable>
+        </SwipeDeleteRow>
       ))}
     </Screen>
   );

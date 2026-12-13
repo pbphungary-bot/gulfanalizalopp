@@ -2,12 +2,17 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen } from '../components/ui';
-import { addShot, deleteLastShotOfHole, getRound, holeScores, setHoleScore, setRoundState, shotsForRound } from '../db';
+import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, useScrollToTop } from '../components/ui';
+import { ScoreMark, SCORE_COLORS } from '../components/ScoreMark';
+import { scoreKind } from '../domain/scoreKind';
+import { addShot, deleteLastShotOfHole, deleteRound, getRound, getRoundState, holeScores, RoundState, setHoleScore, setRoundState, shotsForRound, updateShot } from '../db';
 import { getCourse, getRoundPlan } from '../db/courses';
+import { carryTable } from '../db/suggest';
+import { CarryRef, suggestClub } from '../domain/clubSuggest';
 import type { Course, Tee } from '../domain/courses';
 import { expectedStrokes } from '../domain/strokesGained';
 import { SHOT_KINDS } from '../domain/greens';
+import { longFromM, shortFromM } from '../domain/units';
 import type { Lie, MissDir, Round, Shot, ShotKind } from '../domain/types';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
@@ -32,7 +37,8 @@ const firstUnscored = (scores: Record<number, number>, holes: number) => {
  */
 export function RoundScreen() {
   const { c } = useTheme();
-  const { t, num, len, short, unitLong, unitShort, parseLen, parseShort } = useI18n();
+  const { t, num, len, short, unitLong, unitShort, parseLen, parseShort, system } = useI18n();
+  const toTop = useScrollToTop();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { params } = useRoute<RouteProp<RootStackParams, 'Round'>>();
   const [round, setRound] = useState<Round | null>(null);
@@ -42,6 +48,10 @@ export function RoundScreen() {
   const [ready, setReady] = useState(false);
   const [plan, setPlan] = useState<{ course: Course; tee: Tee } | null>(null);
   const [showShots, setShowShots] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [state, setState] = useState<RoundState | null>(null);
+  const [table, setTable] = useState<CarryRef[]>([]);
+  const [suggested, setSuggested] = useState<CarryRef | null>(null);
 
   const [par, setPar] = useState<3 | 4 | 5>(4);
   const [yardage, setYardage] = useState('');
@@ -63,6 +73,7 @@ export function RoundScreen() {
       if (merged[h] === undefined && list.some((x) => x.endLie === 'holed')) merged[h] = strokesOf(list);
     });
     setRound(r);
+    setState((await getRoundState(params.roundId)) ?? null);
     setShots(s);
     setScores(merged);
     return { r, merged };
@@ -78,6 +89,8 @@ export function RoundScreen() {
       .catch(() => {});
   }, [params.roundId]);
 
+  useEffect(() => { carryTable().then(setTable).catch(() => {}); }, []);
+
   useEffect(() => {
     refresh().then(({ r, merged }) => {
       if (r) setHole(firstUnscored(merged, r.holes));
@@ -89,14 +102,20 @@ export function RoundScreen() {
   const holeShots = shots.filter((s) => s.hole === hole);
   const last = holeShots[holeShots.length - 1];
   const holeDone = last?.endLie === 'holed';
+  const editing = editingId !== null ? holeShots.find((x) => x.id === editingId) ?? null : null;
+  const editingIsLast = !!editing && editing === last;
+  const editHoled = editing?.endLie === 'holed';
   const planned = plan && hole <= plan.course.holes.length
     ? { par: plan.course.holes[hole - 1].par, si: plan.course.holes[hole - 1].si, length: plan.tee.lengths[hole - 1] }
     : null;
   const holePar = planned ? planned.par : holeShots[0]?.par ?? par;
   const shown = scores[hole] ?? holePar;
+  const parOf = (h: number): number | null => (h === hole ? holePar : plan?.course.holes[h - 1]?.par ?? shots.find((x) => x.hole === h)?.par ?? null);
+  const kindNow = scores[hole] !== undefined ? scoreKind(shown, holePar) : null;
+  const kindColor = (kindNow && SCORE_COLORS[kindNow]) || null;
 
   // Collapse the shot details when moving to another hole.
-  useEffect(() => { setShowShots(false); setEndDist(''); setPenalty(0); setMissDir(null); setOffline(''); setKind(null); setEndLie('fairway'); setClub(holePar === 3 ? '7i' : 'Driver'); }, [hole]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setShowShots(false); setEditingId(null); setEndDist(''); setPenalty(0); setMissDir(null); setOffline(''); setKind(null); setEndLie('fairway'); setClub(holePar === 3 ? '7i' : 'Driver'); }, [hole]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scoredHoles = Object.keys(scores).map(Number).filter((h) => h >= 1 && h <= totalHoles);
   const totalStrokes = scoredHoles.reduce((a, h) => a + scores[h], 0);
@@ -131,6 +150,12 @@ export function RoundScreen() {
     nav.replace('RoundReview', { roundId: round.id });
   };
 
+  const remove = () =>
+    Alert.alert(t('review.deleteTitle'), t('review.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: async () => { if (round) { await deleteRound(round.id); nav.goBack(); } } },
+    ]);
+
   const nextHole = async () => {
     await writeScore(hole, shown);
     if (hole >= totalHoles) await finish();
@@ -138,18 +163,80 @@ export function RoundScreen() {
   };
 
   // ---- shot details
-  const start = last
-    ? { lie: last.endLie, dist: last.endDist }
-    : { lie: 'tee' as Lie, dist: planned ? planned.length : parseLen(yardage) };
+  const start = editing
+    ? { lie: editing.startLie, dist: editing.startDist }
+    : last
+      ? { lie: last.endLie, dist: last.endDist }
+      : { lie: 'tee' as Lie, dist: planned ? planned.length : parseLen(yardage) };
   const inputs = endLie === 'green' ? parseShort(endDist) : parseLen(endDist);
-  const canSave = !holeDone && !Number.isNaN(start.dist) && start.dist > 0 && !Number.isNaN(inputs) && inputs >= 0;
+  /** A typed 0 means the ball is in the hole. */
+  const zeroEntered = endDist.trim() !== '' && inputs === 0;
+  const canSave = editing
+    ? editHoled || (!Number.isNaN(inputs) && inputs >= 0 && (!zeroEntered || editingIsLast))
+    : !holeDone && !Number.isNaN(start.dist) && start.dist > 0 && !Number.isNaN(inputs) && inputs >= 0;
   const offlineM = offline.trim() === '' || Number.isNaN(parseLen(offline)) ? null : parseLen(offline);
   // Short-game shots (off the green, within about 50 yards, not the putter) can be given a type.
   const showKind = start.lie !== 'green' && start.lie !== 'tee' && club !== 'Putter' && start.dist <= 46;
   const showOffline = start.lie === 'tee' && holePar >= 4 && endLie !== 'fairway' && endLie !== 'green';
-  const canHole = !holeDone && !Number.isNaN(start.dist) && start.dist >= 0;
+  const canHole = !holeDone && !editing && !Number.isNaN(start.dist) && start.dist >= 0;
 
-  const saveShot = async (holeOut = false) => {
+  // Pick the club for the next shot from the player's own carry numbers. Only a suggestion: any tap on a club overrides it.
+  useEffect(() => {
+    if (editing || holeDone) { setSuggested(null); return; }
+    const sug = suggestClub(start.dist, table, { lie: start.lie, par: holePar });
+    setSuggested(sug);
+    if (sug) setClub(sug.club);
+  }, [table, hole, holeShots.length, start.dist, start.lie, editing, holeDone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const resetForm = (lie: Lie) => {
+    setEndDist('');
+    setPenalty(0);
+    setMissDir(null);
+    setOffline('');
+    setKind(null);
+    setClub(lie === 'green' ? 'Putter' : club);
+  };
+
+  const fmtIn = (v: number) => num(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1);
+
+  const startEdit = (x: Shot) => {
+    setEditingId(x.id);
+    setShowShots(true);
+    setClub(x.club);
+    setEndLie(x.endLie === 'holed' ? 'green' : x.endLie);
+    setEndDist(x.endLie === 'holed' ? '' : fmtIn(x.endLie === 'green' ? shortFromM(x.endDist, system) : longFromM(x.endDist, system)));
+    setPenalty(x.penalty);
+    setMissDir(x.missDir ?? null);
+    setOffline(x.offline == null ? '' : fmtIn(longFromM(x.offline, system)));
+    setKind(x.kind ?? null);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    resetForm(endLie);
+    setEndLie('fairway');
+  };
+
+  const saveEdit = async () => {
+    if (!round || !editing || !canSave) return;
+    const toHoled = editHoled || zeroEntered;
+    await updateShot(editing.id, {
+      club,
+      endLie: toHoled ? 'holed' : endLie,
+      endDist: toHoled ? 0 : inputs,
+      penalty,
+      missDir: toHoled ? null : missDir,
+      offline: toHoled || offlineM === null ? null : offlineM,
+      kind: showKind ? kind : null,
+    });
+    const total = holeShots.length + holeShots.reduce((a, x) => a + (x.id === editing.id ? penalty : x.penalty), 0);
+    await writeScore(hole, total);
+    cancelEdit();
+    await refresh();
+  };
+
+  const saveShot = async (holeOutButton = false) => {
+    const holeOut = holeOutButton || zeroEntered;
     if (!round || holeDone || (holeOut ? !canHole : !canSave)) return;
     const lie: Lie = holeOut ? 'holed' : endLie;
     await addShot({
@@ -161,13 +248,9 @@ export function RoundScreen() {
       offline: holeOut || offlineM === null ? null : offlineM,
     });
     await writeScore(hole, holeShots.length + 1 + holeShots.reduce((a, s) => a + s.penalty, 0) + penalty);
-    setEndDist('');
-    setPenalty(0);
-    setMissDir(null);
-    setOffline('');
-    setKind(null);
-    setClub(lie === 'green' ? 'Putter' : club);
+    resetForm(lie);
     await refresh();
+    if (holeOut) toTop();
   };
 
   const undoShot = async () => {
@@ -175,7 +258,9 @@ export function RoundScreen() {
     await deleteLastShotOfHole(round.id, hole);
     const remaining = holeShots.slice(0, -1);
     if (remaining.length > 0) await writeScore(hole, strokesOf(remaining));
+    if (editingId === last?.id) setEditingId(null);
     await refresh();
+    toTop();
   };
 
   const unit = (lie: Lie) => (lie === 'green' ? unitShort : unitLong);
@@ -220,14 +305,7 @@ export function RoundScreen() {
             const sc = scores[h];
             return (
               <Pressable key={h} accessibilityRole="button" accessibilityLabel={`${t('round.hole', { n: h })}${sc !== undefined ? `: ${sc}` : ''}`} onPress={() => setHole(h)} style={{ alignItems: 'center', gap: 2 }}>
-                <View
-                  style={{
-                    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2,
-                    borderColor: on ? c.accent : c.line, backgroundColor: sc !== undefined ? c.cardAlt : 'transparent',
-                  }}
-                >
-                  <Text style={{ fontSize: 17, fontWeight: '800', color: sc !== undefined ? c.text : c.muted }}>{sc !== undefined ? sc : '·'}</Text>
-                </View>
+                <ScoreMark strokes={sc} par={parOf(h)} selected={on} />
                 <Text style={{ fontSize: 11, color: on ? c.accent : c.muted, fontWeight: on ? '800' : '500' }}>{h}</Text>
               </Pressable>
             );
@@ -246,7 +324,7 @@ export function RoundScreen() {
           >
             <Text style={{ fontSize: 40, lineHeight: 46, color: c.text }}>{'−'}</Text>
           </Pressable>
-          <Text style={{ fontSize: 72, lineHeight: 80, fontWeight: '800', color: scores[hole] === undefined ? c.muted : c.text, minWidth: 90, textAlign: 'center' }}>{shown}</Text>
+          <Text style={{ fontSize: 72, lineHeight: 80, fontWeight: '800', color: scores[hole] === undefined ? c.muted : kindColor ?? c.text, minWidth: 90, textAlign: 'center' }}>{shown}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('score.more')}
@@ -256,8 +334,8 @@ export function RoundScreen() {
             <Text style={{ fontSize: 40, lineHeight: 46, color: c.accent }}>+</Text>
           </Pressable>
         </Row>
-        <Body style={{ textAlign: 'center', fontWeight: '700', color: c.accent }}>{diffName(shown)}</Body>
-        <Button label={hole >= totalHoles ? t('round.finishRound') : t('round.nextHole')} onPress={nextHole} />
+        <Body style={{ textAlign: 'center', fontWeight: '700', color: kindColor ?? c.accent }}>{diffName(shown)}</Body>
+        <Button label={hole >= totalHoles ? (state === 'done' ? t('round.saveChanges') : t('round.finishRound')) : t('round.nextHole')} onPress={nextHole} />
       </Card>
 
       <Card>
@@ -272,11 +350,20 @@ export function RoundScreen() {
         {showShots && (
           <>
             <Body muted>{t('round.shotDetailsHint')}</Body>
+            {holeShots.length > 0 && <Body muted style={{ fontSize: 12 }}>{t('round.editHint')}</Body>}
             {holeShots.map((s, i) => (
-              <Body key={s.id}>{t('round.shotLine', { n: i + 1, club: s.kind ? `${s.club} (${t(`kind.${s.kind}`)})` : s.club, lie: lieText(s) })}</Body>
+              <Pressable
+                key={s.id}
+                accessibilityRole="button"
+                accessibilityLabel={t('round.editShot', { n: i + 1 })}
+                onPress={() => (editingId === s.id ? cancelEdit() : startEdit(s))}
+                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm, borderRadius: 8, borderWidth: 1, borderColor: editingId === s.id ? c.accent : c.line, backgroundColor: editingId === s.id ? c.cardAlt : 'transparent' }}
+              >
+                <Body>{t('round.shotLine', { n: i + 1, club: s.kind ? `${s.club} (${t(`kind.${s.kind}`)})` : s.club, lie: lieText(s) })}</Body>
+              </Pressable>
             ))}
 
-            {holeDone ? (
+            {holeDone && !editing ? (
               <Body style={{ fontWeight: '700' }}>{t('round.holeComplete', { n: holeShots.length })}</Body>
             ) : (
               <>
@@ -284,16 +371,22 @@ export function RoundScreen() {
                   <Field label={t('round.length', { unit: unitLong })} value={yardage} onChangeText={setYardage} keyboardType="decimal-pad" />
                 )}
                 <H2>
-                  {Number.isNaN(start.dist)
-                    ? t('round.shotFrom', { n: holeShots.length + 1, lie: t(`lie.${start.lie}`) })
-                    : t('round.shotFromDist', { n: holeShots.length + 1, lie: t(`lie.${start.lie}`), dist: start.lie === 'green' ? short(start.dist) : len(start.dist) })}
+                  {editing
+                    ? t('round.editShot', { n: editing.shotNo })
+                    : Number.isNaN(start.dist)
+                      ? t('round.shotFrom', { n: holeShots.length + 1, lie: t(`lie.${start.lie}`) })
+                      : t('round.shotFromDist', { n: holeShots.length + 1, lie: t(`lie.${start.lie}`), dist: start.lie === 'green' ? short(start.dist) : len(start.dist) })}
                 </H2>
+                {editing && !Number.isNaN(start.dist) && <Body muted>{t('round.shotFromDist', { n: editing.shotNo, lie: t(`lie.${start.lie}`), dist: start.lie === 'green' ? short(start.dist) : len(start.dist) })}</Body>}
                 <Body muted>{t('round.club')}</Body>
                 <ChipRow>
                   {CLUBS.map((cl) => (
                     <Chip key={cl} label={cl} selected={club === cl} onPress={() => setClub(cl)} />
                   ))}
                 </ChipRow>
+                {suggested && !editing && club === suggested.club && (
+                  <Body muted style={{ fontSize: 12 }}>{t(suggested.source === 'range' ? 'round.suggestRange' : 'round.suggestDist', { club: suggested.club, carry: len(suggested.carryM) })}</Body>
+                )}
                 {showKind && (
                   <>
                     <Body muted>{t('shot.kindTitle')}</Body>
@@ -305,21 +398,23 @@ export function RoundScreen() {
                     {kind && <Body muted style={{ fontSize: 12 }}>{t(`kind.${kind}.hint`)}</Body>}
                   </>
                 )}
-                <Body muted>{t('round.finish')}</Body>
-                <ChipRow>
+                {!editHoled && <Body muted>{t('round.finish')}</Body>}
+                {!editHoled && <ChipRow>
                   {END_LIES.map((l) => (
                     <Chip key={l} label={t(`lie.${l}`)} selected={endLie === l} onPress={() => setEndLie(l)} />
                   ))}
-                </ChipRow>
-                {(endLie === 'recovery' || endLie === 'fringe') && <Body muted style={{ fontSize: 12 }}>{t(`lie.${endLie}.hint`)}</Body>}
-                <Field label={t('round.dist', { unit: unit(endLie) })} value={endDist} onChangeText={setEndDist} keyboardType="decimal-pad" />
-                <Body muted>{t('shot.missTitle')}</Body>
-                <ChipRow>
+                </ChipRow>}
+                {!editHoled && (endLie === 'recovery' || endLie === 'fringe') && <Body muted style={{ fontSize: 12 }}>{t(`lie.${endLie}.hint`)}</Body>}
+                {!editHoled && <Field label={t('round.dist', { unit: unit(endLie) })} value={endDist} onChangeText={setEndDist} keyboardType="decimal-pad" />}
+                {!editHoled && <Body muted style={{ fontSize: 12 }}>{t('round.zeroHoled')}</Body>}
+                {editing && zeroEntered && !editingIsLast && <Body style={{ color: c.bad, fontSize: 13 }}>{t('round.zeroNotLast')}</Body>}
+                {!editHoled && <Body muted>{t('shot.missTitle')}</Body>}
+                {!editHoled && <ChipRow>
                   {MISS_DIRS.map((m) => (
                     <Chip key={m} label={t(`miss.${m}`)} selected={missDir === m} onPress={() => setMissDir(missDir === m ? null : m)} />
                   ))}
-                </ChipRow>
-                {showOffline && (
+                </ChipRow>}
+                {!editHoled && showOffline && (
                   <Field label={t('shot.offline', { unit: unitLong })} value={offline} onChangeText={setOffline} keyboardType="decimal-pad" />
                 )}
                 <Body muted>{t('round.penalty')}</Body>
@@ -328,12 +423,21 @@ export function RoundScreen() {
                     <Chip key={n} label={String(n)} selected={penalty === n} onPress={() => setPenalty(n)} />
                   ))}
                 </ChipRow>
-                {sgPreview !== null && <Body muted>{t('round.sgPreview', { v: `${sgPreview > 0 ? '+' : ''}${num(sgPreview, 2)}` })}</Body>}
-                <Button label={t('round.saveShot')} onPress={() => saveShot()} disabled={!canSave} />
-                <Button label={t('round.holeOutShot')} variant="secondary" onPress={() => saveShot(true)} disabled={!canHole} />
+                {sgPreview !== null && !editHoled && <Body muted>{t('round.sgPreview', { v: `${sgPreview > 0 ? '+' : ''}${num(sgPreview, 2)}` })}</Body>}
+                {editing ? (
+                  <>
+                    <Button label={t('round.saveChanges')} onPress={saveEdit} disabled={!canSave} />
+                    <Button label={t('round.cancelEdit')} variant="secondary" onPress={cancelEdit} />
+                  </>
+                ) : (
+                  <>
+                    <Button label={t('round.saveShot')} onPress={() => saveShot()} disabled={!canSave} />
+                    <Button label={t('round.holeOutShot')} variant="secondary" onPress={() => saveShot(true)} disabled={!canHole} />
+                  </>
+                )}
               </>
             )}
-            {holeShots.length > 0 && <Button label={t('round.undo')} variant="secondary" onPress={undoShot} />}
+            {holeShots.length > 0 && !editing && <Button label={t('round.undo')} variant="secondary" onPress={undoShot} />}
           </>
         )}
       </Card>
@@ -341,7 +445,12 @@ export function RoundScreen() {
       {scoredHoles.length === totalHoles && (
         <Body style={{ fontWeight: '700' }}>{t('round.allScored', { strokes: totalStrokes })}</Body>
       )}
-      <Button label={t('round.finishRound')} variant={scoredHoles.length === totalHoles ? 'primary' : 'secondary'} onPress={finish} />
+      <Button
+        label={state === 'done' ? t('round.saveChanges') : t('round.finishRound')}
+        variant={scoredHoles.length === totalHoles ? 'primary' : 'secondary'}
+        onPress={finish}
+      />
+      <Button label={t('review.delete')} variant="danger" onPress={remove} />
     </Screen>
   );
 }
