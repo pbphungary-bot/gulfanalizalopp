@@ -2,6 +2,9 @@ declare function require(name: string): any;
 const assert = require('node:assert/strict');
 import { buildWeeklyPlan, diagnose } from './src/domain/coach';
 import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
+import { roundBoard } from './src/domain/roundBoard';
+import { holeHistory } from './src/domain/holeHistory';
+import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, SHAPE_KINDS } from './src/domain/drillDiagrams';
 import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
@@ -364,6 +367,31 @@ check('My Game sections show data only when recorded', () => {
   const tee = greenSectionsWithData(summarizeGreens([]), summarizeTee([S({ endLie: 'rough', missDir: 'short' })]), summarizeGir([]));
   assert.equal(tee.tee, true);
   assert.equal(tee.putting, false);
+});
+
+check('round board, hole history and tee colours', () => {
+  const par = (h: number) => (h === 3 ? null : 4);
+  const b = roundBoard({ 1: 5, 2: 4 }, par, [], 18);
+  assert.deepEqual([b.thru, b.strokes, b.toPar], [2, 9, 1]);
+  assert.equal(b.fairways, null);          // nothing recorded is not zero
+  assert.equal(b.puttsPerHole, null);
+  assert.equal(roundBoard({ 3: 4 }, par, [], 18).toPar, null);   // unknown par: no to-par
+  assert.equal(roundBoard({}, par, [], 18).toPar, null);
+  // Hole history needs 2+ supporting rounds
+  const r = (score: number, miss?: 'left') => ({ scores: { 7: score }, shots: [S({ hole: 7, startLie: 'tee', missDir: miss ?? null })] });
+  assert.equal(holeHistory([], 7, 4).played, 0);
+  assert.equal(holeHistory([r(6, 'left')], 7, 4).notes.length, 0);          // one round: anecdote
+  const h = holeHistory([r(6, 'left'), r(5, 'left'), r(4)], 7, 4);
+  assert.equal(h.played, 3);
+  assert.equal(h.best, 4);
+  assert.ok(h.notes.some((m) => m.k === 'hole.overPar'));
+  assert.ok(h.notes.some((m) => m.k === 'hole.teeSide'));
+  assert.equal(holeHistory([r(4), r(4)], 8, 4).played, 0);                  // another hole
+  // Tee colours: every colour mapped; black on a dark card and white on a light card get an outline
+  for (const c of Object.keys(TEE_HEX)) assert.ok(TEE_HEX[c as keyof typeof TEE_HEX]);
+  assert.ok(teeStyle('black', '#101820').outline);
+  assert.ok(teeStyle('white', '#E9EFED').outline);
+  assert.equal(teeStyle('red', '#101820').outline, null);
 });
 
 console.log(`${n} checks passed`);

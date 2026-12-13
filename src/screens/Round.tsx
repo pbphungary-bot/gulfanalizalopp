@@ -1,11 +1,15 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, useScrollToTop } from '../components/ui';
+import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, useScrollToTop, useScrollToView } from '../components/ui';
+import { Collapsible } from '../components/Collapsible';
+import { roundBoard } from '../domain/roundBoard';
+import { holeHistory, type PastRound } from '../domain/holeHistory';
+import { teeStyle } from '../domain/teeColors';
 import { ScoreMark, SCORE_COLORS } from '../components/ScoreMark';
 import { scoreKind } from '../domain/scoreKind';
-import { addShot, deleteLastShotOfHole, deleteRound, getRound, getRoundState, holeScores, RoundState, setHoleScore, setRoundState, shotsForRound, updateShot } from '../db';
+import { addShot, deleteLastShotOfHole, deleteRound, getRound, getRoundState, holeScores, RoundState, roundsOnCourse, setHoleScore, setRoundState, shotsForRound, updateShot } from '../db';
 import { getCourse, getRoundPlan } from '../db/courses';
 import { carryTable } from '../db/suggest';
 import { CarryRef, suggestClub } from '../domain/clubSuggest';
@@ -37,8 +41,11 @@ const firstUnscored = (scores: Record<number, number>, holes: number) => {
  */
 export function RoundScreen() {
   const { c } = useTheme();
-  const { t, num, len, short, unitLong, unitShort, parseLen, parseShort, system } = useI18n();
+  const { t, tm, num, len, short, unitLong, unitShort, parseLen, parseShort, system } = useI18n();
   const toTop = useScrollToTop();
+  const toView = useScrollToView();
+  const clubRowRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [past, setPast] = useState<PastRound[]>([]);
   const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { params } = useRoute<RouteProp<RootStackParams, 'Round'>>();
   const [round, setRound] = useState<Round | null>(null);
@@ -98,6 +105,10 @@ export function RoundScreen() {
     });
   }, [refresh]);
 
+  useEffect(() => {
+    if (round) roundsOnCourse(round.course, round.id).then(setPast).catch(() => setPast([]));
+  }, [round?.id, round?.course]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const totalHoles = plan ? plan.course.holes.length : round?.holes ?? 18;
   const holeShots = shots.filter((s) => s.hole === hole);
   const last = holeShots[holeShots.length - 1];
@@ -119,7 +130,6 @@ export function RoundScreen() {
 
   const scoredHoles = Object.keys(scores).map(Number).filter((h) => h >= 1 && h <= totalHoles);
   const totalStrokes = scoredHoles.reduce((a, h) => a + scores[h], 0);
-  const parSum = plan ? scoredHoles.reduce((a, h) => a + (plan.course.holes[h - 1]?.par ?? 0), 0) : null;
   const signed = (d: number) => (d === 0 ? 'E' : d > 0 ? `+${d}` : String(d));
 
   const diffName = (strokes: number) => {
@@ -251,6 +261,7 @@ export function RoundScreen() {
     resetForm(lie);
     await refresh();
     if (holeOut) toTop();
+    else setTimeout(() => toView(clubRowRef.current), 80);
   };
 
   const undoShot = async () => {
@@ -272,15 +283,29 @@ export function RoundScreen() {
       ? t('lie.holed')
       : `${t(`lie.${s.endLie}`)} ${s.endLie === 'green' ? short(s.endDist) : len(s.endDist)}${s.missDir ? `, ${t(`miss.${s.missDir}`)}` : ''}`;
 
+  const board = roundBoard(scores, parOf, shots, totalHoles);
+  const hist = holeHistory(past, hole, plan ? holePar : null);
+
   if (!ready) return null;
 
   return (
     <Screen>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <H1>{t('round.hole', { n: hole })}</H1>
-        <Text numberOfLines={2} style={{ flex: 1, textAlign: 'right', fontSize: 15, color: c.muted }}>{round?.course ?? ''}</Text>
       </Row>
-      {planned ? (
+      {planned && plan ? (
+        (() => {
+          const ts = teeStyle(plan.tee.color, c.bg);
+          return (
+            <View
+              style={{ alignSelf: 'flex-start', backgroundColor: ts.bg, borderRadius: 12, paddingHorizontal: space.md, paddingVertical: 6, borderWidth: ts.outline ? 2 : 0, borderColor: ts.outline ?? undefined, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 }}
+              accessibilityLabel={`${t(`tee.${plan.tee.color}`)}: ${t('course.holeInfo', { par: planned.par, si: planned.si, len: len(planned.length) })}`}
+            >
+              <Text style={{ color: ts.fg, fontWeight: '800', fontSize: 16 }}>{t('course.holeInfo', { par: planned.par, si: planned.si, len: len(planned.length) })}</Text>
+            </View>
+          );
+        })()
+      ) : planned ? (
         <Body muted>{t('course.holeInfo', { par: planned.par, si: planned.si, len: len(planned.length) })}</Body>
       ) : (
         <ChipRow>
@@ -290,13 +315,38 @@ export function RoundScreen() {
         </ChipRow>
       )}
 
-      <Body style={{ fontWeight: '700' }}>
-        {scoredHoles.length === 0
-          ? t('round.noneYet')
-          : parSum !== null
-            ? t('round.after', { n: scoredHoles.length, strokes: totalStrokes, diff: signed(totalStrokes - parSum) })
-            : t('round.afterNoPar', { n: scoredHoles.length, strokes: totalStrokes })}
-      </Body>
+      <Card style={{ paddingVertical: space.md }}>
+        {board.thru === 0 ? (
+          <Body muted>{t('board.scoreFirst')}</Body>
+        ) : (
+          <>
+            <Row style={{ justifyContent: 'space-around' }}>
+              {[
+                { label: t('board.today'), value: board.toPar === null ? '\u2013' : signed(board.toPar), color: board.toPar === null ? c.text : board.toPar < 0 ? c.good : board.toPar > 0 ? c.bad : c.text },
+                { label: t('board.thru'), value: String(board.thru), color: c.text },
+                { label: t('board.total'), value: String(board.strokes), color: c.text },
+              ].map((x) => (
+                <View key={x.label} style={{ alignItems: 'center', minWidth: 80 }}>
+                  <Text style={{ color: c.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>{x.label}</Text>
+                  <Text style={{ color: x.color, fontSize: 34, fontWeight: '800' }}>{x.value}</Text>
+                </View>
+              ))}
+            </Row>
+            <Row style={{ justifyContent: 'space-around', marginTop: space.sm }}>
+              {[
+                { label: t('board.fw'), value: board.fairways ? `${board.fairways.hit}/${board.fairways.of}` : t('board.none') },
+                { label: t('board.gir'), value: board.gir ? `${board.gir.hit}/${board.gir.of}` : t('board.none') },
+                { label: t('board.putts'), value: board.puttsPerHole === null ? t('board.none') : num(board.puttsPerHole, 1) },
+              ].map((x) => (
+                <View key={x.label} style={{ alignItems: 'center', minWidth: 80 }}>
+                  <Text style={{ color: c.muted, fontSize: 11 }}>{x.label}</Text>
+                  <Text style={{ color: c.text, fontSize: 16, fontWeight: '700' }}>{x.value}</Text>
+                </View>
+              ))}
+            </Row>
+          </>
+        )}
+      </Card>
 
       <View accessibilityLabel={t('round.holesStrip')}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }}>
@@ -312,6 +362,15 @@ export function RoundScreen() {
           })}
         </ScrollView>
       </View>
+
+      <Collapsible
+        title={t('hole.title')}
+        summary={hist.played === 0 ? t('hole.firstShort') : t('hole.played', { n: hist.played, d: hist.avgToPar === null ? '\u2013' : signed(Math.round(hist.avgToPar * 10) / 10), best: hist.best ?? '\u2013' })}
+      >
+        {hist.played > 0 && hist.notes.length === 0 && <Body muted>{t('hole.noPattern')}</Body>}
+        {hist.notes.map((m, i) => <Body key={i}>{'\u2022'} {tm(m)}</Body>)}
+        {hist.played === 0 && <Body muted>{t('hole.first')}</Body>}
+      </Collapsible>
 
       <Card>
         <H2>{t('score.title')}</H2>
@@ -342,7 +401,6 @@ export function RoundScreen() {
         <Row style={{ justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
             <H2>{t('round.shotDetails')}</H2>
-            {holeShots.length > 0 && <Body muted>{t('round.shotsRecorded', { n: holeShots.length })}</Body>}
           </View>
           <Button label={showShots ? t('round.hideShots') : t('round.showShots')} variant="secondary" onPress={() => setShowShots(!showShots)} />
         </Row>
@@ -359,7 +417,9 @@ export function RoundScreen() {
                 onPress={() => (editingId === s.id ? cancelEdit() : startEdit(s))}
                 style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm, borderRadius: 8, borderWidth: 1, borderColor: editingId === s.id ? c.accent : c.line, backgroundColor: editingId === s.id ? c.cardAlt : 'transparent' }}
               >
-                <Body>{t('round.shotLine', { n: i + 1, club: s.kind ? `${s.club} (${t(`kind.${s.kind}`)})` : s.club, lie: lieText(s) })}</Body>
+                <Body>{s.endLie === 'holed'
+                  ? t('round.shotHoled', { n: i + 1, club: s.kind ? `${s.club} (${t(`kind.${s.kind}`)})` : s.club })
+                  : t('round.shotLine', { n: i + 1, club: s.kind ? `${s.club} (${t(`kind.${s.kind}`)})` : s.club, lie: lieText(s) })}</Body>
               </Pressable>
             ))}
 
@@ -378,7 +438,7 @@ export function RoundScreen() {
                       : t('round.shotFromDist', { n: holeShots.length + 1, lie: t(`lie.${start.lie}`), dist: start.lie === 'green' ? short(start.dist) : len(start.dist) })}
                 </H2>
                 {editing && !Number.isNaN(start.dist) && <Body muted>{t('round.shotFromDist', { n: editing.shotNo, lie: t(`lie.${start.lie}`), dist: start.lie === 'green' ? short(start.dist) : len(start.dist) })}</Body>}
-                <Body muted>{t('round.club')}</Body>
+                <View ref={clubRowRef} collapsable={false}><Body muted>{t('round.club')}</Body></View>
                 <ChipRow>
                   {CLUBS.map((cl) => (
                     <Chip key={cl} label={cl} selected={club === cl} onPress={() => setClub(cl)} />

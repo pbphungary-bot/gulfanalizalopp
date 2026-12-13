@@ -65,10 +65,19 @@ const SCREENS_WITH_HEADER = ['Round', 'RoundReview', 'Session', 'Drill', 'AddCou
 const ScrollTopContext = createContext<() => void>(() => {});
 /** Returns a function that scrolls the surrounding `Screen` back to the top. */
 export const useScrollToTop = () => useContext(ScrollTopContext);
+const ScrollViewContext = createContext<(view: any) => void>(() => {}); // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Returns a function that scrolls the surrounding `Screen` so the given view (a ref's current) is at the top. */
+export const useScrollToView = () => useContext(ScrollViewContext);
 
 export function Screen({ children }: { children: React.ReactNode }) {
   const scrollRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const toTop = React.useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), []);
+  const toView = React.useCallback((view: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    try {
+      const inner = scrollRef.current?.getInnerViewRef?.();
+      if (view && inner) view.measureLayout(inner, (_x: number, y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), () => {});
+    } catch { /* scrolling is a convenience only */ }
+  }, []);
   const tablet = useIsTablet();
   const styles = useStyles();
   const route = useContext(NavigationRouteContext);
@@ -82,7 +91,7 @@ export function Screen({ children }: { children: React.ReactNode }) {
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         automaticallyAdjustKeyboardInsets
       >
-        <ScrollTopContext.Provider value={toTop}>{children}</ScrollTopContext.Provider>
+        <ScrollTopContext.Provider value={toTop}><ScrollViewContext.Provider value={toView}>{children}</ScrollViewContext.Provider></ScrollTopContext.Provider>
       </ScrollView>
       <DoneBar />
     </SafeAreaView>
