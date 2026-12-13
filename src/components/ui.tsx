@@ -1,5 +1,5 @@
 import { NavigationRouteContext } from '@react-navigation/native';
-import React, { useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo, useRef, useState } from 'react';
 import { InputAccessoryView, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n';
@@ -62,7 +62,13 @@ const SCREENS_WITH_HEADER = ['Round', 'RoundReview', 'Session', 'Drill', 'AddCou
  * get their top inset from that header. Tab screens and onboarding have none, so they pad for
  * the status bar themselves, which also means a new tab needs no change here.
  */
+const ScrollTopContext = createContext<() => void>(() => {});
+/** Returns a function that scrolls the surrounding `Screen` back to the top. */
+export const useScrollToTop = () => useContext(ScrollTopContext);
+
 export function Screen({ children }: { children: React.ReactNode }) {
+  const scrollRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const toTop = React.useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), []);
   const tablet = useIsTablet();
   const styles = useStyles();
   const route = useContext(NavigationRouteContext);
@@ -70,12 +76,13 @@ export function Screen({ children }: { children: React.ReactNode }) {
   return (
     <SafeAreaView style={styles.safe} edges={needsTopInset ? ['top', 'left', 'right'] : ['left', 'right']}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.scroll, tablet && styles.scrollTablet]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         automaticallyAdjustKeyboardInsets
       >
-        {children}
+        <ScrollTopContext.Provider value={toTop}>{children}</ScrollTopContext.Provider>
       </ScrollView>
       <DoneBar />
     </SafeAreaView>

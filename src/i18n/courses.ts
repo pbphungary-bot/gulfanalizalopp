@@ -124,6 +124,16 @@ export const courseEn = {
   'course.err.noRating': '{tee} tee: add a rating for men or women.',
   'course.err.sr': '{tee} tee: slope rating must be between 55 and 155.',
   'course.err.cr': '{tee} tee: course rating must be between 50 and 90.',
+  'round.editShot': 'Edit shot {n}',
+  'round.editHint': 'Tap a shot to change it. Undo is only for the last one.',
+  'round.saveChanges': 'Save changes',
+  'round.cancelEdit': 'Cancel',
+  'round.zeroHoled': 'Type 0 if the ball went in the hole.',
+  'round.zeroNotLast': 'A shot that is not the last one cannot end in the hole.',
+  'review.edit': 'Edit round',
+  'play.holesScored': '{n} of {total} holes scored',
+  'play.swipeHint': 'Round {i} of {n}. Swipe sideways to see the others.',
+  'play.swipeDelete': 'Swipe a round to the left to delete it.',
 } as const;
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
@@ -251,4 +261,14 @@ export const courseHu: Record<keyof typeof courseEn, string> = {
   'course.err.noRating': '{tee} tee: adj meg értékelést férfi vagy női játékosnak.',
   'course.err.sr': '{tee} tee: a Slope 55 és 155 között lehet.',
   'course.err.cr': '{tee} tee: a pályaértékelés 50 és 90 között lehet.',
+  'round.editShot': '{n}. \u00fct\u00e9s szerkeszt\u00e9se',
+  'round.editHint': 'Koppints egy \u00fct\u00e9sre a m\u00f3dos\u00edt\u00e1shoz. A visszavon\u00e1s csak az utols\u00f3t t\u00f6rli.',
+  'round.saveChanges': 'V\u00e1ltoztat\u00e1sok ment\u00e9se',
+  'round.cancelEdit': 'M\u00e9gse',
+  'round.zeroHoled': '\u00cdrj be 0-t, ha a labda a lyukba ment.',
+  'round.zeroNotLast': 'Az az \u00fct\u00e9s, amelyik nem az utols\u00f3, nem v\u00e9gz\u0151dhet a lyukban.',
+  'review.edit': 'K\u00f6r szerkeszt\u00e9se',
+  'play.holesScored': '{n} / {total} lyuk eredm\u00e9nye megvan',
+  'play.swipeHint': '{i}. k\u00f6r {n}-b\u0151l. H\u00fazd oldalra a t\u00f6bbihez.',
+  'play.swipeDelete': 'H\u00fazz egy k\u00f6rt balra a t\u00f6rl\u00e9s\u00e9hez.',
 };

@@ -158,6 +158,26 @@ export async function addShot(s: Omit<Shot, 'id'>): Promise<void> {
   );
 }
 
+/**
+ * Change one saved shot. The next shot of the same hole starts where this one now ends, so its start is moved too.
+ * Shot numbers and the order of shots do not change.
+ */
+export async function updateShot(id: number, f: Pick<Shot, 'club' | 'endLie' | 'endDist' | 'penalty' | 'missDir' | 'offline' | 'kind'>): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    const cur = await db.getFirstAsync<{ round_id: number; hole: number; shot_no: number }>('SELECT round_id, hole, shot_no FROM shots WHERE id = ?', id);
+    if (!cur) return;
+    await db.runAsync(
+      'UPDATE shots SET club = ?, end_lie = ?, end_dist = ?, penalty = ?, miss_dir = ?, offline = ?, shot_kind = ? WHERE id = ?',
+      f.club, f.endLie, f.endDist, f.penalty, f.missDir ?? null, f.offline ?? null, f.kind ?? null, id,
+    );
+    await db.runAsync(
+      'UPDATE shots SET start_lie = ?, start_dist = ? WHERE round_id = ? AND hole = ? AND shot_no = ?',
+      f.endLie, f.endDist, cur.round_id, cur.hole, cur.shot_no + 1,
+    );
+  });
+}
+
 export async function deleteLastShot(roundId: number): Promise<void> {
   const db = await getDb();
   await db.runAsync(

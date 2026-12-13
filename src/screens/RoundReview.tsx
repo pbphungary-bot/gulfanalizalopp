@@ -81,7 +81,12 @@ export function RoundReview() {
           ))}
         </Card>
       )}
-      <Button label={t('review.continue')} variant="secondary" onPress={async () => { await setRoundState(round.id, 'open'); nav.replace('Round', { roundId: round.id }); }} />
+      {holesScored >= round.holes ? (
+        // Every hole has a score: the round is complete, so it can be edited but there is nothing to continue.
+        <Button label={t('review.edit')} variant="secondary" onPress={() => nav.replace('Round', { roundId: round.id })} />
+      ) : (
+        <Button label={t('review.continue')} variant="secondary" onPress={async () => { await setRoundState(round.id, 'open'); nav.replace('Round', { roundId: round.id }); }} />
+      )}
       <Button label={t('review.delete')} variant="danger" onPress={remove} />
     </Screen>
   );

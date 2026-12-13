@@ -7,6 +7,7 @@ import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
 import { summarizeGir, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
+import { scoreKind } from './src/domain/scoreKind';
 import { drillEffects } from './src/domain/progress';
 import { clubGaps, compareGroups, detectRangeMapping, detectRangeUnits, parsePath, parseSide, rangeReport, rangeShotsFromTable, rangeTrends, weekStartOf } from './src/domain/range';
 import { findSignals, rankDrills } from './src/domain/signals';
@@ -118,6 +119,18 @@ check('range trends by week', () => {
   assert.equal(t7.change.face, null);
   const few = rangeTrends([{ date: '2026-12-01T12:00:00', shots: [shot('7i', -4), shot('7i', -4)] }, w2]);
   assert.equal(few.length, 0);                                      // under 3 shots in a week: week not shown
+});
+
+check('score kinds for scorecard colours', () => {
+  assert.equal(scoreKind(2, 4), 'eagle');
+  assert.equal(scoreKind(1, 4), 'eagle');
+  assert.equal(scoreKind(3, 4), 'birdie');
+  assert.equal(scoreKind(4, 4), 'par');
+  assert.equal(scoreKind(5, 4), 'bogey');
+  assert.equal(scoreKind(6, 4), 'double');
+  assert.equal(scoreKind(9, 4), 'double');
+  assert.equal(scoreKind(4, null), null);       // unknown par: no colour guessed
+  assert.equal(scoreKind(4, undefined), null);
 });
 
 check('signals rank drills and give reasons', () => {
