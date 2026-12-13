@@ -56,6 +56,7 @@ src/screens/       one file per screen
 src/components/    shared UI (ui.tsx: Screen, Card, Button, Chip, Field, Select, Done bar), language and units buttons
 tools/             golfigo_extract.py (saved federation pages to course code), make_baseline.py (baseline CSVs to code), checks/ and run_checks.sh (logic checks)
 docs/              ARCHITECTURE.md: modules, data model, units, backup format, coach rules, how to add things
+                   TESTING.md: automated checks, phone test steps, how to report findings
 ```
 
 ### Stored data (SQLite, `golf.db` on the device)
@@ -79,7 +80,7 @@ npx expo export --platform android --output-dir /tmp/check
 bash tools/run_checks.sh
 ```
 
-`tools/run_checks.sh` runs the logic checks (backup validation, greens in regulation, weakness ranking, range import and statistics, coach signals and drill ranking, before/after per drill, drill and gym text in both languages, strokes-gained tables). They need no network. Screens, SQL against a real database and the metres migration are not covered; the owner's phone runs are the test for those. `npx expo lint` needs a network.
+`tools/run_checks.sh` runs the logic checks (backup validation, greens in regulation, weakness ranking, range import and statistics, range trends by week, coach signals and drill ranking, before/after per drill, drill and gym text in both languages, strokes-gained tables). They need no network. Screens, SQL against a real database and the metres migration are not covered; the owner's phone runs are the test for those. `npx expo lint` needs a network.
 
 ## Known limitations
 
