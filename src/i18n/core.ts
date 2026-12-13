@@ -1,6 +1,7 @@
 import type { MsgParam, TFn } from '../domain/types';
 import { longFromM, longUnit, shortUnit, UnitSystem } from '../domain/units';
 import { courseEn, courseHu } from './courses';
+import { gymEn, gymHu } from './gym';
 import { en } from './en';
 import { hu } from './hu';
 
@@ -8,7 +9,7 @@ export type Lang = 'en' | 'hu';
 export const LANGS: Lang[] = ['en', 'hu'];
 export const LANG_NAME: Record<Lang, string> = { en: 'English', hu: 'Magyar' };
 
-const DICTS: Record<Lang, Record<string, string>> = { en: { ...en, ...courseEn }, hu: { ...hu, ...courseHu } };
+const DICTS: Record<Lang, Record<string, string>> = { en: { ...en, ...courseEn, ...gymEn }, hu: { ...hu, ...courseHu, ...gymHu } };
 
 export function fmtNum(n: number, decimals: number | undefined, lang: Lang): string {
   const s = decimals === undefined ? String(n) : n.toFixed(decimals);

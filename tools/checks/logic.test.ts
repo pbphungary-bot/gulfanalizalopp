@@ -1,0 +1,235 @@
+declare function require(name: string): any;
+const assert = require('node:assert/strict');
+import { buildWeeklyPlan, diagnose } from './src/domain/coach';
+import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
+import { DRILLS, drillText } from './src/domain/drills';
+import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
+import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
+import { summarizeGir, summarizeTee } from './src/domain/greens';
+import { parseDelimited, toTable } from './src/domain/importer';
+import { drillEffects } from './src/domain/progress';
+import { clubGaps, compareGroups, detectRangeMapping, detectRangeUnits, parsePath, parseSide, rangeReport, rangeShotsFromTable, rangeTrends, weekStartOf } from './src/domain/range';
+import { findSignals, rankDrills } from './src/domain/signals';
+import { expectedStrokes, shotStrokesGained } from './src/domain/strokesGained';
+import { BODY_AREAS, DEFAULT_PROFILE, FAULTS, GYM_WISHES } from './src/domain/types';
+import { weaknessBoard } from './src/domain/weakness';
+import { en } from './src/i18n/en';
+import { hu } from './src/i18n/hu';
+import { makeT } from './src/i18n/core';
+
+let n = 0;
+const check = (name: string, fn: () => void) => { fn(); n++; console.log('ok', name); };
+const S = (o: object): any => ({ id: 0, roundId: 1, hole: 1, par: 4, shotNo: 1, club: 'D', startLie: 'tee', startDist: 380, endLie: 'fairway', endDist: 140, penalty: 0, missDir: null, offline: null, kind: null, ...o });
+
+check('backup validation', () => {
+  const empty: any = {}; for (const t of BACKUP_TABLES) empty[t] = [];
+  const good = JSON.stringify({ app: 'golf-coach', version: 1, createdAt: 'x', tables: { ...empty, rounds: [{ id: 1, course: 'A' }] } });
+  const r = (s: string) => { const c = checkBackup(s); return c.ok ? 'ok' : c.reason; };
+  assert.equal(r(good), 'ok');
+  assert.equal(r('nope'), 'notJson');
+  assert.equal(r('{}'), 'notBackup');
+  assert.equal(r(good.replace('"version":1', '"version":9')), 'newer');
+  assert.equal(r(JSON.stringify({ app: 'golf-coach', version: 1, tables: { rounds: [{ 'a;drop': 1 }] } })), 'broken');
+  assert.equal(r(JSON.stringify({ app: 'golf-coach', version: 1, tables: { rounds: [{ a: {} }] } })), 'broken');
+  assert.equal(r(JSON.stringify({ app: 'golf-coach', version: 1, tables: {} })), 'ok');
+});
+
+check('greens in regulation and tee misses', () => {
+  const shots = [
+    S({ hole: 1, shotNo: 1 }), S({ hole: 1, shotNo: 2, startLie: 'fairway', endLie: 'green', endDist: 6 }), S({ hole: 1, shotNo: 3, startLie: 'green', endLie: 'holed', endDist: 0 }),
+    S({ hole: 2, shotNo: 1 }), S({ hole: 2, shotNo: 2, startLie: 'fairway', endLie: 'fringe', endDist: 5, missDir: 'right' }), S({ hole: 2, shotNo: 3, startLie: 'fringe', endLie: 'holed', endDist: 0 }),
+    S({ hole: 3, par: 3, shotNo: 1, endLie: 'rough', missDir: 'short' }),
+    S({ hole: 4, shotNo: 1, endLie: 'penalty', penalty: 1 }), S({ hole: 4, shotNo: 2, startLie: 'penalty', endLie: 'green' }),
+    S({ hole: 5, par: 5, shotNo: 1 }),
+  ];
+  assert.deepEqual(summarizeGir(shots), { holes: 4, hit: 1, missed: { left: 0, right: 1, short: 1, long: 0, total: 2 } });
+  const t = summarizeTee([S({ endLie: 'rough', missDir: 'short' }), S({ hole: 2, endLie: 'rough', missDir: 'long' }), S({ hole: 3 })]);
+  assert.deepEqual([t.attempts, t.missShort, t.missLong, t.fairways], [3, 1, 1, 1]);
+});
+
+check('weakness ranking and trend rule', () => {
+  const r = () => ({ shots: [S({ endLie: 'holed', endDist: 0, startDist: 100 })] });
+  const b = weaknessBoard([r(), r(), r(), r(), { shots: [] }], 5);
+  assert.equal(b.rounds, 4);
+  assert.equal(b.ranked.length, 4);
+  assert.equal(b.ranked[0].change, 0);
+  assert.equal(weaknessBoard([r(), r(), r()], 5).ranked[0].change, null);
+  assert.equal(weaknessBoard([], 5).rounds, 0);
+});
+
+const csv = `Full Swing export
+Club,Carry (yds),Total (yds),Offline (ft),Club Speed (mph),Ball Speed (mph),Smash Factor,Club Path,Face Angle,Back Spin,Side Spin,Launch Angle,Group
+,yds,yds,ft,mph,mph,,deg,deg,rpm,rpm,deg,
+7 Iron,150,158,6 R,82,110,1.34,3.2 IO,1.0 O,6200,300 F,17,normal
+7 Iron,146,154,12 L,81,108,,2.0 OI,2.5 C,6100,200 D,16,normal
+7 Iron,160,168,,84,115,1.37,,,,,,hips
+7 Iron,162,170,3 R,85,117,,1,0.5,5900,,,hips
+Putter,10,10,,,,,,,,,,
+PW,x,,,,,,,,,,,
+6 Iron,170,178,2 R,,,,,,,,,normal`;
+
+check('range import, units, letters, missing values', () => {
+  const t = toTable(parseDelimited(csv));
+  const m = detectRangeMapping(t.headers);
+  assert.deepEqual(detectRangeUnits(t, m), { side: 'feet', dist: 'yards', speed: 'mph' });
+  const r = rangeShotsFromTable(t, m, 'yards', 'mph', '', 'feet');
+  assert.deepEqual([r.rowsRead, r.shots.length, r.skipped, r.suspicious], [7, 5, 2, 0]);
+  const [a, b, c] = r.shots;
+  assert.equal(a.carryM.toFixed(2), '137.16');
+  assert.equal(a.sideM?.toFixed(2), '1.83');
+  assert.equal(b.sideM?.toFixed(2), '-3.66');
+  assert.deepEqual([a.pathDeg, b.pathDeg, a.faceDeg, b.faceDeg, b.sidespin, a.sidespin], [3.2, -2, 1, -2.5, -200, 300]);
+  assert.equal(a.clubSpeedKmh?.toFixed(1), '132.0');
+  assert.equal(c.sideM, null);          // missing is not zero
+  assert.equal(c.pathDeg, null);
+  assert.equal(c.group, 'hips');
+  assert.equal(parsePath('2 OI'), -2);
+  assert.equal(parseSide('L 5'), -5);
+  const rep = rangeReport(r.shots);
+  const i7 = rep.find((x) => x.club === '7i')!;
+  assert.equal(i7.n, 4);
+  assert.equal(i7.sideN, 3);
+  assert.equal(i7.smash?.toFixed(3), '1.355');
+  assert.equal(clubGaps(rep).length, 1);
+  const cmp = compareGroups(r.shots, '7i', 'normal', 'hips');
+  assert.deepEqual([cmp.countA, cmp.countB, cmp.small], [2, 2, true]);
+  r.shots[2].excluded = true;
+  assert.equal(rangeReport(r.shots).find((x) => x.club === '7i')!.n, 3);
+});
+
+check('range trends by week', () => {
+  const shot = (club: string, path: number | null, carry = 150, excluded = false): any =>
+    ({ club, group: '', carryM: carry, totalM: null, sideM: null, clubSpeedKmh: null, ballSpeedKmh: null, smash: null, pathDeg: path, faceDeg: null, backspin: null, sidespin: null, launchDeg: null, excluded });
+  assert.equal(weekStartOf('2026-12-09T12:00:00'), '2026-12-07');   // Wednesday -> Monday
+  assert.equal(weekStartOf('2026-12-13T12:00:00'), '2026-12-07');   // Sunday belongs to the week before
+  const w1 = { date: '2026-12-01T12:00:00', shots: [shot('7i', -4), shot('7i', -4), shot('7i', -4), shot('7i', 9, 150, true), shot('7i', null), shot('PW', 1)] };
+  const w1b = { date: '2026-12-03T12:00:00', shots: [shot('7i', -2), shot('7i', -2), shot('7i', -2)] };
+  const w2 = { date: '2026-12-10T12:00:00', shots: [shot('7i', 0), shot('7i', 0), shot('7i', 0), shot('7i', 0)] };
+  const tr = rangeTrends([w1, w1b, w2]);
+  assert.deepEqual(tr.map((x) => x.club), ['7i']);                  // PW has one week only
+  const t7 = tr[0];
+  assert.equal(t7.weeks.length, 2);
+  assert.equal(t7.weeks[0].sessions, 2);
+  assert.equal(t7.weeks[0].shots, 7);                               // mishit left out
+  assert.equal(t7.weeks[0].n.path, 6);                              // missing path is not counted as zero
+  assert.equal(t7.weeks[0].values.path, -3);
+  assert.equal(t7.change.path, 3);
+  assert.equal(t7.weeks[0].values.face, null);                      // no face data: no value, not zero
+  assert.equal(t7.change.face, null);
+  const few = rangeTrends([{ date: '2026-12-01T12:00:00', shots: [shot('7i', -4), shot('7i', -4)] }, w2]);
+  assert.equal(few.length, 0);                                      // under 3 shots in a week: week not shown
+});
+
+check('signals rank drills and give reasons', () => {
+  const tee: any = { attempts: 12, fairways: 4, missLeft: 1, missRight: 7, missShort: 0, missLong: 0 };
+  const gir: any = { holes: 10, hit: 3, missed: { left: 1, right: 1, short: 3, long: 0, total: 5 } };
+  const greens: any = { holes: 10, threePuttHoles: 3, bands: [{ loM: 0, hiM: 1, putts: 6, made: 6 }, { loM: 1, hiM: 2, putts: 10, made: 5 }] };
+  const range: any = [{ club: '7i', n: 6, faceToPath: 4, path: -5 }, { club: 'Driver', n: 3, faceToPath: 9, path: -9 }];
+  const sigs = findSignals({ profile: { ...DEFAULT_PROFILE, faults: ['earlyExt'] }, tee, gir, greens, range });
+  assert.deepEqual(sigs.map((s) => s.tag), ['missRight', 'outToIn', 'missShort', 'threePutt', 'openFace', 'earlyExt', 'shortPutts']);
+  const tee1 = rankDrills(DRILLS.filter((d) => d.category === 'tee'), 'tee', sigs);
+  assert.ok(tee1[0].why && tee1[0].drill.tags.includes('missRight'));
+  assert.equal(tee1[tee1.length - 1].why, null);
+  const few = findSignals({ profile: DEFAULT_PROFILE, tee: { ...tee, missRight: 2, missLeft: 1 }, gir: { holes: 0, hit: 0, missed: { left: 0, right: 0, short: 0, long: 0, total: 0 } }, greens: { holes: 2, threePuttHoles: 2, bands: [] } as any });
+  assert.equal(few.length, 0);       // too little data: no pattern claimed
+  const plan = buildWeeklyPlan({ ...DEFAULT_PROFILE, faults: ['earlyExt'] }, diagnose([]), [], { signals: sigs });
+  assert.ok(plan.sessions.some((s) => Object.keys(s.drillWhy ?? {}).length > 0));
+});
+
+check('before and after a drill', () => {
+  const R = (day: string, fw: number) => ({ round: { id: 1, playedAt: day + 'T10:00:00Z', holes: 18, parTotal: 72, course: '', kind: 'practice' as const }, shots: Array.from({ length: 10 }, (_, i) => S({ hole: i + 1, endLie: i < fw ? 'fairway' : 'rough' })) });
+  const rounds = [R('2026-12-20', 7), R('2026-12-18', 7), R('2026-12-15', 7), R('2026-11-03', 3), R('2026-11-01', 4), R('2026-10-20', 2), R('2026-11-20', 9)];
+  const log: any = { category: 'tee', loggedAt: '2026-11-10T09:00:00Z' };
+  const e = drillEffects(rounds, [log])[0];
+  assert.deepEqual([e.enough, e.roundsBefore, e.roundsAfter, e.before, e.after], [true, 3, 4, 0.3, 0.75]);
+  assert.equal(drillEffects(rounds, [{ ...log, loggedAt: '2026-12-19T09:00:00Z' }])[0].enough, false);
+});
+
+check('every drill and gym card has its text in both languages', () => {
+  const dicts: any[] = [en, hu];
+  for (const d of DRILLS) {
+    const keys = ['name', 'goal', 'rule', 'setup', ...Array.from({ length: d.steps }, (_, i) => `step.${i + 1}`)];
+    for (const k of keys) for (const dict of dicts) assert.ok(dict[`drill.${d.id}.${k}`], `drill.${d.id}.${k}`);
+  }
+  const ex = (id: string) => GYM_BY_ID[id];
+  for (const e of GYM_LIBRARY) {
+    for (const k of ['', '.setup', '.how', '.success']) for (const dict of [gymEn, gymHu]) assert.ok(dict[`gym.ex.${e.id}${k}`], `${e.id}${k}`);
+  }
+  assert.equal(drillText(DRILLS.find((x) => x.id === 'app-distance-ladder')!, makeT('en'), 'imperial').dose, 'Dose: 3 × 5 balls, about 15 min');
+  assert.equal(prescription(ex('side-plank'), makeT('en')), '3 × 30 s each side');
+  const p: any = { faults: ['earlyExt'], gymWishes: ['backCare'], injuries: [] };
+  assert.equal(gymWhy(ex('hip-thrust'), p)?.k, 'gymwhy.fault');
+  assert.equal(gymWhy(ex('dead-bug'), p)?.k, 'gymwhy.backCare');
+  assert.equal(gymWhy(ex('mb-throw'), p), null);          // no reason invented
+  assert.equal(gymWhy(ex('mb-throw'), { ...p, gymWishes: ['power'] })?.k, 'gymwhy.wish');
+});
+
+check('gym library: tags are valid and every exercise has a card', () => {
+  const ids = GYM_LIBRARY.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length, 'unique ids');
+  assert.ok(ids.length >= 60 && ids.length <= 100, `library size ${ids.length}`);
+  assert.deepEqual([...GYM_CARD_IDS].sort(), [...ids].sort(), 'card text for exactly the library');
+  for (const e of GYM_LIBRARY) {
+    assert.ok(e.muscles.length > 0 && e.goals.length > 0, `${e.id} tags`);
+    for (const f of e.faults) assert.ok((FAULTS as readonly string[]).includes(f), `${e.id} fault ${f}`);
+    for (const a of e.avoid) assert.ok((BODY_AREAS as readonly string[]).includes(a), `${e.id} avoid ${a}`);
+    for (const g of e.goals) assert.ok((GYM_WISHES as readonly string[]).includes(g), `${e.id} goal ${g}`);
+    assert.ok(e.kind !== 'weight' || e.step > 0, `${e.id} needs a kg step`);
+    assert.ok(e.repsLow <= e.repsHigh && e.sets >= 2, `${e.id} dose`);
+  }
+  for (const w of GYM_WISHES) assert.ok(GYM_LIBRARY.some((e) => e.goals.includes(w)), `goal ${w} has exercises`);
+  // Never a literal distance unit in card text; kg is fine
+  for (const [k, v] of Object.entries({ ...gymEn, ...gymHu })) assert.ok(!/\d\s?(m|yd|ft|cm)(?!\p{L})/u.test(v), `${k}: ${v}`);
+});
+
+check('gym planner filters by profile', () => {
+  const ids = (xs: { ex: { id: string } }[]) => xs.map((x) => x.ex.id);
+  // Nothing told: the original workouts, so logged history carries on
+  assert.deepEqual(ids(gymSession('strength', null)), ['squat', 'rdl', 'hip-thrust', 'split-squat', 'row', 'pallof']);
+  assert.deepEqual(ids(gymSession('power', null)), ['mb-throw', 'box-jump', 'woodchop', 'landmine']);
+  assert.deepEqual(ids(gymSession('mobility', null)), ['thoracic', 'hip-9090', 'shoulder-car', 'ankle-rocks', 'dead-bug', 'side-plank']);
+  const base: any = { ...DEFAULT_PROFILE, gymDaysPerWeek: 2 };
+  // Bodyweight only
+  for (const tpl of ['strength', 'power', 'mobility'] as const) {
+    const s = gymSession(tpl, { ...base, equipment: [] });
+    assert.ok(s.length >= 4, `${tpl} bodyweight has enough`);
+    assert.ok(s.every((x) => x.ex.equip === 'none'), `${tpl} bodyweight only`);
+  }
+  assert.ok(gymSession('strength', { ...base, hasGym: false }).every((x) => x.ex.equip === 'none'));
+  // Bands only: band or bodyweight
+  assert.ok(gymSession('power', { ...base, equipment: ['band'] }).every((x) => x.ex.equip === 'none' || x.ex.equip === 'band'));
+  // Sore knee: nothing that loads the knee
+  for (const tpl of ['strength', 'power', 'mobility'] as const) {
+    assert.ok(gymSession(tpl, { ...base, injuries: ['knee'] }).every((x) => !x.ex.avoid.includes('knee')), `${tpl} knee`);
+  }
+  // Beginner: nothing harder
+  assert.ok(gymSession('strength', { ...base, gymLevel: 1 }).every((x) => x.ex.level === 1));
+  // A wish adds a matching exercise; a named fault ranks its exercises first
+  assert.ok(gymSession('strength', { ...base, gymWishes: ['shoulders'] }).some((x) => x.ex.pattern === 'shoulder'));
+  assert.ok(gymSession('mobility', { ...base, gymWishes: ['balance'] }).some((x) => x.ex.pattern === 'balance'));
+  assert.ok(gymSession('strength', { ...base, faults: ['slide'] }).filter((x) => x.ex.faults.includes('slide')).length >= 3);
+  // One gym day a week: a mobility exercise is added, with its reason
+  const one = gymSession('strength', { ...base, gymDaysPerWeek: 1 });
+  assert.equal(one[one.length - 1].ex.cat, 'mobility');
+  assert.equal(one[one.length - 1].extra?.k, 'gymwhy.oneDay');
+  // Same profile, same list (so weights can progress)
+  assert.deepEqual(ids(gymSession('power', base)), ids(gymSession('power', base)));
+});
+
+check('strokes gained baseline tables', () => {
+  const yd = 0.9144;
+  assert.equal(expectedStrokes('green', 3 * 0.3048).toFixed(2), '1.04');
+  assert.equal(expectedStrokes('fairway', 150 * yd).toFixed(2), '2.94');
+  assert.equal(expectedStrokes('holed', 0), 0);
+  assert.equal(expectedStrokes('fairway', 700).toFixed(2), '4.94');           // clamped at the end of the table
+  const hole = [
+    S({ startLie: 'tee', startDist: 380 * yd, endLie: 'fairway', endDist: 150 * yd }),
+    S({ shotNo: 2, startLie: 'fairway', startDist: 150 * yd, endLie: 'green', endDist: 3.048 }),
+    S({ shotNo: 3, startLie: 'green', startDist: 3.048, endLie: 'green', endDist: 0.3 }),
+    S({ shotNo: 4, startLie: 'green', startDist: 0.3, endLie: 'holed', endDist: 0 }),
+  ];
+  const sum = hole.map((s) => shotStrokesGained(s).sg).reduce((a, b) => a + b);
+  assert.ok(Math.abs(sum - (expectedStrokes('tee', 380 * yd) - 4)) < 1e-9);   // gains add up to expected minus score
+});
+
+console.log(`${n} checks passed`);

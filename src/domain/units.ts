@@ -15,6 +15,10 @@ export const longToM = (v: number, sys: UnitSystem) => (sys === 'metric' ? v : v
 export const shortFromM = (m: number, sys: UnitSystem) => (sys === 'metric' ? m : m * FT_PER_M);
 export const shortToM = (v: number, sys: UnitSystem) => (sys === 'metric' ? v : v * M_PER_FT);
 
+export const KMH_PER_MPH = 1.609344;
+export const speedFromKmh = (kmh: number, sys: UnitSystem) => (sys === 'metric' ? kmh : kmh / KMH_PER_MPH);
+export const speedUnit = (sys: UnitSystem) => (sys === 'metric' ? 'km/h' : 'mph');
+
 export const longUnit = (sys: UnitSystem) => (sys === 'metric' ? 'm' : 'yd');
 export const shortUnit = (sys: UnitSystem) => (sys === 'metric' ? 'm' : 'ft');
 

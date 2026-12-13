@@ -158,7 +158,7 @@ export type Unit = 'yards' | 'meters';
 export type Field = 'club' | 'carry' | 'total' | 'clubSpeed' | 'ballSpeed' | 'session';
 export type Mapping = Partial<Record<Field, number>>;
 
-const norm = (h: string) =>
+export const norm = (h: string) =>
   h.toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 
 const SYNONYMS: Record<Field, string[]> = {

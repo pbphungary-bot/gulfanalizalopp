@@ -45,7 +45,33 @@ export interface Profile {
   hasGym: boolean;
   gymDaysPerWeek: number;
   usesLaunchMonitor: boolean;
+  /** Everything below is optional: a missing value means "not told", never a default answer. */
+  handedness?: Handedness | null;
+  /** Areas the player says they want to work on. Their own words, not measured; the coach labels it so. */
+  weaknesses?: SgCategory[];
+  /** Body areas to go easy on. Used for a caution note only, never to prescribe treatment. */
+  injuries?: BodyArea[];
+  gymWishes?: GymWish[];
+  /** Swing or contact faults the player says they have. Self-reported; drills and gym work are tagged by these. */
+  faults?: Fault[];
+  /** Training kit the player has, besides bodyweight. Missing means "not told": the Gym switch decides (on = full gym, off = bodyweight). */
+  equipment?: ('band' | 'dumbbell' | 'gym')[];
+  /** Gym experience: 1 beginner, 2 intermediate, 3 advanced. Missing means "not told": easier exercises are preferred, none are hidden. */
+  gymLevel?: 1 | 2 | 3 | null;
 }
+
+export const FAULTS = ['heel', 'toe', 'thin', 'fat', 'openFace', 'closedFace', 'outToIn', 'earlyExt', 'slide', 'overSwing', 'limitedTurn', 'lowSpeed', 'backStrain'] as const;
+export type Fault = (typeof FAULTS)[number];
+/** Things the player's own results can show. Drills carry these tags, so data can pick the drill. */
+export const PATTERNS = ['missLeft', 'missRight', 'missShort', 'missLong', 'threePutt', 'shortPutts'] as const;
+export type Pattern = (typeof PATTERNS)[number];
+export type DrillTag = Fault | Pattern;
+
+export type Handedness = 'right' | 'left';
+export const BODY_AREAS = ['neck', 'shoulder', 'elbow', 'wrist', 'back', 'hip', 'knee', 'ankle'] as const;
+export type BodyArea = (typeof BODY_AREAS)[number];
+export const GYM_WISHES = ['strength', 'power', 'mobility', 'backCare', 'hipMobility', 'glutes', 'core', 'shoulders', 'balance'] as const;
+export type GymWish = (typeof GYM_WISHES)[number];
 
 export const DEFAULT_PROFILE: Profile = {
   name: '',
@@ -59,6 +85,11 @@ export const DEFAULT_PROFILE: Profile = {
   hasGym: true,
   gymDaysPerWeek: 2,
   usesLaunchMonitor: false,
+  handedness: null,
+  weaknesses: [],
+  injuries: [],
+  gymWishes: [],
+  faults: [],
 };
 
 export interface Round {
@@ -117,6 +148,12 @@ export interface Drill {
   needs: 'range' | 'putting' | 'short' | 'none';
   /** Number of instruction steps in the translation files */
   steps: number;
+  /** Faults and result patterns this drill works on */
+  tags: DrillTag[];
+  /** Dose: sets of reps, in balls or plain repetitions */
+  sets: number;
+  reps: number;
+  repUnit: 'balls' | 'reps';
 }
 
 export interface PlannedSession {
@@ -127,6 +164,8 @@ export interface PlannedSession {
   minutes: number;
   category?: SgCategory;
   drillIds?: string[];
+  /** Why each drill was picked, by drill id (data-based reason or the player's own words) */
+  drillWhy?: Record<string, Msg>;
   gymTemplate?: 'strength' | 'power' | 'mobility';
 }
 

@@ -2,61 +2,54 @@ import { BandEdges, FT_PER_M, M_PER_YD, UnitSystem, YD_PER_M } from './units';
 import type { Lie, SgCategory, Shot } from './types';
 
 /**
- * IMPORTANT: PLACEHOLDER BASELINE.
- * These expected-strokes numbers are rough, rounded approximations meant to make
- * the strokes-gained pipeline work end to end. Before this ships to users, replace
- * them with a properly licensed or validated reference dataset (see README).
+ * IMPORTANT: UNVERIFIED BASELINE.
+ * The tables in baselineData.ts were supplied by the owner (tools/baseline/*.csv). They look like a tour-level
+ * expected-strokes table, but their source, licence and the skill level they describe are NOT confirmed. Until
+ * they are, the app keeps saying so and never presents the numbers as official. Against a tour-level baseline a
+ * typical amateur scores well below zero in every category, so compare your own rounds with each other.
  */
 
-type Pt = [number, number];
+import {
+  FAIRWAY_FROM_YD, FAIRWAY_YD, GREEN_FT, ROUGH_FROM_YD, ROUGH_YD, SAND_FROM_YD, SAND_YD, TEE_FROM_YD, TEE_YD,
+} from './baselineData';
 
-const FAIRWAY_YDS: Pt[] = [
-  [10, 2.2], [20, 2.4], [40, 2.6], [60, 2.7], [80, 2.75], [100, 2.8], [120, 2.85],
-  [140, 2.91], [160, 2.98], [180, 3.08], [200, 3.19], [240, 3.45], [280, 3.68],
-  [320, 3.87], [360, 3.99], [400, 4.08], [440, 4.17], [480, 4.28], [520, 4.41],
-  [560, 4.55], [600, 4.7],
-];
+/** Name and version of the expected-strokes table. Shown next to every strokes-gained number. */
+export const SG_BASELINE = { id: 'owner-supplied-table', version: 2, validated: false } as const;
 
-const GREEN_FT: Pt[] = [
-  [1, 1.0], [3, 1.04], [5, 1.15], [8, 1.5], [10, 1.61], [15, 1.78], [20, 1.87],
-  [30, 1.98], [40, 2.06], [60, 2.2], [90, 2.4],
-];
-
-function interp(table: Pt[], x: number): number {
-  if (x <= table[0][0]) return table[0][1];
-  const last = table[table.length - 1];
-  if (x >= last[0]) return last[1];
-  for (let i = 1; i < table.length; i++) {
-    const [x1, y1] = table[i];
-    if (x <= x1) {
-      const [x0, y0] = table[i - 1];
-      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
-    }
-  }
-  return last[1];
+/** Linear interpolation in a table with one value per whole unit, starting at `from`. Clamped at both ends. */
+function lookup(values: number[], from: number, x: number): number {
+  const i = x - from;
+  if (i <= 0) return values[0];
+  if (i >= values.length - 1) return values[values.length - 1];
+  const lo = Math.floor(i);
+  return values[lo] + (values[lo + 1] - values[lo]) * (i - lo);
 }
 
 /** Expected strokes from a table position. Distance in yards, or feet on the green. */
 function expectedFromTable(lie: Lie, dist: number): number {
   if (lie === 'holed') return 0;
-  if (lie === 'green') return interp(GREEN_FT, dist);
-  const base = interp(FAIRWAY_YDS, dist);
+  if (lie === 'green') return lookup(GREEN_FT, 1, dist);
+  const fairway = lookup(FAIRWAY_YD, FAIRWAY_FROM_YD, dist);
+  const rough = lookup(ROUGH_YD, ROUGH_FROM_YD, dist);
   switch (lie) {
     case 'tee':
+      // The tee column starts at 100 yd; shorter par 3 tee shots use the fairway column.
+      return dist >= TEE_FROM_YD ? lookup(TEE_YD, TEE_FROM_YD, dist) : fairway;
     case 'fairway':
-      return base;
-    case 'firstcut':
-      return base + (dist < 100 ? 0.05 : 0.1);
-    case 'fringe':
-      return base + 0.02;
+      return fairway;
     case 'rough':
-      return base + (dist < 100 ? 0.12 : 0.22);
+      return rough;
     case 'sand':
-      return base + (dist < 50 ? 0.4 : 0.25);
+      return lookup(SAND_YD, SAND_FROM_YD, dist);
+    // The table has no column for the lies below. These keep the earlier rough offsets on top of the table.
+    case 'firstcut':
+      return fairway + (dist < 100 ? 0.05 : 0.1);
+    case 'fringe':
+      return fairway + 0.02;
     case 'recovery':
-      return base + 0.7;
+      return fairway + 0.7;
     case 'penalty':
-      return base + 0.3;
+      return fairway + 0.3;
   }
 }
 

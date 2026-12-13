@@ -46,12 +46,23 @@ export interface GreenStats {
   putterFromOffGreen: number;
 }
 
+/** Green in regulation: on the green in par minus two strokes or fewer (penalty strokes count). */
+export interface GirStats {
+  /** Holes whose shots run at least up to the regulation stroke, so hit or missed is known */
+  holes: number;
+  hit: number;
+  /** Misses of the regulation approach where the player recorded which way it missed */
+  missed: { left: number; right: number; short: number; long: number; total: number };
+}
+
 export interface TeeStats {
   /** Tee shots on par 4s and 5s */
   attempts: number;
   fairways: number;
   missLeft: number;
   missRight: number;
+  missShort: number;
+  missLong: number;
   /** Average metres off the fairway where the player recorded it */
   avgOfflineM: number | null;
   offlineCount: number;
@@ -115,6 +126,31 @@ export function summarizeGreens(shots: Shot[]): GreenStats {
   };
 }
 
+/** Greens in regulation, from holes whose shots were recorded from the tee. A hole with no data is not counted as a miss. */
+export function summarizeGir(shots: Shot[]): GirStats {
+  const out: GirStats = { holes: 0, hit: 0, missed: { left: 0, right: 0, short: 0, long: 0, total: 0 } };
+  for (const list of byHole(shots)) {
+    if (list[0].shotNo !== 1) continue;
+    const reg = list[0].par - 2;
+    let before = 0;
+    let hit = false;
+    let approach: Shot | null = null;
+    let reached = false;
+    for (const s of list) {
+      const after = before + 1 + s.penalty;
+      if (s.startLie !== 'green' && s.endLie === 'green' && after <= reg) hit = true;
+      if (before + 1 === reg) approach = s;
+      if (after >= reg) reached = true;
+      before = after;
+    }
+    if (!hit && !reached) continue;
+    out.holes++;
+    if (hit) out.hit++;
+    else if (approach?.missDir) { out.missed[approach.missDir]++; out.missed.total++; }
+  }
+  return out;
+}
+
 /** Fairways and tee-shot misses from the first shot of each par 4 and par 5. */
 export function summarizeTee(shots: Shot[]): TeeStats {
   const tee = shots.filter((s) => s.startLie === 'tee' && s.shotNo === 1 && s.par >= 4);
@@ -124,6 +160,8 @@ export function summarizeTee(shots: Shot[]): TeeStats {
     fairways: tee.filter((s) => s.endLie === 'fairway').length,
     missLeft: tee.filter((s) => s.endLie !== 'fairway' && s.missDir === 'left').length,
     missRight: tee.filter((s) => s.endLie !== 'fairway' && s.missDir === 'right').length,
+    missShort: tee.filter((s) => s.endLie !== 'fairway' && s.missDir === 'short').length,
+    missLong: tee.filter((s) => s.endLie !== 'fairway' && s.missDir === 'long').length,
     avgOfflineM: off.length ? off.reduce((a, b) => a + b, 0) / off.length : null,
     offlineCount: off.length,
   };

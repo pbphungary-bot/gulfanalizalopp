@@ -4,7 +4,7 @@ import { getDb } from './index';
 
 let ready: Promise<void> | null = null;
 
-async function ensure(): Promise<void> {
+export async function ensureClubTables(): Promise<void> {
   if (!ready) {
     ready = getDb().then((db) =>
       db.execAsync(`
@@ -32,7 +32,7 @@ type Row = {
 };
 
 export async function listClubDistances(): Promise<ClubDistance[]> {
-  await ensure();
+  await ensureClubTables();
   const db = await getDb();
   const rows = await db.getAllAsync<Row>('SELECT * FROM club_distances ORDER BY recorded_at DESC, id DESC');
   return rows.map((r) => ({
@@ -42,7 +42,7 @@ export async function listClubDistances(): Promise<ClubDistance[]> {
 }
 
 export async function addClubDistance(d: Omit<ClubDistance, 'id'>): Promise<void> {
-  await ensure();
+  await ensureClubTables();
   const db = await getDb();
   await db.runAsync(
     'INSERT INTO club_distances (club, carry, total, source, shots, recorded_at, note) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -51,7 +51,7 @@ export async function addClubDistance(d: Omit<ClubDistance, 'id'>): Promise<void
 }
 
 export async function deleteClubDistance(id: number): Promise<void> {
-  await ensure();
+  await ensureClubTables();
   const db = await getDb();
   await db.runAsync('DELETE FROM club_distances WHERE id = ?', id);
 }
@@ -61,7 +61,7 @@ export async function deleteClubDistance(id: number): Promise<void> {
  * and every individual shot (including ones left out of the average) so nothing is lost.
  */
 export async function saveImport(args: { fileName: string; averages: ClubAverage[]; shots: ImportShot[] }): Promise<void> {
-  await ensure();
+  await ensureClubTables();
   const db = await getDb();
   const at = new Date().toISOString();
   const keep = new Set(args.averages.map((a) => a.club));

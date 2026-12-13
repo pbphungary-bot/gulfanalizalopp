@@ -12,9 +12,9 @@ A mobile and tablet app (iOS, iPad, Android) that connects **play, analysis, pra
 
 ## 2. Stack (verified in the repo)
 
-Expo SDK 58, React Native 0.88, TypeScript strict. React Navigation (bottom tabs plus native stack, not Expo Router; the Expo Router line in `AGENTS.md` does not apply here). `expo-sqlite` for all data, offline first. `expo-document-picker`, `expo-file-system`, `fflate` for CSV and XLSX import. `expo-localization` for language and units.
+Expo SDK 58, React Native 0.88, TypeScript strict. React Navigation (bottom tabs plus native stack, not Expo Router; the Expo Router line in `AGENTS.md` does not apply here). `expo-sqlite` for all data, offline first. `expo-document-picker`, `expo-file-system`, `fflate` for CSV and XLSX import. `expo-localization` for language and units. `expo-sharing` for saving the backup file.
 
-Layout: `src/domain` pure logic (no React), `src/db` SQLite access, `src/i18n` text, `src/screens`, `src/components`. Keep logic out of screens.
+Layout: `src/domain` pure logic (no React), `src/db` SQLite access, `src/i18n` text, `src/screens`, `src/components`, `tools` (course extractor, baseline generator, logic checks). Keep logic out of screens. `docs/ARCHITECTURE.md` describes every module, table and rule in detail; read it before changing storage, the coach or the range code.
 
 Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.md` says. Do not trust memory.
 
@@ -24,10 +24,11 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 
 **Migrations.** Changing stored data needs a one-time, transactional migration with a kv flag, like `migrateToMetres` in `src/db/index.ts`. Never delete or rewrite user data silently. Old saved plans hold plain text, so keep reading them.
 
-**Text.** Every visible string is a key in `src/i18n/en.ts` or `src/i18n/courses.ts`. English is the source. Hungarian must have the same keys (the types enforce it). Decimal comma in Hungarian. Stored coach messages are language-neutral `Msg` objects, translated when shown; never store translated text.
+**Text.** Every visible string is a key in `src/i18n/en.ts`, `src/i18n/courses.ts` or `src/i18n/gym.ts` (gym exercise cards). English is the source. Hungarian must have the same keys (the types enforce it). Decimal comma in Hungarian. Stored coach messages are language-neutral `Msg` objects, translated when shown; never store translated text.
 
 **Honest analytics.**
-- The strokes-gained baseline in `src/domain/strokesGained.ts` is a **placeholder**. The review screen says so. Do not remove that notice or present the numbers as official until the baseline is replaced with licensed or validated data.
+- Every reason the coach shows (`Msg` keys `sig.*`, `gymwhy.*`, `plan.*`) must come from the player's own data or the player's own words. When nothing supports a reason, show none. Thresholds live in `SIGNAL_RULES` (`src/domain/signals.ts`) and are rules of thumb; do not describe them as validated. Before/after comparisons (`progress.ts`) never claim the drill caused the change.
+- The strokes-gained baseline in `src/domain/strokesGained.ts` comes from tables the owner supplied (from the Kaggle dataset "PGA Tour strokes gained baseline values" by evancallaghan; the page could not be opened, so its licence and the origin of its numbers are unchecked) (`tools/baseline/*.csv`, loaded by `tools/make_baseline.py`). Their source and licence are **not confirmed** and they look tour-level. The review screen says so. Do not remove that notice or present the numbers as official until the source and licence are confirmed or the table is replaced with licensed or validated data.
 - The coach is rules based and uses only the player's own data. Do not call it AI-generated analysis, and do not invent a recommendation without data behind it.
 - Handicap figures are **estimates**. The official index comes from the federation.
 - Imports keep original values; mishit filtering is visible and reversible. Never read missing values as zero.
@@ -38,7 +39,15 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 
 **Shot details.** Optional fields (`missDir`, `offline`) must stay optional: a missing value means "not recorded", never zero or "fine". Putting numbers count only holes and putts the player actually recorded (`src/domain/greens.ts`, pure functions). Add shot columns only with a check-then-ALTER migration like `addShotDetailColumns`.
 
-**Lies.** `tee, fairway, firstcut, rough, fringe, sand, recovery, green, holed, penalty`. `recovery` means trouble (trees, bad lie, forced sideways play); it is not a chip. A chip is a short shot from near the green from any lie. Short-game shots are chip, pitch, flop and bump and run; they are different shots, so the player marks the type (`kind`, optional, offered for non-putter shots off the green within about 50 yards) and the stats count them apart. Shots without a type inside 30 yards still count as short game and are shown as unmarked. A putt is only a shot that starts on the `green`: a putter shot from the fringe or elsewhere off the green is counted separately and never in putts per hole. Placeholder strokes-gained values exist for every lie.
+**Lies.** `tee, fairway, firstcut, rough, fringe, sand, recovery, green, holed, penalty`. `recovery` means trouble (trees, bad lie, forced sideways play); it is not a chip. A chip is a short shot from near the green from any lie. Short-game shots are chip, pitch, flop and bump and run; they are different shots, so the player marks the type (`kind`, optional, offered for non-putter shots off the green within about 50 yards) and the stats count them apart. Shots without a type inside 30 yards still count as short game and are shown as unmarked. A putt is only a shot that starts on the `green`: a putter shot from the fringe or elsewhere off the green is counted separately and never in putts per hole. Strokes-gained values exist for every lie; first cut, fringe, recovery and penalty have no table column and use fixed offsets on top of the fairway values.
+
+**Profile.** One profile, edited in `ProfileForm` (first run and Home > Profile and backup). Self-reported fields (`weaknesses`, `faults`, `gymWishes`, `injuries`, `handedness`) are optional; missing means "not told". The coach uses self-named weaknesses only while there are no rounds, and says so. Injuries add a caution note and leave out gym exercises that load that area; never prescribe through pain or give medical advice. `equipment` and `gymLevel` are optional too (not told: the Gym switch decides the kit, no exercise is hidden by level).
+
+**Backup.** `BACKUP_TABLES` in `src/domain/backup.ts` lists every table that is saved. **A new table must be added there, to `src/db/backup.ts` (its `ensure…` call) and to `docs/ARCHITECTURE.md`.** Restore replaces the device data in one transaction. Built-in courses are not saved.
+
+**Range sessions.** Stored in metres, km/h, degrees and rpm. Side and sidespin positive = right, path positive = in-to-out, face positive = open; keep the file's sign. Missing values stay null. Import units (carry, sideways, speed) are chosen by the player and shown; never assume silently. Mishits are set aside (`excluded`), reversible, never deleted without a confirm.
+
+**Drills and gym cards.** Every drill carries tags (`Fault` or `Pattern`), a dose and text for name, goal, steps, rule and setup in both languages. `tools/run_checks.sh` fails if any text is missing. New drill and gym text needs review by a qualified coach before it is called reviewed. Do not add video links without real clips from the owner.
 
 **Forms and keyboards.** Number fields use the `Field` component or `doneBarProps` so the iPhone number keyboard gets a Done bar (it has no Done key). New screens use `Screen` from `src/components/ui.tsx`, which handles the status bar and the keyboard. Long lists of choices use `Select` (drop-down with search), not rows of chips.
 
@@ -51,7 +60,7 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 1. Read this file and `MANIFEST.md`. Check the repo state.
 2. Do clear, reversible work without asking. Ask only for product direction that is genuinely open, anything that costs money, or anything destructive or public.
 3. Build the whole slice: logic, storage, screen, text in both languages.
-4. Run **before saying done**: `npx tsc --noEmit`, `npx expo lint`, an export bundle (`npx expo export --platform android --output-dir <tmp>`), and the logic checks that apply. Report exactly what was and was not run.
+4. Run **before saying done**: `npx tsc --noEmit`, `npx expo lint`, an export bundle (`npx expo export --platform android --output-dir <tmp>`), and `bash tools/run_checks.sh` (add a check for every new rule in `tools/checks/logic.test.ts`). Report exactly what was and was not run.
 5. Update `MANIFEST.md` with evidence only. Do not mark anything `VERIFIED` without a test or a confirmed run on a device.
 6. End with: delivered, verified, not verified, next.
 
@@ -83,4 +92,4 @@ Dark first (navy and slate with lime or emerald accent) plus a light mode for us
 
 ## 8. Not built yet (do not imply otherwise)
 
-Swing video, GPS and maps, accounts and sync, cloud backup, real AI coaching, more Hungarian courses beyond the nine built in, a CSV or Excel course importer, PDF and photo import of launch-monitor reports, backup and export, tests in the repository. See `MANIFEST.md`.
+Swing video and video links, GPS and maps, accounts and sync, cloud backup (the backup is a file the player saves), real AI coaching, a licensed or validated strokes-gained baseline (the current tables are unverified), more Hungarian courses beyond the nine built in, a CSV or Excel course importer, PDF and photo import of launch-monitor reports, range trends across sessions, handedness mirroring, pin position and up-and-down counts, editing a single saved shot, automated tests of screens and SQL. Logic checks exist in `tools/checks/`. See `MANIFEST.md`.

@@ -11,10 +11,13 @@ import type { RootStackParams, TabParams } from './src/navigation';
 import { AddCourse } from './src/screens/AddCourse';
 import { Coach } from './src/screens/Coach';
 import { Fitness } from './src/screens/Fitness';
+import { GymLibrary } from './src/screens/GymLibrary';
 import { DrillScreen } from './src/screens/Drill';
 import { Home } from './src/screens/Home';
 import { MyGame } from './src/screens/MyGame';
 import { Onboarding } from './src/screens/Onboarding';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import { RangeSessionScreen } from './src/screens/RangeSession';
 import { Play } from './src/screens/Play';
 import { RoundScreen } from './src/screens/Round';
 import { RoundReview } from './src/screens/RoundReview';
@@ -93,7 +96,12 @@ function Root() {
             <Stack.Screen name="RoundReview" component={RoundReview} options={{ title: t('nav.review') }} />
             <Stack.Screen name="Session" component={Session} options={{ title: t('nav.session') }} />
             <Stack.Screen name="AddCourse" component={AddCourse} options={{ title: t('nav.addCourse') }} />
+            <Stack.Screen name="Profile" options={{ title: t('nav.profile') }}>
+              {() => <ProfileScreen profile={profile} onChanged={setProfile} />}
+            </Stack.Screen>
+            <Stack.Screen name="RangeSession" component={RangeSessionScreen} options={{ title: t('nav.range') }} />
             <Stack.Screen name="Drill" component={DrillScreen} options={{ title: t('nav.drill') }} />
+            <Stack.Screen name="GymLibrary" component={GymLibrary} options={{ title: t('nav.gymLibrary') }} />
           </Stack.Navigator>
         </NavigationContainer>
       )}

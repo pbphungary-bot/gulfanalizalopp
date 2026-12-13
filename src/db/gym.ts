@@ -12,7 +12,7 @@ export interface GymSet extends LoggedSet {
 }
 
 let ready: Promise<void> | null = null;
-async function ensure(): Promise<void> {
+export async function ensureGymTables(): Promise<void> {
   if (!ready) {
     ready = getDb().then((db) =>
       db.execAsync(`
@@ -39,7 +39,7 @@ const toSet = (r: Row): GymSet => ({
 });
 
 export async function logGymSet(s: { exerciseId: string; template: GymTemplateKey; setNo: number; weight: number | null; reps: number }): Promise<void> {
-  await ensure();
+  await ensureGymTables();
   const db = await getDb();
   await db.runAsync(
     'INSERT INTO gym_sets (exercise_id, template, session_day, set_no, weight, reps, logged_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -48,13 +48,13 @@ export async function logGymSet(s: { exerciseId: string; template: GymTemplateKe
 }
 
 export async function deleteGymSet(id: number): Promise<void> {
-  await ensure();
+  await ensureGymTables();
   const db = await getDb();
   await db.runAsync('DELETE FROM gym_sets WHERE id = ?', id);
 }
 
 export async function setsToday(exerciseId: string): Promise<GymSet[]> {
-  await ensure();
+  await ensureGymTables();
   const db = await getDb();
   const rows = await db.getAllAsync<Row>('SELECT * FROM gym_sets WHERE exercise_id = ? AND session_day = ? ORDER BY id', exerciseId, localDay());
   return rows.map(toSet);
@@ -62,7 +62,7 @@ export async function setsToday(exerciseId: string): Promise<GymSet[]> {
 
 /** The most recent earlier day this exercise was logged, so "last time" never means "a minute ago". */
 export async function lastSessionSets(exerciseId: string): Promise<GymSet[]> {
-  await ensure();
+  await ensureGymTables();
   const db = await getDb();
   const day = await db.getFirstAsync<{ session_day: string }>(
     'SELECT session_day FROM gym_sets WHERE exercise_id = ? AND session_day < ? ORDER BY session_day DESC LIMIT 1',
@@ -75,7 +75,7 @@ export async function lastSessionSets(exerciseId: string): Promise<GymSet[]> {
 
 /** Number of distinct gym sessions (a day plus a workout type) logged since the given local day. */
 export async function sessionsSince(day: string): Promise<number> {
-  await ensure();
+  await ensureGymTables();
   const db = await getDb();
   const row = await db.getFirstAsync<{ n: number }>(
     "SELECT COUNT(*) AS n FROM (SELECT DISTINCT session_day, template FROM gym_sets WHERE session_day >= ?)",
