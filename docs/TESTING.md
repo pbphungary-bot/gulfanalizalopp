@@ -36,6 +36,26 @@ Setup: `git pull` while `npx expo start` runs. `package.json` did not change, so
 
 Known gap: a new session always takes today's date, so two different weeks cannot be made in one sitting without older data (a restored backup or an imported older session). An editable session date is the proposed fix.
 
-## 3. Reporting findings
+## 3. Phone test: score entry and rounds
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Add 3 shots on a hole, tap shot 2 | Form opens as "Edit shot 2" with its values; Save changes updates the line; the next shot's start distance follows |
+| 2 | Edit a penalty | The hole score changes to shots plus penalties |
+| 3 | Try 0 as the finish distance on shot 1 of 3 | Save disabled and a message says a shot that is not the last cannot end in the hole |
+| 4 | New shot, type 0 as the finish distance | Hole is complete, screen jumps to the top |
+| 5 | Scroll down, tap Undo last | Screen jumps to the top |
+| 6 | Score a birdie, par, bogey, double on a rated course | Hole strip: red circle, plain, blue square, double square; eagle: gold double circle |
+| 7 | Same on a manual round without shots | No colours until the par is known (shots saved on that hole) |
+| 8 | Score all holes, press Finish | Review shows Edit round, not Continue; Edit round opens the round, button says Save changes |
+| 9 | Leave a round after 13 holes, open it from Play | Card says "13 of 18 holes scored", button Continue round |
+| 10 | Two rounds in progress | Swipe sideways between their cards; hint shows "Round 1 of 2" |
+| 11 | Swipe a past round left, tap Delete, Cancel, then Delete | Row slides back on Cancel; round disappears on Delete |
+| 12 | Delete inside a round and from the review | Confirmation, then the round is gone |
+| 13 | Review > Export round (CSV), open in Excel or Sheets | One row per shot, distances in metres, empty cells where nothing was recorded, accents correct |
+
+Known limits: the swipe rows use a horizontal scroll view, not a gesture library, so they may feel slightly different from native swipe rows. Delete in the middle of a hole's shots is not offered (edit the shot, or undo the last).
+
+## 4. Reporting findings
 
 Send screenshots with the shots you entered. The change will be described, and nothing is called working until you confirm it on the device.

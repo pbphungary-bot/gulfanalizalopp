@@ -134,6 +134,9 @@ export const courseEn = {
   'play.holesScored': '{n} of {total} holes scored',
   'play.swipeHint': 'Round {i} of {n}. Swipe sideways to see the others.',
   'play.swipeDelete': 'Swipe a round to the left to delete it.',
+  'review.export': 'Export round (CSV)',
+  'review.exportTitle': 'Golf round',
+  'review.exportFail': 'The round could not be exported.',
 } as const;
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
@@ -271,4 +274,7 @@ export const courseHu: Record<keyof typeof courseEn, string> = {
   'play.holesScored': '{n} / {total} lyuk eredm\u00e9nye megvan',
   'play.swipeHint': '{i}. k\u00f6r {n}-b\u0151l. H\u00fazd oldalra a t\u00f6bbihez.',
   'play.swipeDelete': 'H\u00fazz egy k\u00f6rt balra a t\u00f6rl\u00e9s\u00e9hez.',
+  'review.export': 'K\u00f6r export\u00e1l\u00e1sa (CSV)',
+  'review.exportTitle': 'Golf k\u00f6r',
+  'review.exportFail': 'A k\u00f6rt nem siker\u00fclt export\u00e1lni.',
 };

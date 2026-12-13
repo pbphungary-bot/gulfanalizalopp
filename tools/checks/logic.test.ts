@@ -7,6 +7,7 @@ import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
 import { summarizeGir, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
+import { roundToCsv, csvText } from './src/domain/roundExport';
 import { scoreKind } from './src/domain/scoreKind';
 import { drillEffects } from './src/domain/progress';
 import { clubGaps, compareGroups, detectRangeMapping, detectRangeUnits, parsePath, parseSide, rangeReport, rangeShotsFromTable, rangeTrends, weekStartOf } from './src/domain/range';
@@ -131,6 +132,23 @@ check('score kinds for scorecard colours', () => {
   assert.equal(scoreKind(9, 4), 'double');
   assert.equal(scoreKind(4, null), null);       // unknown par: no colour guessed
   assert.equal(scoreKind(4, undefined), null);
+});
+
+check('round export as CSV', () => {
+  const round: any = { id: 1, course: 'Test, "Club"', playedAt: '2026-12-13T10:00:00Z', holes: 3, parTotal: 12, kind: 'practice' };
+  const shots = [
+    S({ hole: 1, shotNo: 1, club: 'Driver', startDist: 380, endDist: 120.456, missDir: 'left' }),
+    S({ hole: 1, shotNo: 2, club: '9i', startLie: 'fairway', startDist: 120.456, endLie: 'holed', endDist: 0 }),
+  ];
+  const csv = roundToCsv({ round, shots, scores: { 1: 2, 2: 5 } });
+  const lines = csv.replace('﻿', '').trim().split('\r\n');
+  assert.equal(lines.length, 4);                                  // header, two shots, hole 2 score only; hole 3 has nothing
+  assert.ok(lines[0].startsWith('course,date,hole,par,hole_strokes'));
+  assert.ok(lines[1].startsWith('"Test, ""Club""",2026-12-13,1,4,2,1,Driver,tee,380,fairway,120.46'));
+  assert.ok(lines[1].includes(',left,'));
+  assert.ok(lines[3].endsWith(',,,,,,,,'));                       // no shots: empty cells, not zeros
+  assert.equal(lines[3].split(',').length, 15);
+  assert.equal(csvText('=SUM(A1)'), "'=SUM(A1)");                 // spreadsheet formulas are defused
 });
 
 check('signals rank drills and give reasons', () => {

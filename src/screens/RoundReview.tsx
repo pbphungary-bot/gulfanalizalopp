@@ -1,9 +1,13 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 import { Body, Button, Card, H1, H2, Row, Screen, SgValue } from '../components/ui';
 import { deleteRound, getRound, holeScores, setRoundState, shotsForRound } from '../db';
+import { getCourse, getRoundPlan } from '../db/courses';
+import { roundToCsv } from '../domain/roundExport';
 import { totalStrokes } from '../domain/stats';
 import { approachBands, roundStrokesGained } from '../domain/strokesGained';
 import type { SgCategory } from '../domain/types';
@@ -18,11 +22,13 @@ export function RoundReview() {
   const { params } = useRoute<RouteProp<RootStackParams, 'RoundReview'>>();
   const { data } = useLoad(async () => {
     const [round, shots, scores] = await Promise.all([getRound(params.roundId), shotsForRound(params.roundId), holeScores(params.roundId)]);
-    return { round, shots, scores };
+    const plan = await getRoundPlan(params.roundId).catch(() => null);
+    const course = plan ? await getCourse(plan.courseId).catch(() => null) : null;
+    return { round, shots, scores, pars: course ? course.holes.map((h) => h.par) : null };
   }, [params.roundId]);
 
   if (!data?.round) return null;
-  const { round, shots, scores } = data;
+  const { round, shots, scores, pars } = data;
   const holesScored = Object.keys(scores).length;
   const { totals } = roundStrokesGained(shots);
   const bands = approachBands(shots, system);
@@ -34,6 +40,22 @@ export function RoundReview() {
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.delete'), style: 'destructive', onPress: async () => { await deleteRound(round.id); nav.goBack(); } },
     ]);
+
+  const exportRound = async () => {
+    try {
+      const csv = roundToCsv({ round, shots, scores, parOf: (h) => pars?.[h - 1] ?? null });
+      const slug = round.course.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'round';
+      const f = new File(Paths.cache, `golf-round-${round.playedAt.slice(0, 10)}-${slug}.csv`);
+      if (f.exists) f.delete();
+      f.create();
+      f.write(csv);
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: 'text/csv', dialogTitle: t('review.exportTitle') });
+      else Alert.alert(t('review.export'), t('bak.noShare'));
+    } catch (e) {
+      console.warn('round export failed', e);
+      Alert.alert(t('review.export'), t('review.exportFail'));
+    }
+  };
 
   return (
     <Screen>
@@ -87,6 +109,7 @@ export function RoundReview() {
       ) : (
         <Button label={t('review.continue')} variant="secondary" onPress={async () => { await setRoundState(round.id, 'open'); nav.replace('Round', { roundId: round.id }); }} />
       )}
+      <Button label={t('review.export')} variant="secondary" onPress={exportRound} />
       <Button label={t('review.delete')} variant="danger" onPress={remove} />
     </Screen>
   );
