@@ -54,7 +54,7 @@ Four tabs: **Home** (today, progress, next action) · **Play** (courses, rounds,
 | 20 | Backup, export, restore | IMPLEMENTED_UNVERIFIED | `domain/backup.ts` (format v1, validation), `db/backup.ts` (export, transactional replace-restore); Profile screen shares a JSON file via expo-sharing and restores with a confirm; validation checked by script (bad JSON, wrong app, newer version, bad column names, bad values) | **New dependency expo-sharing: owner must run `npm install`.** Restore not run against a real device database; built-in courses are not exported; replaces, does not merge |
 | 21 | Accounts, sync, cloud | NOT_STARTED | — | Only if a real need appears; requires owner approval |
 | 22 | Real AI coaching | NOT_STARTED | — | Only on validated structured data, with consent for any outside processing |
-| 23 | Automated tests and CI | IN_PROGRESS | `tools/run_checks.sh` runs `tools/checks/logic.test.ts` (15 groups of assertions, no network): backup validation, greens in regulation, weakness ranking, range import and statistics, range trends by week, signals and drill ranking, before/after, text in both languages, gym library and planner, strokes-gained tables, score kinds, round CSV export, club suggestion, course import and request link. `tools/golfigo_extract.py` checks every course it reads | Not in CI. No tests for screens, SQL, the metres migration, course totals, units, importer (club distances), score totals; the older check scripts are still outside the repository |
+| 23 | Automated tests and CI | IN_PROGRESS | `tools/run_checks.sh` runs `tools/checks/logic.test.ts` (19 groups of assertions, no network): backup validation, greens in regulation, weakness ranking, range import and statistics, range trends by week, signals and drill ranking, before/after, text in both languages, gym library and planner, strokes-gained tables, score kinds, round CSV export, club suggestion, course import and request link. `tools/golfigo_extract.py` checks every course it reads | Not in CI. No tests for screens, SQL, the metres migration, course totals, units, importer (club distances), score totals; the older check scripts are still outside the repository |
 | 24 | Privacy, GDPR, store release | NOT_STARTED | — | Policy, consent, deletion, export; trademark and store checks for the final name |
 
 ## 5. Data rules
@@ -197,6 +197,11 @@ Next:
 - Several rounds in progress should be swipeable: built.
 - Export a round: built (CSV).
 
+**Owner phone remarks, second round (2026-12-13), built and waiting for the owner to confirm.**
+- Training plan drill cards: graphical setup. Built as top-view pictures for 14 of 17 drills (`domain/drillDiagrams.ts`, `components/DrillDiagram.tsx`). The owner saw them on the phone ("I do see it") and has not yet reported on how they look. Video: not built (needs the owner's real clips and approval for a second outward link).
+- My Game too long: seven closed, tap-to-open rows, no round count in the strokes-gained title; "Did the drills help?" moved to Training plan > This week. Open question: "Drill success" could move to Training plan too.
+- Round screen: course name removed; tee-colour pill; leaderboard board; history on this hole; Save shot scrolls to the club row; "into the hole"; duplicate shot count removed.
+
 **Owner feedback so far, and what was done.**
 - Cannot reach the next hole: Next hole is part of the score card, the hole strip jumps to any hole.
 - Course list as many buttons: replaced by Country and Course drop-downs with search.
@@ -209,7 +214,7 @@ Next:
 - Four-part plan, drill and gym card format, baseline files: see the log.
 
 **Next work, in order.**
-1. **Owner phone check** of everything built (steps in `docs/TESTING.md`; new since the last check: shot editing, typed 0, scorecard colours, round lifecycle and swipes, CSV export, course import and request, club suggestion, weekly range trends): a full round on a rated course with shot details; a 9-hole round on Budapest Highland; resume a round; the Done bar; Profile and backup (save a backup, restore it on a throwaway round first); a range session with a CSV from the monitor or typed shots; the Coach signals and the new drill and gym cards. The restore code has never run against a real device database.
+1. **Owner phone check** of everything built (steps in `docs/TESTING.md`; new since the last check: shot editing, typed 0, scorecard colours, round lifecycle and swipes, CSV export, course import and request, club suggestion, weekly range trends, drill pictures, the closed My Game rows, the round board and hole history): a full round on a rated course with shot details; a 9-hole round on Budapest Highland; resume a round; the Done bar; Profile and backup (save a backup, restore it on a throwaway round first); a range session with a CSV from the monitor or typed shots; the Coach signals and the new drill and gym cards. The restore code has never run against a real device database.
 2. **Strokes-gained licence:** open the Kaggle dataset page, read its licence and where the numbers come from, and tell the assistant. If the licence allows use, record it in `docs/ARCHITECTURE.md` section 5 and reword the notice; if not, ask the dataset author, or use Broadie's published tables with permission, or Data Golf. An amateur baseline by handicap level is still missing.
 3. ~~Range trends across sessions~~ built (week by week in My Game > Range, unverified on a phone). Still open: use the weekly range numbers in the drill before/after check.
 4. Pin position and up-and-down counts; delete a shot from the middle of a hole; handedness mirroring for left-handers on range numbers; weight unit switch; per-hole par for manual rounds saved to the database.

@@ -8,7 +8,7 @@ Run from the repository root (on Windows use Git Bash for the `bash` line):
 
 ```
 npx tsc --noEmit                                           # types (tools/ excluded)
-bash tools/run_checks.sh                                   # logic checks, expect "9 checks passed"
+bash tools/run_checks.sh                                   # logic checks, expect "19 checks passed" (the number grows with each new rule)
 npx expo lint                                              # needs a network
 npx expo export --platform android --output-dir <tmp>      # bundle builds
 ```
