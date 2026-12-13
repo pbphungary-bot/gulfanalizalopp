@@ -8,6 +8,7 @@ import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
 import { summarizeGir, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
 import { buildCarryTable, suggestClub } from './src/domain/clubSuggest';
+import { clubNumbers, parseDateInput, toDateInput } from './src/domain/clubNumbers';
 import { courseFromGrid, courseTemplateCsv, parseRow } from './src/domain/courseImport';
 import { courseRequestUrl } from './src/domain/contact';
 import { validateCourse } from './src/domain/courses';
@@ -203,6 +204,24 @@ check('course import from a table, rows of numbers, request link', () => {
   const url = courseRequestUrl('Test & Club', 'HU');
   assert.ok(url.startsWith('mailto:info@playbyplay.hu?subject='));
   assert.ok(url.includes(encodeURIComponent('Course name: Test & Club')));
+});
+
+check('club numbers and session dates', () => {
+  const rep: any = [{ club: '7i', n: 8, carryMedian: 140, carrySd: 5, smash: 1.4 }, { club: '9i', n: 3, carryMedian: 118, carrySd: 4, smash: null }, { club: 'SW', n: 2, carryMedian: 70, carrySd: null, smash: null }];
+  const dist: any = [{ id: 1, club: '9i', carry: 120, recordedAt: '2026-02-01' }, { id: 2, club: '5i', carry: 165, recordedAt: '2026-01-01' }];
+  const rows = clubNumbers(rep, dist);
+  assert.deepEqual(rows.map((r) => r.club), ['5i', '7i', '9i', 'SW']);        // fixed club order, only clubs with data
+  const by = (c: string) => rows.find((r) => r.club === c)!;
+  assert.deepEqual([by('7i').source, by('7i').carryM], ['range', 140]);
+  assert.deepEqual([by('9i').source, by('9i').carryM, by('9i').n], ['distances', 120, 3]);   // 3 range shots are too few: saved distance shown
+  assert.deepEqual([by('5i').source, by('5i').n, by('5i').carrySd], ['distances', 0, null]);
+  assert.deepEqual([by('SW').source, by('SW').carryM], ['few', 70]);          // only a couple of range shots and nothing saved: marked as few
+  assert.equal(by('9i').savedCarryM, 120);
+  assert.equal(parseDateInput('2026-02-30'), null);                           // not a real date
+  assert.equal(parseDateInput('nope'), null);
+  assert.equal(toDateInput(parseDateInput('2026-12-13')!), '2026-12-13');
+  assert.equal(toDateInput(parseDateInput('13.12.2026')!), '2026-12-13');
+  assert.equal(toDateInput(parseDateInput('2026.12.13.')!), '2026-12-13');
 });
 
 check('signals rank drills and give reasons', () => {

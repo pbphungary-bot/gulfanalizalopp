@@ -1,9 +1,10 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Field, H2, Row, Screen } from '../components/ui';
 import { deleteRangeSession, deleteRangeShot, getRangeSession, rangeShotsFor, setRangeShotExcluded, updateRangeSession } from '../db/range';
+import { parseDateInput, toDateInput } from '../domain/clubNumbers';
 import { clubGaps, ClubReport, CompareMetric, compareGroups, rangeReport, RangeShot, smashOf } from '../domain/range';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
@@ -113,7 +114,10 @@ export function RangeSessionScreen() {
   const [goal, setGoal] = useState('');
   const [notes, setNotes] = useState('');
   const [showShots, setShowShots] = useState(false);
-  useEffect(() => { if (data?.session) { setGoal(data.session.goal); setNotes(data.session.notes); } }, [data?.session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [dateText, setDateText] = useState('');
+  const [adding, setAdding] = useState<null | 'entry' | 'import'>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  useEffect(() => { if (data?.session) { setGoal(data.session.goal); setNotes(data.session.notes); setDateText(toDateInput(data.session.date)); if (data.shots.length === 0) setAdding('entry'); } }, [data?.session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data?.session) return <Screen><Body muted>…</Body></Screen>;
   const shots = data.shots;
@@ -131,18 +135,55 @@ export function RangeSessionScreen() {
       <Card>
         <H2>{t('rg.sessionOn', { date: date(data.session.date) })}</H2>
         <Field label={t('rg.goal')} value={goal} onChangeText={setGoal} placeholder={t('rg.goalPlaceholder')} />
+        <Field label={t('rg.dateLabel')} value={dateText} onChangeText={setDateText} placeholder="2026-12-13" />
         <Field label={t('rg.notes')} value={notes} onChangeText={setNotes} />
-        <Button label={t('rg.saveInfo')} variant="secondary" onPress={async () => { await updateRangeSession(id, goal.trim(), notes.trim()); reload(); }} />
+        <Button
+          label={t('rg.saveInfo')}
+          variant="secondary"
+          onPress={async () => {
+            const iso = parseDateInput(dateText);
+            if (!iso) { Alert.alert(t('rg.dateLabel'), t('rg.dateBad')); return; }
+            await updateRangeSession(id, goal.trim(), notes.trim(), iso);
+            reload();
+          }}
+        />
       </Card>
-
-      <RangeEntry sessionId={id} onSaved={reload} />
-      <RangeImport sessionId={id} onSaved={reload} />
 
       {report.length === 0 ? (
         <Card><Body muted>{t('rg.empty')}</Body></Card>
       ) : (
         <>
-          {report.map((r) => <ClubCard key={r.club} r={r} />)}
+          <Card>
+            <H2>{t('rg.summaryTitle')}</H2>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Body muted style={{ flex: 1, fontSize: 12 }}>{t('train.h.club')}</Body>
+              <Body muted style={{ flex: 0.8, fontSize: 12, textAlign: 'right' }}>{t('rg.h.shots')}</Body>
+              <Body muted style={{ flex: 1.2, fontSize: 12, textAlign: 'right' }}>{`${t('rg.m.carry')} (${unitLong})`}</Body>
+              <Body muted style={{ flex: 1.2, fontSize: 12, textAlign: 'right' }}>{t('rg.h.side')}</Body>
+              <Body muted style={{ flex: 1, fontSize: 12, textAlign: 'right' }}>{t('rg.m.smash')}</Body>
+            </Row>
+            {report.map((r) => (
+              <View key={r.club}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setExpanded(expanded === r.club ? null : r.club)}
+                  style={{ minHeight: 44, justifyContent: 'center', borderTopWidth: 1, borderTopColor: c.line }}
+                >
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <Text style={{ flex: 1, fontWeight: '800', color: c.text }}>{r.club}</Text>
+                    <Text style={{ flex: 0.8, textAlign: 'right', color: c.muted }}>{r.n}{r.excluded ? `/${r.n + r.excluded}` : ''}</Text>
+                    <Text style={{ flex: 1.2, textAlign: 'right', color: c.text, fontWeight: '700' }}>{num(lenNum(r.carryMedian), 0)}</Text>
+                    <Text style={{ flex: 1.2, textAlign: 'right', color: c.muted }}>
+                      {r.sideMean === null ? '\u2013' : `${r.sideMean < 0 ? t('rg.left') : t('rg.right')} ${num(Math.abs(lenNum(r.sideMean)), 0)}`}
+                    </Text>
+                    <Text style={{ flex: 1, textAlign: 'right', color: c.muted }}>{r.smash === null ? '\u2013' : num(r.smash, 2)}</Text>
+                  </Row>
+                </Pressable>
+                {expanded === r.club && <ClubCard r={r} />}
+              </View>
+            ))}
+            <Body muted style={{ fontSize: 12 }}>{t('rg.tapClubDetail')}</Body>
+          </Card>
           {gaps.length > 0 && (
             <Card>
               <H2>{t('rg.gapsTitle')}</H2>
@@ -186,6 +227,15 @@ export function RangeSessionScreen() {
           </Card>
         </>
       )}
+      <Card>
+        <H2>{t('rg.entryTitle')}</H2>
+        <Row style={{ gap: 8 }}>
+          <Button flex label={t('rg.addShotsBtn')} variant={adding === 'entry' ? 'primary' : 'secondary'} onPress={() => setAdding(adding === 'entry' ? null : 'entry')} />
+          <Button flex label={t('rg.importBtn')} variant={adding === 'import' ? 'primary' : 'secondary'} onPress={() => setAdding(adding === 'import' ? null : 'import')} />
+        </Row>
+      </Card>
+      {adding === 'entry' && <RangeEntry sessionId={id} onSaved={reload} />}
+      {adding === 'import' && <RangeImport sessionId={id} onSaved={reload} />}
       <Button label={t('rg.deleteSession')} variant="danger" onPress={remove} />
     </Screen>
   );

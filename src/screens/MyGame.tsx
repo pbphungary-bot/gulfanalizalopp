@@ -47,51 +47,30 @@ export function MyGame() {
 
       {view === 'overview' && data && (
         <>
-          {data.diag.roundsAnalyzed > 0 && (
-            <Card>
-              <H2>{t('mg.working')}</H2>
-              {CATS.filter((c) => data.diag.avgPerRound[c] > 0.05)
-                .sort((a, b) => data.diag.avgPerRound[b] - data.diag.avgPerRound[a])
-                .map((c) => (
-                  <Row key={c} style={{ justifyContent: 'space-between' }}>
-                    <Body>{t(`sg.${c}`)}</Body>
-                    <SgValue value={data.diag.avgPerRound[c]} />
-                  </Row>
-                ))}
-              {CATS.every((c) => data.diag.avgPerRound[c] <= 0.05) && <Body muted>{t('mg.nothingGaining')}</Body>}
-              <Body muted style={{ fontSize: 12 }}>{t('mg.keep')}</Body>
-
-              <H2>{t('mg.costing')}</H2>
-              {CATS.filter((c) => data.diag.avgPerRound[c] < -0.05)
-                .sort((a, b) => data.diag.avgPerRound[a] - data.diag.avgPerRound[b])
-                .map((c) => (
-                  <Row key={c} style={{ justifyContent: 'space-between' }}>
-                    <Body>{t(`sg.${c}`)}</Body>
-                    <SgValue value={data.diag.avgPerRound[c]} />
-                  </Row>
-                ))}
-              {CATS.every((c) => data.diag.avgPerRound[c] >= -0.05) && <Body muted>{t('mg.nothingCosting')}</Body>}
-              {data.diag.messages
-                .filter((m) => m.k === 'diag.weakBand')
-                .map((m, i) => (
-                  <Body key={i} muted style={{ fontSize: 12 }}>{tm(m)}</Body>
-                ))}
-              {!data.diag.hasEnoughData && <Body muted style={{ fontSize: 12 }}>{t('mg.littleData')}</Body>}
-              <Tiger5Section summary={data.tiger5} handicap={data.handicap} />
-            </Card>
-          )}
           <Card>
             <H2>{t('mg.sgPer', { n: data.diag.roundsAnalyzed || 0 })}</H2>
             {data.diag.roundsAnalyzed === 0 && <Body muted>{t('mg.playToSee')}</Body>}
-            {data.diag.roundsAnalyzed > 0 &&
-              CATS.map((c) => (
-                <Row key={c} style={{ justifyContent: 'space-between' }}>
-                  <Body>{t(`sg.${c}`)}</Body>
-                  <SgValue value={data.diag.avgPerRound[c]} />
-                </Row>
-              ))}
-            {!data.diag.hasEnoughData && data.diag.roundsAnalyzed > 0 && <Body muted>{t('mg.littleData')}</Body>}
+            {data.diag.roundsAnalyzed > 0 && (
+              <>
+                {CATS.map((c) => (
+                  <Row key={c} style={{ justifyContent: 'space-between' }}>
+                    <Body>{t(`sg.${c}`)}</Body>
+                    <SgValue value={data.diag.avgPerRound[c]} />
+                  </Row>
+                ))}
+                {data.diag.messages
+                  .filter((m) => m.k === 'diag.weakBand')
+                  .map((m, i) => (
+                    <Body key={i} muted style={{ fontSize: 12 }}>{tm(m)}</Body>
+                  ))}
+                {!data.diag.hasEnoughData && <Body muted style={{ fontSize: 12 }}>{t('mg.littleData')}</Body>}
+              </>
+            )}
           </Card>
+          <Card>
+            <Tiger5Section summary={data.tiger5} handicap={data.handicap} />
+          </Card>
+          <PuttingSection greens={data.greens} tee={data.tee} gir={data.gir} />
           <Card>
             <H2>{t('mg.drillSuccess')}</H2>
             {CATS.map((c) => {
@@ -105,7 +84,6 @@ export function MyGame() {
             })}
           </Card>
           <ProgressSection effects={data.effects} />
-          <PuttingSection greens={data.greens} tee={data.tee} gir={data.gir} />
         </>
       )}
     </Screen>

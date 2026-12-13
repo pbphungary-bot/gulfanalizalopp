@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Chip, ChipRow, H1, Screen } from '../components/ui';
 import type { Profile } from '../domain/types';
 import { useI18n } from '../i18n';
-import { ClubDistances } from './ClubDistances';
+import { ClubsOverview } from './ClubsOverview';
 import { Coach } from './Coach';
 import { Fitness } from './Fitness';
 import { RangeList } from './RangeList';
@@ -36,7 +36,7 @@ export function Training({ profile }: { profile: Profile }) {
             <Chip label={t('train.sessions')} selected={rangeView === 'sessions'} onPress={() => setRangeView('sessions')} />
             <Chip label={t('train.clubs')} selected={rangeView === 'clubs'} onPress={() => setRangeView('clubs')} />
           </ChipRow>
-          {rangeView === 'sessions' ? <RangeList /> : <ClubDistances />}
+          {rangeView === 'sessions' ? <RangeList /> : <ClubsOverview />}
         </>
       )}
 
