@@ -11,6 +11,7 @@ import type { RootStackParams, TabParams } from './src/navigation';
 import { AddCourse } from './src/screens/AddCourse';
 import { Coach } from './src/screens/Coach';
 import { Fitness } from './src/screens/Fitness';
+import { GymLibrary } from './src/screens/GymLibrary';
 import { DrillScreen } from './src/screens/Drill';
 import { Home } from './src/screens/Home';
 import { MyGame } from './src/screens/MyGame';
@@ -100,6 +101,7 @@ function Root() {
             </Stack.Screen>
             <Stack.Screen name="RangeSession" component={RangeSessionScreen} options={{ title: t('nav.range') }} />
             <Stack.Screen name="Drill" component={DrillScreen} options={{ title: t('nav.drill') }} />
+            <Stack.Screen name="GymLibrary" component={GymLibrary} options={{ title: t('nav.gymLibrary') }} />
           </Stack.Navigator>
         </NavigationContainer>
       )}

@@ -5,6 +5,8 @@ import { useI18n } from '../i18n';
 import { BODY_AREAS, BodyArea, FAULTS, Fault, GYM_WISHES, GymWish, Handedness, Profile, SgCategory } from '../domain/types';
 
 const CATS: SgCategory[] = ['tee', 'approach', 'short', 'putting'];
+const EQUIP: NonNullable<Profile['equipment']>[number][] = ['band', 'dumbbell', 'gym'];
+const LEVELS: (1 | 2 | 3)[] = [1, 2, 3];
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -87,6 +89,20 @@ export function ProfileForm({ initial, submitLabel, onSubmit }: { initial: Profi
         <ChipRow>
           {GYM_WISHES.map((w: GymWish) => (
             <Chip key={w} label={t(`prof.wish.${w}`)} selected={!!p.gymWishes?.includes(w)} onPress={() => setP({ ...p, gymWishes: toggle(p.gymWishes, w) })} />
+          ))}
+        </ChipRow>
+        <H2>{t('prof.equip')}</H2>
+        <Body muted>{t('prof.equipHint')}</Body>
+        <ChipRow>
+          {EQUIP.map((e) => (
+            <Chip key={e} label={t(`prof.equip.${e}`)} selected={!!p.equipment?.includes(e)} onPress={() => setP({ ...p, equipment: toggle(p.equipment, e) })} />
+          ))}
+        </ChipRow>
+        <H2>{t('prof.level')}</H2>
+        <Body muted>{t('prof.levelHint')}</Body>
+        <ChipRow>
+          {LEVELS.map((l) => (
+            <Chip key={l} label={t(`gym.level.${l}`)} selected={p.gymLevel === l} onPress={() => setP({ ...p, gymLevel: p.gymLevel === l ? null : l })} />
           ))}
         </ChipRow>
         <H2>{t('prof.injuries')}</H2>

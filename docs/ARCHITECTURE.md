@@ -34,7 +34,7 @@ Database `golf.db` on the device. Tables from `db/index.ts`: `kv`, `rounds`, `sh
 | `range_sessions` | `date`, `goal`, `notes` |
 | `range_shots` | `session_id`, `club`, `grp` (group label), `carry`, `total`, `side`, `club_speed`, `ball_speed`, `smash`, `path`, `face`, `backspin`, `sidespin`, `launch`, `excluded` (mishit set aside, reversible) |
 
-**Profile** (`kv` key `profile`, type `Profile` in `domain/types.ts`): name, handicap, target handicap, practice and gym days, practice minutes, equipment toggles, and optional self-reported fields: `handedness`, `weaknesses` (categories), `faults`, `gymWishes`, `injuries`. A missing optional field means "not told", never a default answer.
+**Profile** (`kv` key `profile`, type `Profile` in `domain/types.ts`): name, handicap, target handicap, practice and gym days, practice minutes, equipment toggles, and optional self-reported fields: `handedness`, `weaknesses` (categories), `faults`, `gymWishes`, `injuries`, `equipment` (bands, dumbbells, full gym), `gymLevel` (1 to 3). A missing optional field means "not told", never a default answer.
 
 **Migrations.** Changing stored data needs a one-time, transactional migration with a `kv` flag (see `migrateToMetres`) or a check-then-ALTER (see `addShotDetailColumns`). Never delete or rewrite user data silently.
 
@@ -94,10 +94,10 @@ Database `golf.db` on the device. Tables from `db/index.ts`: `kv`, `rounds`, `sh
    All thresholds are in `SIGNAL_RULES`. They are rules of thumb, not validated norms.
 3. **Drills** are tagged with faults (`Fault`) and result patterns (`Pattern`). `rankDrills` puts drills that answer a signal first (within the day's category; a named fault may use any category) and keeps the weekly rotation for the rest. Each pick stores its reason in the session (`drillWhy`), shown on the card as "Why this drill".
 4. **Allocation:** practice time follows where strokes are lost, eased where drill results are good (`mastery`). With no rounds yet, self-named weaknesses add a small weight and the plan says so; once rounds exist the data decides.
-5. **Gym:** the weekly rotation of strength, power and mobility starts with the player's wishes and the template linked to named faults (`FAULT_GYM`). Injuries add a caution note only.
+5. **Gym:** the weekly rotation of strength, power and mobility starts with the player's wishes (`WISH_GYM`) and the template linked to named faults (`FAULT_GYM`). The exercises of each workout come from `gymSession` in `domain/gym.ts`: the library (`domain/gymLibrary.ts`) is filtered by equipment (profile `equipment`; not told: the Gym switch, on = full gym), by sore areas (an exercise whose `avoid` areas the player marked is left out) and by `gymLevel`; then one exercise per movement slot is taken by score (wishes and named faults add points, the original 16 exercises a small bonus so history carries on), plus one for a named wish or fault, plus a mobility exercise when the player plans one gym day a week. The pick is deterministic. Injuries never lead to treatment advice; besides leaving exercises out they add a caution note.
 6. **Honesty rules:** the coach is rules-based, not AI. A reason is shown only when the player's own data or words support it. No reason is invented.
 
-**Drill card** (`components/Cards.tsx`): goal, what it works on, setup, steps, dose (`sets × reps`, minutes), success rule, why suggested, then the log button. **Gym card:** linked faults, setup, how, success and a reason from the player's own words (`gymWhy`); exercises without written text show their dose only. Side plank is logged in seconds.
+**Drill card** (`components/Cards.tsx`): goal, what it works on, setup, steps, dose (`sets × reps`, minutes), success rule, why suggested, then the log button. **Gym card:** equipment and level, muscles worked, linked faults, setup, how, success, areas that take it out of the plan, and a reason from the player's own words (`gymWhy`: back care, sore back, named fault, gym wish; or the one-gym-day note). Holds and carries are logged in seconds. Fitness > Browse all exercises (`screens/GymLibrary.tsx`) lists the whole library with filters.
 
 ## 9. Profile and safety
 
@@ -113,13 +113,13 @@ npx expo export --platform android --output-dir <tmp>
 bash tools/run_checks.sh  # logic checks, no network needed
 ```
 
-`tools/run_checks.sh` compiles `tools/checks/logic.test.ts` with the project's TypeScript and runs it with node. It covers: backup validation; greens in regulation and tee misses; weakness ranking and trend rule; range import (units, direction letters, missing values, exclusions, comparison); range trends by week (week start, mishits left out, missing is not zero, minimum shots, change); signals, drill ranking and reasons; before/after per drill; text for every drill and gym card in both languages; the strokes-gained tables (a hole's gains add up to expected minus score). **Not covered:** screens, SQL against a real database, the metres migration, course totals (`tools/golfigo_extract.py` checks those when a course is added).
+`tools/run_checks.sh` compiles `tools/checks/logic.test.ts` with the project's TypeScript and runs it with node. It covers: backup validation; greens in regulation and tee misses; weakness ranking and trend rule; range import (units, direction letters, missing values, exclusions, comparison); range trends by week (week start, mishits left out, missing is not zero, minimum shots, change); signals, drill ranking and reasons; before/after per drill; text for every drill and gym card in both languages; gym library tags and the planner's filtering (equipment, injury, level, wishes, one-day rule, original lists kept); the strokes-gained tables (a hole's gains add up to expected minus score). **Not covered:** screens, SQL against a real database, the metres migration, course totals (`tools/golfigo_extract.py` checks those when a course is added).
 
 ## 11. Adding things
 
 - **A course:** `CLAUDE.md` section 6 and `tools/golfigo_extract.py`.
 - **A drill:** add it to `DRILLS` with tags, dose and `steps`; add `name`, `goal`, `step.N`, `rule`, `setup` in `en.ts` and `hu.ts`; run the checks (they fail if any text is missing).
-- **A gym exercise:** add it to a template in `gym.ts` (faults in `EX_FAULTS`); add its name, and optionally `setup`, `how`, `success`, in both languages.
+- **A gym exercise:** add a row to `GYM_LIBRARY` in `gymLibrary.ts` (workout type, pattern, equipment, load kind, level, dose like `3x8-10e`, muscles, goals, faults, areas to avoid, kg step); add its card (name, setup, how, success) to both `EN` and `HU` in `src/i18n/gym.ts`. Never rename or remove an id that may have logged sets. Run the checks.
 - **A signal:** add the rule to `findSignals` with its reason key `sig.*` in both languages, and a check.
 - **A table:** see section 4 (backup).
 - **New baseline numbers:** replace the CSV files, run `python3 -I tools/make_baseline.py`, update `SG_BASELINE` and the source line in section 5.

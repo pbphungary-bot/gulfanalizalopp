@@ -24,7 +24,7 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 
 **Migrations.** Changing stored data needs a one-time, transactional migration with a kv flag, like `migrateToMetres` in `src/db/index.ts`. Never delete or rewrite user data silently. Old saved plans hold plain text, so keep reading them.
 
-**Text.** Every visible string is a key in `src/i18n/en.ts` or `src/i18n/courses.ts`. English is the source. Hungarian must have the same keys (the types enforce it). Decimal comma in Hungarian. Stored coach messages are language-neutral `Msg` objects, translated when shown; never store translated text.
+**Text.** Every visible string is a key in `src/i18n/en.ts`, `src/i18n/courses.ts` or `src/i18n/gym.ts` (gym exercise cards). English is the source. Hungarian must have the same keys (the types enforce it). Decimal comma in Hungarian. Stored coach messages are language-neutral `Msg` objects, translated when shown; never store translated text.
 
 **Honest analytics.**
 - Every reason the coach shows (`Msg` keys `sig.*`, `gymwhy.*`, `plan.*`) must come from the player's own data or the player's own words. When nothing supports a reason, show none. Thresholds live in `SIGNAL_RULES` (`src/domain/signals.ts`) and are rules of thumb; do not describe them as validated. Before/after comparisons (`progress.ts`) never claim the drill caused the change.
@@ -41,7 +41,7 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 
 **Lies.** `tee, fairway, firstcut, rough, fringe, sand, recovery, green, holed, penalty`. `recovery` means trouble (trees, bad lie, forced sideways play); it is not a chip. A chip is a short shot from near the green from any lie. Short-game shots are chip, pitch, flop and bump and run; they are different shots, so the player marks the type (`kind`, optional, offered for non-putter shots off the green within about 50 yards) and the stats count them apart. Shots without a type inside 30 yards still count as short game and are shown as unmarked. A putt is only a shot that starts on the `green`: a putter shot from the fringe or elsewhere off the green is counted separately and never in putts per hole. Strokes-gained values exist for every lie; first cut, fringe, recovery and penalty have no table column and use fixed offsets on top of the fairway values.
 
-**Profile.** One profile, edited in `ProfileForm` (first run and Home > Profile and backup). Self-reported fields (`weaknesses`, `faults`, `gymWishes`, `injuries`, `handedness`) are optional; missing means "not told". The coach uses self-named weaknesses only while there are no rounds, and says so. Injuries only add a caution note; never prescribe through pain or give medical advice.
+**Profile.** One profile, edited in `ProfileForm` (first run and Home > Profile and backup). Self-reported fields (`weaknesses`, `faults`, `gymWishes`, `injuries`, `handedness`) are optional; missing means "not told". The coach uses self-named weaknesses only while there are no rounds, and says so. Injuries add a caution note and leave out gym exercises that load that area; never prescribe through pain or give medical advice. `equipment` and `gymLevel` are optional too (not told: the Gym switch decides the kit, no exercise is hidden by level).
 
 **Backup.** `BACKUP_TABLES` in `src/domain/backup.ts` lists every table that is saved. **A new table must be added there, to `src/db/backup.ts` (its `ensure…` call) and to `docs/ARCHITECTURE.md`.** Restore replaces the device data in one transaction. Built-in courses are not saved.
 

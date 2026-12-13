@@ -31,18 +31,22 @@ export function DrillDetail({ drill, why, children }: { drill: Drill; why?: Msg;
   );
 }
 
-/** Gym exercise details. Exercises without written setup text show only their dose. */
-export function GymDetail({ ex, profile }: { ex: GymExercise; profile: Profile | null }) {
+/** Gym exercise details: tags, setup, how, success, and why it is in the plan. */
+export function GymDetail({ ex, profile, extra }: { ex: GymExercise; profile: Profile | null; extra?: Msg }) {
   const { c } = useTheme();
   const { t, tm } = useI18n();
   const has = (k: string) => t(k) !== k;
-  const why = profile ? gymWhy(ex, profile) : null;
+  const why = extra ?? (profile ? gymWhy(ex, profile) : null);
+  const tags = `${t(`gym.equip.${ex.equip}`)} · ${t(`gym.level.${ex.level}`)}`;
   return (
     <>
+      <Body muted style={{ fontSize: 13 }}>{tags}</Body>
+      <Labeled label={t('gym.cardTags')}>{ex.muscles.map((m) => t(`gym.muscle.${m}`)).join(', ')}</Labeled>
       {ex.faults.length > 0 && <Labeled label={t('gym.cardFaults')}>{ex.faults.map((f) => t(`fault.${f}`)).join(', ')}</Labeled>}
       {has(`gym.ex.${ex.id}.setup`) && <Labeled label={t('gym.cardSetup')}>{t(`gym.ex.${ex.id}.setup`)}</Labeled>}
       {has(`gym.ex.${ex.id}.how`) && <Labeled label={t('gym.cardHow')}>{t(`gym.ex.${ex.id}.how`)}</Labeled>}
       {has(`gym.ex.${ex.id}.success`) && <Labeled label={t('gym.cardSuccess')}>{t(`gym.ex.${ex.id}.success`)}</Labeled>}
+      {ex.avoid.length > 0 && <Body muted style={{ fontSize: 13 }}>{t('gym.cardAvoid')}: {ex.avoid.map((a) => t(`body.${a}`)).join(', ')}</Body>}
       {why && <Text style={{ color: c.accent, fontSize: 14 }}>{t('gym.cardWhy')}: {tm(why)}</Text>}
     </>
   );

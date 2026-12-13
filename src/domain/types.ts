@@ -54,6 +54,10 @@ export interface Profile {
   gymWishes?: GymWish[];
   /** Swing or contact faults the player says they have. Self-reported; drills and gym work are tagged by these. */
   faults?: Fault[];
+  /** Training kit the player has, besides bodyweight. Missing means "not told": the Gym switch decides (on = full gym, off = bodyweight). */
+  equipment?: ('band' | 'dumbbell' | 'gym')[];
+  /** Gym experience: 1 beginner, 2 intermediate, 3 advanced. Missing means "not told": easier exercises are preferred, none are hidden. */
+  gymLevel?: 1 | 2 | 3 | null;
 }
 
 export const FAULTS = ['heel', 'toe', 'thin', 'fat', 'openFace', 'closedFace', 'outToIn', 'earlyExt', 'slide', 'overSwing', 'limitedTurn', 'lowSpeed', 'backStrain'] as const;
@@ -66,7 +70,7 @@ export type DrillTag = Fault | Pattern;
 export type Handedness = 'right' | 'left';
 export const BODY_AREAS = ['neck', 'shoulder', 'elbow', 'wrist', 'back', 'hip', 'knee', 'ankle'] as const;
 export type BodyArea = (typeof BODY_AREAS)[number];
-export const GYM_WISHES = ['strength', 'power', 'mobility', 'backCare'] as const;
+export const GYM_WISHES = ['strength', 'power', 'mobility', 'backCare', 'hipMobility', 'glutes', 'core', 'shoulders', 'balance'] as const;
 export type GymWish = (typeof GYM_WISHES)[number];
 
 export const DEFAULT_PROFILE: Profile = {

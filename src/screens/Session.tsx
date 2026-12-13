@@ -6,7 +6,7 @@ import { Body, Button, Card, H1, H2, Screen } from '../components/ui';
 import { getPlan } from '../db';
 import { sessionTitle } from '../domain/coach';
 import { DRILL_BY_ID } from '../domain/drills';
-import { GYM_TEMPLATES, prescription } from '../domain/gym';
+import { gymSession, prescription } from '../domain/gym';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
 import { getProfile } from '../db';
@@ -20,7 +20,7 @@ export function Session() {
   const { data: plan } = useLoad(getPlan);
   const { data: profile } = useLoad(getProfile);
   const sessions = plan?.sessions.filter((s) => s.day === params.dayIndex) ?? [];
-  const mobility = GYM_TEMPLATES.mobility.exercises;
+  const mobility = gymSession('mobility', profile ?? null).map((x) => x.ex);
 
   return (
     <Screen>
@@ -41,10 +41,10 @@ export function Session() {
           {s.kind === 'gym' && s.gymTemplate && (
             <>
               <Body>{t(`gym.tpl.${s.gymTemplate}.note`)}</Body>
-              {GYM_TEMPLATES[s.gymTemplate].exercises.map((e) => (
+              {gymSession(s.gymTemplate, profile ?? null).map(({ ex: e, extra }) => (
                 <Card key={e.id}>
                   <H2>{t(`gym.ex.${e.id}`)} · {prescription(e, t)}</H2>
-                  <GymDetail ex={e} profile={profile ?? null} />
+                  <GymDetail ex={e} profile={profile ?? null} extra={extra} />
                 </Card>
               ))}
               <Body muted>{t('gym.safety')}</Body>

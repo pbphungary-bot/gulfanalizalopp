@@ -1,74 +1,94 @@
-import type { Fault, Msg, Profile, TFn } from './types';
+import type { Fault, GymWish, Msg, Profile, TFn } from './types';
+import { EQUIPMENT, Equipment, GYM_LIBRARY, GymExercise, GymTemplateKey, Pattern } from './gymLibrary';
 
-export type GymTemplateKey = 'strength' | 'power' | 'mobility';
-export type LoadKind = 'weight' | 'band' | 'bodyweight';
+export { EQUIPMENT, GYM_BY_ID, GYM_LIBRARY, MUSCLES } from './gymLibrary';
+export type { Equipment, GymExercise, GymTemplateKey, Level, LoadKind, Muscle, Pattern } from './gymLibrary';
 
-/** Names live in the translation files under gym.ex.<id>; template titles under gym.tpl.<key>. */
-export interface GymExercise {
-  id: string;
-  sets: number;
-  repsLow: number;
-  repsHigh: number;
-  perSide: boolean;
-  kind: LoadKind;
-  /** Smallest sensible jump in kg when adding weight */
-  step: number;
-  /** Hold time in seconds instead of repetitions */
-  unit?: 'sec';
-  /** Golf faults this exercise is linked to */
-  faults: Fault[];
-}
+export const GYM_TEMPLATE_KEYS: GymTemplateKey[] = ['strength', 'power', 'mobility'];
 
-const EX_FAULTS: Record<string, Fault[]> = {
-  'hip-9090': ['earlyExt', 'limitedTurn'],
-  'hip-thrust': ['earlyExt', 'slide'],
-  thoracic: ['limitedTurn'],
-  'mb-throw': ['lowSpeed'],
-  woodchop: ['lowSpeed'],
-  landmine: ['lowSpeed'],
-  'box-jump': ['lowSpeed'],
-  'dead-bug': ['backStrain'],
-  'side-plank': ['backStrain'],
-  pallof: ['backStrain'],
+/** One slot per movement pattern keeps each workout balanced. */
+const SLOTS: Record<GymTemplateKey, Pattern[]> = {
+  strength: ['squat', 'hinge', 'glute', 'lunge', 'pull', 'antiRot'],
+  power: ['throw', 'jump', 'rotation', 'rotation'],
+  mobility: ['tspine', 'hip', 'shoulder', 'ankle', 'core', 'core'],
 };
 
-function ex(
-  id: string, sets: number, repsLow: number, repsHigh: number,
-  kind: LoadKind, step = 0, perSide = false,
-): GymExercise {
-  return { id, sets, repsLow, repsHigh, perSide, kind, step, faults: EX_FAULTS[id] ?? [], ...(id === 'side-plank' ? { unit: 'sec' as const } : {}) };
+/** The exercises the first gym version had. Kept first when nothing else decides, so logged history carries on. */
+const ORIGINAL = new Set([
+  'squat', 'rdl', 'hip-thrust', 'split-squat', 'row', 'pallof', 'mb-throw', 'box-jump', 'woodchop', 'landmine',
+  'thoracic', 'hip-9090', 'shoulder-car', 'ankle-rocks', 'dead-bug', 'side-plank',
+]);
+
+export type GymProfile = Pick<Profile, 'faults' | 'gymWishes' | 'injuries' | 'equipment' | 'gymLevel' | 'hasGym' | 'gymDaysPerWeek'>;
+
+/** The kit the player has. Not told: the Gym switch decides (on = full gym, off = bodyweight only). */
+export function playerEquipment(p: Partial<GymProfile> | null): Equipment[] {
+  if (p?.equipment) return ['none', ...p.equipment];
+  return p?.hasGym === false ? ['none'] : [...EQUIPMENT];
 }
 
-export const GYM_TEMPLATES: Record<GymTemplateKey, { exercises: GymExercise[] }> = {
-  strength: {
-    exercises: [
-      ex('squat', 3, 6, 8, 'weight', 2.5),
-      ex('rdl', 3, 8, 10, 'weight', 2.5),
-      ex('hip-thrust', 3, 8, 10, 'weight', 2.5),
-      ex('split-squat', 3, 8, 10, 'weight', 2, true),
-      ex('row', 3, 10, 12, 'weight', 2, true),
-      ex('pallof', 3, 10, 12, 'band', 0, true),
-    ],
-  },
-  power: {
-    exercises: [
-      ex('mb-throw', 3, 6, 6, 'weight', 1, true),
-      ex('box-jump', 3, 4, 4, 'bodyweight'),
-      ex('woodchop', 3, 8, 10, 'weight', 2.5, true),
-      ex('landmine', 3, 6, 8, 'weight', 2.5, true),
-    ],
-  },
-  mobility: {
-    exercises: [
-      ex('thoracic', 2, 10, 10, 'bodyweight', 0, true),
-      ex('hip-9090', 2, 10, 10, 'bodyweight', 0, true),
-      ex('shoulder-car', 2, 5, 5, 'bodyweight', 0, true),
-      ex('ankle-rocks', 2, 10, 10, 'bodyweight', 0, true),
-      ex('dead-bug', 3, 8, 8, 'bodyweight', 0, true),
-      ex('side-plank', 3, 30, 30, 'bodyweight', 0, true),
-    ],
-  },
-};
+/** A full gym has bands and dumbbells too. */
+export function canDo(e: GymExercise, kit: readonly Equipment[]): boolean {
+  return e.equip === 'none' || kit.includes(e.equip) || kit.includes('gym');
+}
+
+/** Left out when it loads an area the player marked as sore, or is harder than the level they gave. */
+export function fitsProfile(e: GymExercise, p: Partial<GymProfile> | null): boolean {
+  if (!canDo(e, playerEquipment(p))) return false;
+  if (e.avoid.some((a) => p?.injuries?.includes(a))) return false;
+  if (p?.gymLevel && e.level > p.gymLevel) return false;
+  return true;
+}
+
+/** How well an exercise matches what the player said. Only their own words add points. */
+export function gymScore(e: GymExercise, p: Partial<GymProfile> | null): number {
+  let s = 0;
+  s += 2 * e.goals.filter((g) => p?.gymWishes?.includes(g)).length;
+  s += 2 * e.faults.filter((f) => p?.faults?.includes(f)).length;
+  if (e.faults.includes('backStrain') && p?.injuries?.includes('back')) s += 2;
+  if (e.cat !== 'mobility') s += 0.25 * EQUIPMENT.indexOf(e.equip); // use the loading kit they have
+  if (ORIGINAL.has(e.id)) s += 1;
+  s -= p?.gymLevel ? 0.3 * (p.gymLevel - e.level) : 0.5 * (e.level - 1);
+  return s;
+}
+
+export interface GymPick {
+  ex: GymExercise;
+  /** Why it was added beyond the normal workout (only for the one-gym-day extra) */
+  extra?: Msg;
+}
+
+/**
+ * Today's exercises for a workout type, chosen from the library by the player's profile:
+ * kit, sore areas and level filter; gym wishes and named faults rank. One exercise per movement slot,
+ * plus one that targets a named wish or fault. With one gym day a week, a mobility exercise is added.
+ * Deterministic, so the same profile always gets the same list and weights can progress week to week.
+ */
+export function gymSession(template: GymTemplateKey, p: Partial<GymProfile> | null): GymPick[] {
+  const ranked = (cat: GymTemplateKey) =>
+    GYM_LIBRARY.map((e, i) => ({ e, i, s: gymScore(e, p) }))
+      .filter((r) => r.e.cat === cat && fitsProfile(r.e, p))
+      .sort((a, b) => b.s - a.s || a.i - b.i)
+      .map((r) => r.e);
+  const pool = ranked(template);
+  const picked: GymExercise[] = [];
+  const take = (e: GymExercise | undefined) => { if (e) picked.push(e); return !!e; };
+  let missing = 0;
+  for (const slot of SLOTS[template]) {
+    if (!take(pool.find((e) => e.pattern === slot && !picked.includes(e)))) missing++;
+  }
+  for (; missing > 0; missing--) take(pool.find((e) => !picked.includes(e)));
+  // One more for what the player asked for, if the slots did not already cover it
+  const named = (e: GymExercise) => e.goals.some((g) => p?.gymWishes?.includes(g)) || e.faults.some((f) => p?.faults?.includes(f));
+  const fresh = (e: GymExercise) => !picked.includes(e) && named(e);
+  take(pool.find((e) => fresh(e) && !picked.some((q) => q.pattern === e.pattern)) ?? pool.find(fresh));
+  const out: GymPick[] = picked.map((ex) => ({ ex }));
+  if (p?.gymDaysPerWeek === 1 && template !== 'mobility') {
+    const mob = ranked('mobility')[0];
+    if (mob) out.push({ ex: mob, extra: { k: 'gymwhy.oneDay' } });
+  }
+  return out;
+}
 
 /** "3 × 6–8", with "each side" where it applies. */
 export function prescription(e: GymExercise, t: TFn): string {
@@ -78,7 +98,7 @@ export function prescription(e: GymExercise, t: TFn): string {
 }
 
 /**
- * Why an exercise is in the plan: only the player's own words (named faults, back care, a sore back).
+ * Why an exercise is in the plan: only the player's own words (named faults, gym wishes, a sore back).
  * Returns null when nothing the player said ties to it, so no reason is invented.
  */
 export function gymWhy(e: GymExercise, profile: Pick<Profile, 'faults' | 'gymWishes' | 'injuries'>): Msg | null {
@@ -86,6 +106,8 @@ export function gymWhy(e: GymExercise, profile: Pick<Profile, 'faults' | 'gymWis
     if (profile.gymWishes?.includes('backCare')) return { k: 'gymwhy.backCare' };
     if (profile.injuries?.includes('back')) return { k: 'gymwhy.backSore' };
   }
-  const hit = e.faults.find((f) => profile.faults?.includes(f));
-  return hit ? { k: 'gymwhy.fault', p: { fault: { k: `fault.${hit}` } } } : null;
+  const hit: Fault | undefined = e.faults.find((f) => profile.faults?.includes(f));
+  if (hit) return { k: 'gymwhy.fault', p: { fault: { k: `fault.${hit}` } } };
+  const wish: GymWish | undefined = e.goals.find((g) => profile.gymWishes?.includes(g));
+  return wish ? { k: 'gymwhy.wish', p: { wish: { k: `prof.wish.${wish}` } } } : null;
 }
