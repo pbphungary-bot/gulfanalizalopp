@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, useScrollToTop, useScrollToView } from '../components/ui';
 import { Collapsible } from '../components/Collapsible';
+import { Scoreboard } from '../components/Scoreboard';
 import { roundBoard } from '../domain/roundBoard';
 import { holeHistory, type PastRound } from '../domain/holeHistory';
 import { teeStyle } from '../domain/teeColors';
@@ -290,24 +291,24 @@ export function RoundScreen() {
 
   return (
     <Screen>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <H1>{t('round.hole', { n: hole })}</H1>
+        {planned && plan ? (
+          (() => {
+            const ts = teeStyle(plan.tee.color, c.bg);
+            const info = t('course.holeInfo', { par: planned.par, si: planned.si, len: len(planned.length) });
+            return (
+              <View
+                style={{ backgroundColor: ts.bg, borderRadius: 12, paddingHorizontal: space.md, paddingVertical: 6, borderWidth: ts.outline ? 2 : 0, borderColor: ts.outline ?? undefined, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 }}
+                accessibilityLabel={`${t(`tee.${plan.tee.color}`)}: ${info}`}
+              >
+                <Text style={{ color: ts.fg, fontWeight: '800', fontSize: 14 }}>{info}</Text>
+              </View>
+            );
+          })()
+        ) : null}
       </Row>
-      {planned && plan ? (
-        (() => {
-          const ts = teeStyle(plan.tee.color, c.bg);
-          return (
-            <View
-              style={{ alignSelf: 'flex-start', backgroundColor: ts.bg, borderRadius: 12, paddingHorizontal: space.md, paddingVertical: 6, borderWidth: ts.outline ? 2 : 0, borderColor: ts.outline ?? undefined, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 }}
-              accessibilityLabel={`${t(`tee.${plan.tee.color}`)}: ${t('course.holeInfo', { par: planned.par, si: planned.si, len: len(planned.length) })}`}
-            >
-              <Text style={{ color: ts.fg, fontWeight: '800', fontSize: 16 }}>{t('course.holeInfo', { par: planned.par, si: planned.si, len: len(planned.length) })}</Text>
-            </View>
-          );
-        })()
-      ) : planned ? (
-        <Body muted>{t('course.holeInfo', { par: planned.par, si: planned.si, len: len(planned.length) })}</Body>
-      ) : (
+      {!planned && (
         <ChipRow>
           {([3, 4, 5] as const).map((p) => (
             <Chip key={p} label={t('round.par', { n: p })} selected={holePar === p} onPress={() => setPar(p)} />
@@ -315,38 +316,22 @@ export function RoundScreen() {
         </ChipRow>
       )}
 
-      <Card style={{ paddingVertical: space.md }}>
-        {board.thru === 0 ? (
-          <Body muted>{t('board.scoreFirst')}</Body>
-        ) : (
-          <>
-            <Row style={{ justifyContent: 'space-around' }}>
-              {[
-                { label: t('board.today'), value: board.toPar === null ? '\u2013' : signed(board.toPar), color: board.toPar === null ? c.text : board.toPar < 0 ? c.good : board.toPar > 0 ? c.bad : c.text },
-                { label: t('board.thru'), value: String(board.thru), color: c.text },
-                { label: t('board.total'), value: String(board.strokes), color: c.text },
-              ].map((x) => (
-                <View key={x.label} style={{ alignItems: 'center', minWidth: 80 }}>
-                  <Text style={{ color: c.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>{x.label}</Text>
-                  <Text style={{ color: x.color, fontSize: 34, fontWeight: '800' }}>{x.value}</Text>
-                </View>
-              ))}
-            </Row>
-            <Row style={{ justifyContent: 'space-around', marginTop: space.sm }}>
-              {[
-                { label: t('board.fw'), value: board.fairways ? `${board.fairways.hit}/${board.fairways.of}` : t('board.none') },
-                { label: t('board.gir'), value: board.gir ? `${board.gir.hit}/${board.gir.of}` : t('board.none') },
-                { label: t('board.putts'), value: board.puttsPerHole === null ? t('board.none') : num(board.puttsPerHole, 1) },
-              ].map((x) => (
-                <View key={x.label} style={{ alignItems: 'center', minWidth: 80 }}>
-                  <Text style={{ color: c.muted, fontSize: 11 }}>{x.label}</Text>
-                  <Text style={{ color: c.text, fontSize: 16, fontWeight: '700' }}>{x.value}</Text>
-                </View>
-              ))}
-            </Row>
-          </>
-        )}
-      </Card>
+      {board.thru === 0 ? (
+        <Card><Body muted>{t('board.scoreFirst')}</Body></Card>
+      ) : (
+        <Scoreboard
+          top={[
+            { label: t('board.today'), value: board.toPar === null ? '\u2013' : signed(board.toPar), red: board.toPar !== null && board.toPar < 0 },
+            { label: t('board.thru'), value: String(board.thru) },
+            { label: t('board.total'), value: String(board.strokes) },
+          ]}
+          bottom={[
+            { label: t('board.fw'), value: board.fairways ? `${board.fairways.hit}/${board.fairways.of}` : t('board.none') },
+            { label: t('board.gir'), value: board.gir ? `${board.gir.hit}/${board.gir.of}` : t('board.none') },
+            { label: t('board.putts'), value: board.puttsPerHole === null ? t('board.none') : num(board.puttsPerHole, 1) },
+          ]}
+        />
+      )}
 
       <View accessibilityLabel={t('round.holesStrip')}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }}>
