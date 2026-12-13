@@ -2,7 +2,8 @@ declare function require(name: string): any;
 const assert = require('node:assert/strict');
 import { buildWeeklyPlan, diagnose } from './src/domain/coach';
 import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
-import { DRILLS, drillText } from './src/domain/drills';
+import { DIAGRAMS, SHAPE_KINDS } from './src/domain/drillDiagrams';
+import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
 import { summarizeGir, summarizeTee } from './src/domain/greens';
@@ -334,6 +335,27 @@ check('strokes gained baseline tables', () => {
   ];
   const sum = hole.map((s) => shotStrokesGained(s).sg).reduce((a, b) => a + b);
   assert.ok(Math.abs(sum - (expectedStrokes('tee', 380 * yd) - 4)) < 1e-9);   // gains add up to expected minus score
+});
+
+check('drill setup diagrams', () => {
+  const noLayout = ['tee-hip-wall', 'tee-slow-tempo', 'app-stable-base'];
+  const ids = DRILLS.map((d) => d.id);
+  for (const id of Object.keys(DIAGRAMS)) assert.ok(ids.includes(id), `unknown drill ${id}`);
+  for (const id of ids) assert.equal(!!DIAGRAMS[id], !noLayout.includes(id), `diagram presence for ${id}`);
+  const keys = new Set(Object.keys(en));
+  for (const [id, shapes] of Object.entries(DIAGRAMS)) {
+    for (const s of shapes) {
+      assert.ok(SHAPE_KINDS.includes(s.k), `${id} kind ${s.k}`);
+      for (const v of [s.x, s.y, s.x2, s.y2]) assert.ok(v === undefined || (v >= 0 && v <= 100), `${id} coordinate`);
+      if (s.k === 'stick' || s.k === 'line' || s.k === 'arrow') assert.ok(s.x2 !== undefined && s.y2 !== undefined, `${id} end point`);
+      if (s.label) { assert.ok(keys.has(s.label), `${id} label key ${s.label}`); assert.ok(s.label in hu, `${id} hu ${s.label}`); }
+    }
+  }
+  // A labelled distance must come from a number the drill really has
+  const t = makeT('en');
+  for (const d of DRILLS) for (const s of DIAGRAMS[d.id] ?? []) {
+    if (s.p) assert.ok(drillText(d, t, 'metric').setup.length > 0 && JSON.stringify(drillNums(d)).includes(`"${s.p}"`), `${d.id} number ${s.p}`);
+  }
 });
 
 console.log(`${n} checks passed`);
