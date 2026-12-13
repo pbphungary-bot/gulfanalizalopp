@@ -6,7 +6,7 @@ import { DIAGRAMS, SHAPE_KINDS } from './src/domain/drillDiagrams';
 import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
-import { summarizeGir, summarizeTee } from './src/domain/greens';
+import { greenSectionsWithData, summarizeGir, summarizeGreens, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
 import { buildCarryTable, suggestClub } from './src/domain/clubSuggest';
 import { clubNumbers, parseDateInput, toDateInput } from './src/domain/clubNumbers';
@@ -356,6 +356,14 @@ check('drill setup diagrams', () => {
   for (const d of DRILLS) for (const s of DIAGRAMS[d.id] ?? []) {
     if (s.p) assert.ok(drillText(d, t, 'metric').setup.length > 0 && JSON.stringify(drillNums(d)).includes(`"${s.p}"`), `${d.id} number ${s.p}`);
   }
+});
+
+check('My Game sections show data only when recorded', () => {
+  const none = greenSectionsWithData(summarizeGreens([]), summarizeTee([]), summarizeGir([]));
+  assert.deepEqual(none, { tee: false, approach: false, around: false, putting: false });
+  const tee = greenSectionsWithData(summarizeGreens([]), summarizeTee([S({ endLie: 'rough', missDir: 'short' })]), summarizeGir([]));
+  assert.equal(tee.tee, true);
+  assert.equal(tee.putting, false);
 });
 
 console.log(`${n} checks passed`);

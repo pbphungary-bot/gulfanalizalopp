@@ -83,6 +83,8 @@ Database `golf.db` on the device. Tables from `db/index.ts`: `kv`, `rounds`, `sh
 
 Drill setup pictures: `src/domain/drillDiagrams.ts` holds each drill's layout as data (0-100 coordinates, translation-key labels, distance labels read from the drill's own numbers via `drillNumbers`). `src/components/DrillDiagram.tsx` draws it with plain Views (no chart or SVG package) inside `DrillDetail`. Drills with no floor layout show nothing. No video exists; clips would need the owner's real files and approval for a second outward link.
 
+My Game overview is a list of closed `Collapsible` rows (`src/components/Collapsible.tsx`). `PuttingSection.tsx` exports `TeeSection`, `ApproachSection`, `AroundGreenSection`, `PuttingSection`; `greenSectionsWithData` (domain/greens.ts) says which have recorded data. Empty means "Not enough data yet", never zero.
+
 ## 7. Range sessions
 
 `domain/range.ts` (logic), `db/range.ts` (storage), screens `RangeList`, `RangeSession`, `RangeEntry`, `RangeImport` (My Game > Range).
