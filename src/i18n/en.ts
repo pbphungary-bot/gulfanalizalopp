@@ -464,6 +464,7 @@ export const en = {
   'mg.sum.chips': '{n} short shots',
   'mg.sum.t5': '{n} fails per 18 holes',
   'mg.sum.progress': '{n} areas compared',
+  'mg.sec.sg': 'Strokes gained',
   'mg.drillSuccess': 'Drill success',
   'mg.notEnough': 'not enough data',
 

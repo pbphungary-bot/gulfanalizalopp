@@ -8,13 +8,13 @@ export function Collapsible({ title, summary, children }: { title: string; summa
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   return (
-    <Card>
+    <Card style={{ paddingVertical: space.sm, gap: 0 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={summary ? `${title}. ${summary}` : title}
         onPress={() => setOpen((o) => !o)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 40 }}
       >
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.text, fontSize: 17, fontWeight: '800' }}>{title}</Text>

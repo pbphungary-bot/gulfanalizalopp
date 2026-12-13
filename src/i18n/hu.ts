@@ -470,6 +470,7 @@ export const hu: Record<MessageKey, string> = {
   'mg.sum.chips': '{n} rövidütés',
   'mg.sum.t5': '{n} hiba 18 szakaszra',
   'mg.sum.progress': '{n} terület összehasonlítva',
+  'mg.sec.sg': 'Strokes gained',
   'mg.drillSuccess': 'Gyakorlatok sikere',
   'mg.notEnough': 'nincs elég adat',
 

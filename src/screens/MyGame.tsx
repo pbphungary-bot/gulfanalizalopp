@@ -10,8 +10,6 @@ import { summarizeGir, summarizeGreens, summarizeTee } from '../domain/greens';
 import { ApproachSection, AroundGreenSection, PuttingSection, TeeSection } from './PuttingSection';
 import { greenSectionsWithData } from '../domain/greens';
 import { Collapsible } from '../components/Collapsible';
-import { drillEffects } from '../domain/progress';
-import { ProgressSection } from './ProgressSection';
 import { TrendsSection } from './TrendsSection';
 import { Tiger5Section } from './Tiger5Section';
 
@@ -25,7 +23,6 @@ export function MyGame() {
     const recent = rounds.slice(0, 10);
     return {
       all: rounds,
-      effects: drillEffects(rounds, logs),
       diag: diagnose(recent.map((r) => r.shots), system),
       logs,
       count: recent.length,
@@ -57,11 +54,10 @@ export function MyGame() {
           app: has.approach ? t('mg.sum.gir', { a: data.gir.hit, b: data.gir.holes, p: pct(data.gir.hit, data.gir.holes) }) : t('mg.noData'),
           around: has.around ? t('mg.sum.chips', { n: data.greens.chips }) : t('mg.noData'),
           putt: has.putting && data.greens.puttsPerHole !== null ? t('mg.sum.putts', { n: { n: data.greens.puttsPerHole, d: 2 } }) : has.putting ? undefined : t('mg.noData'),
-          prog: data.effects.some((e) => e.enough) ? t('mg.sum.progress', { n: data.effects.filter((e) => e.enough).length }) : t('mg.noData'),
         };
         return (
           <>
-            <Collapsible title={t('mg.sgPer', { n: data.diag.roundsAnalyzed || 0 })} summary={sum.sg}>
+            <Collapsible title={t('mg.sec.sg')} summary={sum.sg}>
               {data.diag.roundsAnalyzed === 0 && <Body muted>{t('mg.playToSee')}</Body>}
               {data.diag.roundsAnalyzed > 0 && (
                 <>
@@ -98,7 +94,6 @@ export function MyGame() {
                 );
               })}
             </Collapsible>
-            <Collapsible title={t('prog.title')} summary={sum.prog}><ProgressSection effects={data.effects} /></Collapsible>
           </>
         );
       })()}

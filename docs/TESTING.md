@@ -84,7 +84,7 @@ Known gap: a new session always takes today's date, so two different weeks canno
 Open Training plan > This week > a day with a drill (or any drill card). Under the goal there should be a small top-view picture of the setup (14 of 17 drills; hip wall, slow tempo and stable base have none, on purpose). Check on iPhone and iPad, dark and light, English and Hungarian: shapes sit inside the panel, labels are readable, distances show your unit (m/yd, m/ft) and match the text below. Tell me which drill picture looks wrong or unclear.
 
 ## 3f. Phone test: My Game sections
-My Game > Overview shows eight closed rows: Strokes gained, Tiger 5, Off the tee, Approach, Around the green, Putting, Drill success, Did the drills help. Each has a one-line summary (or "Not enough data yet"). Tap a row: it opens; tap again: it closes. Check iPhone and iPad, dark and light, English and Hungarian. Tell me if a summary is wrong or a section is still too long.
+My Game > Overview shows seven closed rows that should fit on one screen: Strokes gained, Tiger 5, Off the tee, Approach, Around the green, Putting, Drill success. "Did the drills help?" is now at the bottom of Training plan > This week (closed row). Each has a one-line summary (or "Not enough data yet"). Tap a row: it opens; tap again: it closes. Check iPhone and iPad, dark and light, English and Hungarian. Tell me if a summary is wrong or a section is still too long.
 
 ## 3d. Phone test: My Game, Clubs and range session
 
