@@ -1,8 +1,15 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import * as DocumentPicker from 'expo-document-picker';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import React, { useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Text, TextInput, View } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, doneBarProps, Field, H2, Screen } from '../components/ui';
 import { deleteCourse, getCourse, saveCourse } from '../db/courses';
+import { courseFromGrid, courseTemplateCsv, parseRow } from '../domain/courseImport';
+import { courseRequestUrl, COURSE_REQUEST_EMAIL } from '../domain/contact';
+import { isZip, parseDelimited, parseXlsxSheets, pickBestSheet } from '../domain/importer';
+import { M_PER_YD } from '../domain/units';
 import { Course, Gender, Rating, Tee, TEE_COLORS, TeeColor, validateCourse } from '../domain/courses';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
@@ -39,6 +46,26 @@ function Cell({ label, value, onChange }: { label: string; value: string; onChan
   );
 }
 
+/** Type a whole row of numbers at once, e.g. the pars "4 4 3 5 4 ...", then apply it. */
+function RowFill({ label, count, onApply }: { label: string; count: number; onApply: (v: number[]) => void }) {
+  const { t } = useI18n();
+  const [text, setText] = useState('');
+  return (
+    <View style={{ gap: space.xs }}>
+      <Field label={label} value={text} onChangeText={setText} placeholder={t('course.rowPh')} />
+      <Button
+        label={t('course.rowApply')}
+        variant="secondary"
+        onPress={() => {
+          const v = parseRow(text, count);
+          if (!v) Alert.alert(t('course.rowBadTitle'), t('course.rowBad', { n: count }));
+          else { onApply(v); setText(''); }
+        }}
+      />
+    </View>
+  );
+}
+
 export function AddCourse() {
   const { t, tm, unitLong, parseLen, lenNum } = useI18n();
   const nav = useNavigation();
@@ -50,6 +77,7 @@ export function AddCourse() {
   const [holes, setHoles] = useState<HoleForm[]>(Array.from({ length: 18 }, (_, i) => ({ par: '4', si: String(i + 1) })));
   const [tees, setTees] = useState<TeeForm[]>([emptyTee('white', 18)]);
   const [loaded, setLoaded] = useState(false);
+  const [fileUnit, setFileUnit] = useState<'meters' | 'yards'>('meters');
 
   useLoad(async () => {
     if (!editing || loaded) return null;
@@ -110,10 +138,80 @@ export function AddCourse() {
       { text: t('common.delete'), style: 'destructive', onPress: async () => { if (editing) await deleteCourse(editing); nav.goBack(); } },
     ]);
 
+  const importFile = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false });
+      if (res.canceled || !res.assets?.[0]) return;
+      const asset = res.assets[0];
+      if (/\.(pdf|png|jpe?g|heic)$/i.test(asset.name)) { Alert.alert(t('course.importTitle'), t('course.importImage')); return; }
+      if (/\.xls$/i.test(asset.name)) { Alert.alert(t('course.importTitle'), t('imp.xlsError')); return; }
+      const file = new File(asset.uri);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const grid = isZip(bytes)
+        ? (() => { const sh = parseXlsxSheets(bytes); return sh.length ? sh[pickBestSheet(sh)].rows : []; })()
+        : parseDelimited(await file.text());
+      const r = courseFromGrid(grid);
+      if ('error' in r) { Alert.alert(t('course.importTitle'), t(`course.importErr.${r.error}`)); return; }
+      const toShown = (v: number | null) => (v === null ? '' : String(Math.round(lenNum(fileUnit === 'yards' ? v * M_PER_YD : v))));
+      const c = r.course;
+      setN(c.holes.length as 9 | 18);
+      setHoles(c.holes.map((h) => ({ par: h.par === null ? '' : String(h.par), si: h.si === null ? '' : String(h.si) })));
+      setTees(c.tees.map((x) => ({
+        color: x.color,
+        men: { cr: x.men.cr === null ? '' : String(x.men.cr), sr: x.men.sr === null ? '' : String(x.men.sr) },
+        women: { cr: x.women.cr === null ? '' : String(x.women.cr), sr: x.women.sr === null ? '' : String(x.women.sr) },
+        lengths: x.lengths.map(toShown),
+      })));
+      Alert.alert(t('course.importTitle'), t('course.importDone', { holes: c.holes.length, tees: c.tees.length }));
+    } catch (e) {
+      console.warn('course import failed', e);
+      Alert.alert(t('course.importTitle'), t('imp.readError'));
+    }
+  };
+
+  const shareTemplate = async () => {
+    try {
+      const f = new File(Paths.cache, 'golf-course-template.csv');
+      if (f.exists) f.delete();
+      f.create();
+      f.write(courseTemplateCsv());
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: 'text/csv', dialogTitle: t('course.templateTitle') });
+      else Alert.alert(t('course.importTitle'), t('bak.noShare'));
+    } catch (e) {
+      console.warn('template failed', e);
+      Alert.alert(t('course.importTitle'), t('review.exportFail'));
+    }
+  };
+
+  const requestCourse = async () => {
+    try {
+      await Linking.openURL(courseRequestUrl(name, country));
+    } catch {
+      Alert.alert(t('course.requestTitle'), t('course.requestNoMail', { email: COURSE_REQUEST_EMAIL }));
+    }
+  };
+
   const patchTee = (i: number, patch: Partial<TeeForm>) => setTees((ts) => ts.map((x, k) => (k === i ? { ...x, ...patch } : x)));
 
   return (
     <Screen>
+      {!editing && (
+        <Card>
+          <H2>{t('course.shortcutsTitle')}</H2>
+          <Body muted>{t('course.importHint')}</Body>
+          <Body muted>{t('course.lengthsIn')}</Body>
+          <ChipRow>
+            <Chip label={t('course.unitMeters')} selected={fileUnit === 'meters'} onPress={() => setFileUnit('meters')} />
+            <Chip label={t('course.unitYards')} selected={fileUnit === 'yards'} onPress={() => setFileUnit('yards')} />
+          </ChipRow>
+          <Button label={t('course.importBtn')} onPress={importFile} />
+          <Button label={t('course.templateBtn')} variant="secondary" onPress={shareTemplate} />
+          <Body muted style={{ fontSize: 12 }}>{t('course.photoTip')}</Body>
+          <Button label={t('course.requestBtn')} variant="secondary" onPress={requestCourse} />
+          <Body muted style={{ fontSize: 12 }}>{t('course.requestHint', { email: COURSE_REQUEST_EMAIL })}</Body>
+        </Card>
+      )}
+
       <Card>
         <H2>{t('course.new')}</H2>
         <Field label={t('course.name')} value={name} onChangeText={setName} />
@@ -152,6 +250,16 @@ export function AddCourse() {
           </View>
         ))}
         <Button label={t('course.addTee')} variant="secondary" onPress={() => setTees((ts) => [...ts, emptyTee('yellow', n)])} />
+      </Card>
+
+      <Card>
+        <H2>{t('course.fastTitle')}</H2>
+        <Body muted>{t('course.fastHint')}</Body>
+        <RowFill label={t('course.fastPars', { n })} count={n} onApply={(v) => setHoles((hs) => hs.map((x, k) => ({ ...x, par: String(v[k]) })))} />
+        <RowFill label={t('course.fastSi', { n })} count={n} onApply={(v) => setHoles((hs) => hs.map((x, k) => ({ ...x, si: String(v[k]) })))} />
+        {tees.map((f, ti) => (
+          <RowFill key={ti} label={t('course.fastLengths', { tee: t(`tee.${f.color}`), unit: unitLong, n })} count={n} onApply={(v) => patchTee(ti, { lengths: v.map((x) => String(x)) })} />
+        ))}
       </Card>
 
       <Card>

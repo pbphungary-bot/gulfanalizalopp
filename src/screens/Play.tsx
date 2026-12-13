@@ -15,6 +15,7 @@ import { useTheme } from '../theme';
 import { useLoad } from '../useLoad';
 
 const MANUAL = '__manual';
+const ADD = '__add';
 
 export function Play() {
   const { c } = useTheme();
@@ -128,9 +129,12 @@ export function Play() {
           label={t('course.pick')}
           valueLabel={picked ? picked.name : manual ? t('course.manual') : undefined}
           placeholder={t('course.choose')}
-          options={[...inCountry.map((x) => ({ key: x.id, label: x.name })), { key: MANUAL, label: t('course.manual') }]}
+          options={[...inCountry.map((x) => ({ key: x.id, label: x.name })), { key: MANUAL, label: t('course.manual') }, { key: ADD, label: t('course.notListed') }]}
           selectedKey={courseId}
-          onSelect={(id) => { setCourseId(id); setTeeId(null); }}
+          onSelect={(id) => {
+            if (id === ADD) { nav.navigate('AddCourse'); return; } // not in the list: go and add it
+            setCourseId(id); setTeeId(null);
+          }}
           searchable
           searchPlaceholder={t('select.search')}
           emptyText={t('select.none')}
@@ -166,7 +170,6 @@ export function Play() {
           </>
         )}
         {manual && <Field label={t('play.course')} value={course} onChangeText={setCourse} placeholder={t('play.coursePh')} />}
-        <Button label={t('course.add')} variant="secondary" onPress={() => nav.navigate('AddCourse')} />
         <ChipRow>
           {manual && (
             <>

@@ -54,6 +54,21 @@ Known gap: a new session always takes today's date, so two different weeks canno
 | 12 | Delete inside a round and from the review | Confirmation, then the round is gone |
 | 13 | Review > Export round (CSV), open in Excel or Sheets | One row per shot, distances in metres, empty cells where nothing was recorded, accents correct |
 
+## 3b. Phone test: Play flow, courses and club suggestion
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Play > New round | No "Add a course" button in the card; the course list ends with "My course isn't listed: add it" |
+| 2 | Pick that option | Add course opens |
+| 3 | Add course > Request a course by email | Mail app opens, to info@playbyplay.hu, course name and country filled in |
+| 4 | Get an example file, share it to yourself, edit a few numbers, Import CSV or Excel | Form fills with 18 holes and 3 tees; add a name and save; the course appears in the list |
+| 5 | Import with the wrong length unit selected | Lengths are off by about 9%, so check the unit chip before importing |
+| 6 | Import a file without a `hole` header | A clear message, nothing changes |
+| 7 | Type pars as "4 4 3 5 ..." and press Fill in; try one number too few | Pars fill; the short row shows "Type exactly 18 numbers" |
+| 8 | Round with range data (7i and 9i, 5+ shots each): shot from about 140 m on the fairway | 7i is pre-selected, a grey line says it comes from your range data; tapping another club changes it |
+| 9 | Shot on the green; off a par 4 tee; 25 m from the green | Putter; Driver; no suggestion |
+| 10 | No range data and no saved club distances | Nothing is suggested, the old defaults stay |
+
 Known limits: the swipe rows use a horizontal scroll view, not a gesture library, so they may feel slightly different from native swipe rows. Delete in the middle of a hole's shots is not offered (edit the shot, or undo the last).
 
 ## 4. Reporting findings

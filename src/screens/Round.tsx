@@ -7,6 +7,8 @@ import { ScoreMark, SCORE_COLORS } from '../components/ScoreMark';
 import { scoreKind } from '../domain/scoreKind';
 import { addShot, deleteLastShotOfHole, deleteRound, getRound, getRoundState, holeScores, RoundState, setHoleScore, setRoundState, shotsForRound, updateShot } from '../db';
 import { getCourse, getRoundPlan } from '../db/courses';
+import { carryTable } from '../db/suggest';
+import { CarryRef, suggestClub } from '../domain/clubSuggest';
 import type { Course, Tee } from '../domain/courses';
 import { expectedStrokes } from '../domain/strokesGained';
 import { SHOT_KINDS } from '../domain/greens';
@@ -48,6 +50,8 @@ export function RoundScreen() {
   const [showShots, setShowShots] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [state, setState] = useState<RoundState | null>(null);
+  const [table, setTable] = useState<CarryRef[]>([]);
+  const [suggested, setSuggested] = useState<CarryRef | null>(null);
 
   const [par, setPar] = useState<3 | 4 | 5>(4);
   const [yardage, setYardage] = useState('');
@@ -84,6 +88,8 @@ export function RoundScreen() {
       })
       .catch(() => {});
   }, [params.roundId]);
+
+  useEffect(() => { carryTable().then(setTable).catch(() => {}); }, []);
 
   useEffect(() => {
     refresh().then(({ r, merged }) => {
@@ -173,6 +179,14 @@ export function RoundScreen() {
   const showKind = start.lie !== 'green' && start.lie !== 'tee' && club !== 'Putter' && start.dist <= 46;
   const showOffline = start.lie === 'tee' && holePar >= 4 && endLie !== 'fairway' && endLie !== 'green';
   const canHole = !holeDone && !editing && !Number.isNaN(start.dist) && start.dist >= 0;
+
+  // Pick the club for the next shot from the player's own carry numbers. Only a suggestion: any tap on a club overrides it.
+  useEffect(() => {
+    if (editing || holeDone) { setSuggested(null); return; }
+    const sug = suggestClub(start.dist, table, { lie: start.lie, par: holePar });
+    setSuggested(sug);
+    if (sug) setClub(sug.club);
+  }, [table, hole, holeShots.length, start.dist, start.lie, editing, holeDone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const resetForm = (lie: Lie) => {
     setEndDist('');
@@ -370,6 +384,9 @@ export function RoundScreen() {
                     <Chip key={cl} label={cl} selected={club === cl} onPress={() => setClub(cl)} />
                   ))}
                 </ChipRow>
+                {suggested && !editing && club === suggested.club && (
+                  <Body muted style={{ fontSize: 12 }}>{t(suggested.source === 'range' ? 'round.suggestRange' : 'round.suggestDist', { club: suggested.club, carry: len(suggested.carryM) })}</Body>
+                )}
                 {showKind && (
                   <>
                     <Body muted>{t('shot.kindTitle')}</Body>

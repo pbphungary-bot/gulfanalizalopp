@@ -7,6 +7,10 @@ import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
 import { summarizeGir, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
+import { buildCarryTable, suggestClub } from './src/domain/clubSuggest';
+import { courseFromGrid, courseTemplateCsv, parseRow } from './src/domain/courseImport';
+import { courseRequestUrl } from './src/domain/contact';
+import { validateCourse } from './src/domain/courses';
 import { roundToCsv, csvText } from './src/domain/roundExport';
 import { scoreKind } from './src/domain/scoreKind';
 import { drillEffects } from './src/domain/progress';
@@ -149,6 +153,56 @@ check('round export as CSV', () => {
   assert.ok(lines[3].endsWith(',,,,,,,,'));                       // no shots: empty cells, not zeros
   assert.equal(lines[3].split(',').length, 15);
   assert.equal(csvText('=SUM(A1)'), "'=SUM(A1)");                 // spreadsheet formulas are defused
+});
+
+check('club suggestion from own carry numbers', () => {
+  const rep: any = [{ club: '7i', n: 8, carryMedian: 140 }, { club: '9i', n: 6, carryMedian: 118 }, { club: 'PW', n: 3, carryMedian: 100 }];
+  const dist: any = [{ id: 1, club: 'PW', carry: 105, recordedAt: '2026-01-01' }, { id: 2, club: 'PW', carry: 100, recordedAt: '2026-02-01' }, { id: 3, club: '5i', carry: 165, recordedAt: '2026-01-01' }];
+  const table = buildCarryTable(rep, dist);
+  assert.equal(table.find((x) => x.club === 'PW')!.source, 'distances');       // 3 range shots are too few
+  assert.equal(table.find((x) => x.club === 'PW')!.carryM, 100);                // latest saved distance
+  assert.equal(table.find((x) => x.club === '7i')!.source, 'range');
+  assert.equal(suggestClub(138, table, { lie: 'fairway', par: 4 })!.club, '7i');
+  assert.equal(suggestClub(120, table, { lie: 'rough', par: 4 })!.club, '9i');
+  assert.equal(suggestClub(250, table, { lie: 'fairway', par: 5 }), null);      // nothing close: no guess
+  assert.equal(suggestClub(25, table, { lie: 'fringe', par: 4 }), null);        // a chip is not on the range list
+  assert.equal(suggestClub(140, table, { lie: 'green', par: 4 }), null);        // putter is chosen elsewhere
+  assert.equal(suggestClub(140, table, { lie: 'tee', par: 4 }), null);          // driver stays the default off a par 4 tee
+  assert.equal(suggestClub(140, table, { lie: 'tee', par: 3 })!.club, '7i');
+  assert.equal(suggestClub(140, [], { lie: 'fairway' }), null);
+});
+
+check('course import from a table, rows of numbers, request link', () => {
+  const grid = parseDelimited(courseTemplateCsv());
+  const r = courseFromGrid(grid);
+  assert.ok('course' in r);
+  if ('course' in r) {
+    assert.equal(r.course.holes.length, 18);
+    assert.deepEqual(r.course.tees.map((x) => x.color), ['white', 'yellow', 'red']);
+    assert.equal(r.course.tees[0].men.cr, 72.1);
+    assert.equal(r.course.tees[2].women.sr, 128);
+    assert.equal(r.course.tees[0].women.cr, null);                              // missing is not zero
+    assert.equal(r.course.tees[0].lengths.length, 18);
+    const course: any = {
+      id: 'x', name: 'Example', country: 'HU',
+      holes: r.course.holes,
+      tees: r.course.tees.map((t, i) => ({ id: String(i), color: t.color, lengths: t.lengths, ratings: [{ gender: 'men', cr: t.men.cr ?? 0, sr: t.men.sr ?? 0 }] })),
+    };
+    assert.deepEqual(validateCourse(course).filter((m: any) => /par|si|lengths/.test(m.k)), []);
+  }
+  assert.deepEqual(courseFromGrid([['a', 'b']]), { error: 'noHeader' });
+  assert.deepEqual(courseFromGrid([['hole', 'par', 'white'], ['1', '4', '300']]), { error: 'columns' });
+  assert.deepEqual(courseFromGrid([['Hole', 'Par', 'SI', 'Fehér (m)'], ['1', '4', '1', '300']]), { error: 'holeCount' });
+  const nine = [['Hole', 'Par', 'SI', 'Fehér (m)'], ...Array.from({ length: 9 }, (_, i) => [String(i + 1), '4', String(i * 2 + 1), '300,5'])];
+  const n9 = courseFromGrid(nine);
+  assert.ok('course' in n9 && n9.course.tees[0].color === 'white' && n9.course.tees[0].lengths[0] === 300.5);   // Hungarian names and decimal comma
+  assert.deepEqual(parseRow('4 4 3 5', 4), [4, 4, 3, 5]);
+  assert.deepEqual(parseRow('4435', 4), [4, 4, 3, 5]);
+  assert.equal(parseRow('4 4 3', 4), null);
+  assert.equal(parseRow('', 4), null);
+  const url = courseRequestUrl('Test & Club', 'HU');
+  assert.ok(url.startsWith('mailto:info@playbyplay.hu?subject='));
+  assert.ok(url.includes(encodeURIComponent('Course name: Test & Club')));
 });
 
 check('signals rank drills and give reasons', () => {
