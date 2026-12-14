@@ -2,10 +2,14 @@ declare function require(name: string): any;
 const assert = require('node:assert/strict');
 import { buildWeeklyPlan, diagnose } from './src/domain/coach';
 import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
-import { DRILLS, drillText } from './src/domain/drills';
+import { roundBoard } from './src/domain/roundBoard';
+import { holeHistory } from './src/domain/holeHistory';
+import { teeStyle, TEE_HEX } from './src/domain/teeColors';
+import { DIAGRAMS, SHAPE_KINDS } from './src/domain/drillDiagrams';
+import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
-import { summarizeGir, summarizeTee } from './src/domain/greens';
+import { greenSectionsWithData, summarizeGir, summarizeGreens, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
 import { buildCarryTable, suggestClub } from './src/domain/clubSuggest';
 import { clubNumbers, parseDateInput, toDateInput } from './src/domain/clubNumbers';
@@ -334,6 +338,60 @@ check('strokes gained baseline tables', () => {
   ];
   const sum = hole.map((s) => shotStrokesGained(s).sg).reduce((a, b) => a + b);
   assert.ok(Math.abs(sum - (expectedStrokes('tee', 380 * yd) - 4)) < 1e-9);   // gains add up to expected minus score
+});
+
+check('drill setup diagrams', () => {
+  const noLayout = ['tee-hip-wall', 'tee-slow-tempo', 'app-stable-base'];
+  const ids = DRILLS.map((d) => d.id);
+  for (const id of Object.keys(DIAGRAMS)) assert.ok(ids.includes(id), `unknown drill ${id}`);
+  for (const id of ids) assert.equal(!!DIAGRAMS[id], !noLayout.includes(id), `diagram presence for ${id}`);
+  const keys = new Set(Object.keys(en));
+  for (const [id, shapes] of Object.entries(DIAGRAMS)) {
+    for (const s of shapes) {
+      assert.ok(SHAPE_KINDS.includes(s.k), `${id} kind ${s.k}`);
+      for (const v of [s.x, s.y, s.x2, s.y2]) assert.ok(v === undefined || (v >= 0 && v <= 100), `${id} coordinate`);
+      if (s.k === 'stick' || s.k === 'line' || s.k === 'arrow') assert.ok(s.x2 !== undefined && s.y2 !== undefined, `${id} end point`);
+      if (s.label) { assert.ok(keys.has(s.label), `${id} label key ${s.label}`); assert.ok(s.label in hu, `${id} hu ${s.label}`); }
+    }
+  }
+  // A labelled distance must come from a number the drill really has
+  const t = makeT('en');
+  for (const d of DRILLS) for (const s of DIAGRAMS[d.id] ?? []) {
+    if (s.p) assert.ok(drillText(d, t, 'metric').setup.length > 0 && JSON.stringify(drillNums(d)).includes(`"${s.p}"`), `${d.id} number ${s.p}`);
+  }
+});
+
+check('My Game sections show data only when recorded', () => {
+  const none = greenSectionsWithData(summarizeGreens([]), summarizeTee([]), summarizeGir([]));
+  assert.deepEqual(none, { tee: false, approach: false, around: false, putting: false });
+  const tee = greenSectionsWithData(summarizeGreens([]), summarizeTee([S({ endLie: 'rough', missDir: 'short' })]), summarizeGir([]));
+  assert.equal(tee.tee, true);
+  assert.equal(tee.putting, false);
+});
+
+check('round board, hole history and tee colours', () => {
+  const par = (h: number) => (h === 3 ? null : 4);
+  const b = roundBoard({ 1: 5, 2: 4 }, par, [], 18);
+  assert.deepEqual([b.thru, b.strokes, b.toPar], [2, 9, 1]);
+  assert.equal(b.fairways, null);          // nothing recorded is not zero
+  assert.equal(b.puttsPerHole, null);
+  assert.equal(roundBoard({ 3: 4 }, par, [], 18).toPar, null);   // unknown par: no to-par
+  assert.equal(roundBoard({}, par, [], 18).toPar, null);
+  // Hole history needs 2+ supporting rounds
+  const r = (score: number, miss?: 'left') => ({ scores: { 7: score }, shots: [S({ hole: 7, startLie: 'tee', missDir: miss ?? null })] });
+  assert.equal(holeHistory([], 7, 4).played, 0);
+  assert.equal(holeHistory([r(6, 'left')], 7, 4).notes.length, 0);          // one round: anecdote
+  const h = holeHistory([r(6, 'left'), r(5, 'left'), r(4)], 7, 4);
+  assert.equal(h.played, 3);
+  assert.equal(h.best, 4);
+  assert.ok(h.notes.some((m) => m.k === 'hole.overPar'));
+  assert.ok(h.notes.some((m) => m.k === 'hole.teeSide'));
+  assert.equal(holeHistory([r(4), r(4)], 8, 4).played, 0);                  // another hole
+  // Tee colours: every colour mapped; black on a dark card and white on a light card get an outline
+  for (const c of Object.keys(TEE_HEX)) assert.ok(TEE_HEX[c as keyof typeof TEE_HEX]);
+  assert.ok(teeStyle('black', '#101820').outline);
+  assert.ok(teeStyle('white', '#E9EFED').outline);
+  assert.equal(teeStyle('red', '#101820').outline, null);
 });
 
 console.log(`${n} checks passed`);

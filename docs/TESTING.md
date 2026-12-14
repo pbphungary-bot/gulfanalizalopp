@@ -8,7 +8,7 @@ Run from the repository root (on Windows use Git Bash for the `bash` line):
 
 ```
 npx tsc --noEmit                                           # types (tools/ excluded)
-bash tools/run_checks.sh                                   # logic checks, expect "9 checks passed"
+bash tools/run_checks.sh                                   # logic checks, expect "19 checks passed" (the number grows with each new rule)
 npx expo lint                                              # needs a network
 npx expo export --platform android --output-dir <tmp>      # bundle builds
 ```
@@ -79,6 +79,15 @@ Known gap: a new session always takes today's date, so two different weeks canno
 | 4 | Training plan > Range > Sessions, then Club distances | Your range sessions (with the weekly trend card) and your club distances, as before |
 | 5 | My Game | Only Overview and Trends |
 | 6 | Gym: start a rest timer, switch to This week and back | The timer and typed sets are still there |
+
+## 3e. Phone test: drill setup pictures
+Open Training plan > This week > a day with a drill (or any drill card). Under the goal there should be a small top-view picture of the setup (14 of 17 drills; hip wall, slow tempo and stable base have none, on purpose). Check on iPhone and iPad, dark and light, English and Hungarian: shapes sit inside the panel, labels are readable, distances show your unit (m/yd, m/ft) and match the text below. Tell me which drill picture looks wrong or unclear.
+
+## 3f. Phone test: My Game sections
+My Game > Overview shows seven closed rows that should fit on one screen: Strokes gained, Tiger 5, Off the tee, Approach, Around the green, Putting, Drill success. "Did the drills help?" is now at the bottom of Training plan > This week (closed row). Each has a one-line summary (or "Not enough data yet"). Tap a row: it opens; tap again: it closes. Check iPhone and iPad, dark and light, English and Hungarian. Tell me if a summary is wrong or a section is still too long.
+
+## 3g. Phone test: round screen scoreboard
+Open a round with a course and tee. Check: no course name beside "Hole n"; the Par / SI / length pill sits at the right end of the "Hole n" line in your tee's colour (black and white tees get an outline so they stay visible, dark and light mode); the board looks like an old hand-operated scoreboard (off-white board, dark green frame, ruled cells, serif numerals) and shows TODAY (to par; under par is always red), THRU (holes) and TOTAL, with fairways, greens and putts per hole only when you recorded them ("-" otherwise); "Your history on this hole" is a closed row with a golf tee as its mark (striped bamboo tee lying down when closed, upright with a ball when open; all closed rows in the app use it) (first time: "First time here"; after 2+ earlier rounds on the same course it lists repeated patterns only); Save shot scrolls back to the club row (Ball is in the hole still goes to the top); a holed shot reads "Putter into the hole"; the shot count appears only in the list.
 
 ## 3d. Phone test: My Game, Clubs and range session
 

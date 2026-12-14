@@ -40,6 +40,11 @@ const DRILL_NUMBERS: Record<string, Record<UnitSystem, P>> = {
 };
 
 /** Translated text for a drill, with distances in the player's unit system. */
+/** The drill's own numbers (distances) in the player's unit system, for text and diagram labels. */
+export function drillNumbers(d: Drill, system: UnitSystem = 'metric'): P {
+  return { ...(DRILL_NUMBERS[d.id]?.[system] ?? {}), u: longUnit(system), s: shortUnit(system) };
+}
+
 export function drillText(d: Drill, t: TFn, system: UnitSystem = 'metric') {
   const p: P = { ...(DRILL_NUMBERS[d.id]?.[system] ?? {}), u: longUnit(system), s: shortUnit(system) };
   return {

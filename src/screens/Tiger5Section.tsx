@@ -1,5 +1,5 @@
 import React from 'react';
-import { Body, H2, Row } from '../components/ui';
+import { Body, Row } from '../components/ui';
 import { useTheme } from '../theme';
 import { beatTarget, TIGER5_CATEGORIES, typicalCategory, typicalFails, type Tiger5Summary } from '../domain/tiger5';
 import { useI18n } from '../i18n';
@@ -12,7 +12,6 @@ export function Tiger5Section({ summary, handicap }: { summary: Tiger5Summary | 
   if (!summary) {
     return (
       <>
-        <H2>{t('t5.title')}</H2>
         <Body muted>{t('t5.none')}</Body>
       </>
     );
@@ -24,7 +23,6 @@ export function Tiger5Section({ summary, handicap }: { summary: Tiger5Summary | 
 
   return (
     <>
-      <H2>{t('t5.title')}</H2>
       <Body muted style={{ fontSize: 12 }}>{t('t5.what')}</Body>
       <Row style={{ justifyContent: 'space-between' }}>
         <Body>{t('t5.yourAvg', { n: summary.rounds.length })}</Body>

@@ -6,6 +6,7 @@ import { GymExercise, gymWhy } from '../domain/gym';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
 import { Text } from 'react-native';
+import { DrillDiagram } from './DrillDiagram';
 
 function Labeled({ label, children }: { label: string; children: string }) {
   return <Body><Body style={{ fontWeight: '800' }}>{label}: </Body>{children}</Body>;
@@ -21,6 +22,7 @@ export function DrillDetail({ drill, why, children }: { drill: Drill; why?: Msg;
       <H2>{text.name}</H2>
       {why && <Body style={{ color: c.accent }}>{t('session.why', { why: tm(why) })}</Body>}
       <Body>{text.goal}</Body>
+      <DrillDiagram drill={drill} label={text.setup} />
       {text.tags.length > 0 && <Labeled label={t('drill.cardTags')}>{text.tags.join(', ')}</Labeled>}
       <Labeled label={t('drill.cardSetup')}>{text.setup}</Labeled>
       {text.steps.map((st, k) => <Body key={k}>{k + 1}. {st}</Body>)}

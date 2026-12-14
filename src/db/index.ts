@@ -225,6 +225,12 @@ export async function shotsByRound(limit = 10): Promise<{ round: Round; shots: S
   );
 }
 
+/** Earlier rounds on the same course (matched by name), newest first, with their hole scores and shots. */
+export async function roundsOnCourse(course: string, excludeId: number): Promise<{ scores: Record<number, number>; shots: Shot[] }[]> {
+  const rounds = (await listRounds()).filter((r) => r.course === course && r.id !== excludeId).slice(0, 20);
+  return Promise.all(rounds.map(async (r) => ({ scores: await holeScores(r.id), shots: await shotsForRound(r.id) })));
+}
+
 export async function addDrillLog(l: Omit<DrillLog, 'id'>): Promise<void> {
   const db = await getDb();
   await db.runAsync(

@@ -168,3 +168,13 @@ export function summarizeTee(shots: Shot[]): TeeStats {
 }
 
 export const hasGreenData = (g: GreenStats, t: TeeStats) => g.bands.some((b) => b.putts > 0) || g.chips > 0 || g.putterFromOffGreen > 0 || t.attempts > 0;
+
+/** Which My Game sections have anything to show (a missing value is never read as zero). */
+export function greenSectionsWithData(greens: GreenStats, tee: TeeStats, gir: GirStats) {
+  return {
+    tee: tee.attempts > 0,
+    approach: gir.holes > 0,
+    around: greens.chips > 0 || greens.putterFromOffGreen > 0 || greens.byKind.length > 0 || greens.unmarkedShortGame > 0,
+    putting: greens.holes > 0 || greens.firstPuttAvgM !== null || greens.bands.some((b) => b.putts > 0) || greens.misses.total > 0,
+  };
+}

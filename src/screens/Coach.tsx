@@ -11,6 +11,9 @@ import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
 import { useTheme } from '../theme';
 import { useLoad } from '../useLoad';
+import { Collapsible } from '../components/Collapsible';
+import { ProgressSection } from './ProgressSection';
+import { drillEffects } from '../domain/progress';
 
 /** The weekly plan, signals and sessions. Shown inside the Training tab (no screen of its own). */
 export function Coach({ profile }: { profile: Profile }) {
@@ -20,6 +23,10 @@ export function Coach({ profile }: { profile: Profile }) {
   const { data, reload } = useLoad(getPlan);
   const [roundDay, setRoundDay] = useState(5);
   const { data: signals } = useLoad(() => loadSignals(profile), [profile]);
+  const { data: effects } = useLoad(async () => {
+    const [rounds, logs] = await Promise.all([shotsByRound(20), listDrillLogs(500)]);
+    return drillEffects(rounds, logs);
+  });
 
   const regenerate = async () => {
     const [rounds, logs] = await Promise.all([shotsByRound(10), listDrillLogs()]);
@@ -74,6 +81,12 @@ export function Coach({ profile }: { profile: Profile }) {
           ))}
         </>
       )}
+      <Collapsible
+        title={t('prog.title')}
+        summary={effects?.some((e) => e.enough) ? t('mg.sum.progress', { n: effects.filter((e) => e.enough).length }) : t('mg.noData')}
+      >
+        <ProgressSection effects={effects ?? []} />
+      </Collapsible>
     </>
   );
 }
