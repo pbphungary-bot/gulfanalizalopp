@@ -33,7 +33,7 @@ export function Collapsible({ title, summary, children }: { title: string; summa
           <Text style={{ color: c.text, fontSize: 17, fontWeight: '800' }}>{title}</Text>
           {summary ? <Text style={{ color: c.muted, fontSize: 13, marginTop: 2 }}>{summary}</Text> : null}
         </View>
-        <Text style={{ color: c.accent, fontSize: 20, fontWeight: '800' }}>{open ? '▲' : '▼'}</Text>
+        <TeeMark open={open} />
       </Pressable>
       {open && <View style={{ gap: space.sm, marginTop: space.sm }}>{children}</View>}
     </Card>
