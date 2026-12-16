@@ -1,11 +1,13 @@
 import React from 'react';
-import { Body, Card, H2 } from './ui';
+import { Body, Button, Card, H2 } from './ui';
 import { Drill, Msg, Profile } from '../domain/types';
 import { drillText } from '../domain/drills';
 import { GymExercise, gymWhy } from '../domain/gym';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
-import { Text } from 'react-native';
+import { Alert, Linking, Text } from 'react-native';
+import { muscleWikiUrl } from '../domain/contact';
+import { gymEn } from '../i18n/gym';
 import { DrillDiagram } from './DrillDiagram';
 
 function Labeled({ label, children }: { label: string; children: string }) {
@@ -50,6 +52,12 @@ export function GymDetail({ ex, profile, extra }: { ex: GymExercise; profile: Pr
       {has(`gym.ex.${ex.id}.success`) && <Labeled label={t('gym.cardSuccess')}>{t(`gym.ex.${ex.id}.success`)}</Labeled>}
       {ex.avoid.length > 0 && <Body muted style={{ fontSize: 13 }}>{t('gym.cardAvoid')}: {ex.avoid.map((a) => t(`body.${a}`)).join(', ')}</Body>}
       {why && <Text style={{ color: c.accent, fontSize: 14 }}>{t('gym.cardWhy')}: {tm(why)}</Text>}
+      <Button
+        label={t('gym.muscleWiki')}
+        variant="secondary"
+        onPress={() => Linking.openURL(muscleWikiUrl(gymEn[`gym.ex.${ex.id}`] ?? ex.id)).catch(() => Alert.alert(t('gym.muscleWikiFail')))}
+      />
+      <Body muted style={{ fontSize: 12 }}>{t('gym.muscleWikiNote')}</Body>
     </>
   );
 }

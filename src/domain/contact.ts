@@ -14,3 +14,12 @@ export function courseRequestUrl(course: string, country: string): string {
   ].join('\n');
   return `mailto:${COURSE_REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
+
+/**
+ * A search that lands on the exercise's MuscleWiki page. It is a web search limited to musclewiki.com, because the
+ * site's own page addresses could not be checked (it blocks automated reading). The app only opens this link in the
+ * browser and sends nothing itself; the link holds only the English exercise name.
+ */
+export function muscleWikiUrl(exerciseNameEn: string): string {
+  return `https://www.google.com/search?q=${encodeURIComponent(`site:musclewiki.com ${exerciseNameEn.trim()}`)}`;
+}

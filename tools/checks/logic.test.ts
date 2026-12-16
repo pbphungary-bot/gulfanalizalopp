@@ -2,6 +2,7 @@ declare function require(name: string): any;
 const assert = require('node:assert/strict');
 import { buildWeeklyPlan, diagnose } from './src/domain/coach';
 import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
+import { muscleWikiUrl } from './src/domain/contact';
 import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
@@ -392,6 +393,14 @@ check('round board, hole history and tee colours', () => {
   assert.ok(teeStyle('black', '#101820').outline);
   assert.ok(teeStyle('white', '#E9EFED').outline);
   assert.equal(teeStyle('red', '#101820').outline, null);
+});
+
+check('MuscleWiki link holds only the exercise name', () => {
+  const u = muscleWikiUrl(gymEn['gym.ex.side-plank']);
+  assert.ok(u.startsWith('https://www.google.com/search?q='));
+  assert.ok(decodeURIComponent(u).includes('site:musclewiki.com Side plank'));
+  assert.ok(!/@|profile|handicap/i.test(u));
+  for (const id of GYM_CARD_IDS) assert.ok(gymEn[`gym.ex.${id}`], `English name for ${id}`);
 });
 
 console.log(`${n} checks passed`);
