@@ -9,15 +9,15 @@ import { space, useTheme } from '../theme';
  */
 export function TeeMark({ open }: { open: boolean }) {
   const { c } = useTheme();
-  const L = 46;
-  const T = 14;
+  const L = 56;
+  const T = 18;
   return (
-    <View style={{ width: 44, height: 60 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {open && <View style={{ position: 'absolute', top: 0, left: 16, width: 12, height: 12, borderRadius: 6, backgroundColor: c.text, borderWidth: 1, borderColor: c.line }} />}
+    <View style={{ width: 56, height: open ? 70 : 44 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {open && <View style={{ position: 'absolute', top: 0, left: 22, width: 12, height: 12, borderRadius: 6, backgroundColor: c.text, borderWidth: 1, borderColor: c.line }} />}
       <Image
         source={require('../../assets/tee.png')}
         resizeMode="contain"
-        style={{ position: 'absolute', left: (44 - L) / 2, top: (open ? 36 : 30) - T / 2, width: L, height: T, transform: [{ rotate: open ? '-90deg' : '-28deg' }] }}
+        style={{ position: 'absolute', left: 0, top: (open ? 40 : 22) - T / 2, width: L, height: T, transform: [{ rotate: open ? '-90deg' : '-28deg' }] }}
       />
     </View>
   );
