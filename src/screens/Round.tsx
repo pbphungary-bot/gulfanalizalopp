@@ -2,7 +2,7 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
-import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, useScrollToTop, useScrollToView } from '../components/ui';
+import { Body, Button, Card, Chip, ChipRow, Field, H2, Row, Screen, useScrollToTop, useScrollToView } from '../components/ui';
 import { Collapsible } from '../components/Collapsible';
 import { Scoreboard } from '../components/Scoreboard';
 import { roundBoard } from '../domain/roundBoard';
@@ -292,7 +292,7 @@ export function RoundScreen() {
   return (
     <Screen>
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <H1>{t('round.hole', { n: hole })}</H1>
+        <Text style={{ color: c.text, fontSize: 20, fontWeight: '800' }}>{t('round.hole', { n: hole })}</Text>
         {planned && plan ? (
           (() => {
             const ts = teeStyle(plan.tee.color, c.bg);

@@ -1,32 +1,24 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { Card } from './ui';
 import { space, useTheme } from '../theme';
 
-const WOOD = '#E2BE82';
-const STRIPE_RED = '#C8102E';
-const STRIPE_BLACK = '#141414';
-/** Widths of the flared cup, top to bottom: a wide flat top that narrows smoothly into the shaft (not a dome). */
-const CUP = Array.from({ length: 20 }, (_, k) => 5 + 17 * Math.pow(1 - k / 19, 2));
-
 /**
- * A striped bamboo golf tee as the open/close mark. Closed: the tee lies on its side, like the ones in a pack.
- * Open: it stands upright with a ball resting on the cup.
+ * A striped bamboo golf tee (assets/tee.png, drawn by tools/assets/make_tee.py) as the open/close mark.
+ * Closed: it lies at an angle, like the ones in a pack. Open: it stands upright with a ball on the cup.
  */
 export function TeeMark({ open }: { open: boolean }) {
   const { c } = useTheme();
+  const L = 46;
+  const T = 14;
   return (
-    <View style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={{ alignItems: 'center', transform: [{ rotate: open ? '0deg' : '70deg' }] }}>
-        {open && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.text, borderWidth: 1, borderColor: c.line, marginBottom: -3, zIndex: 1 }} />}
-        {CUP.map((w, k) => <View key={k} style={{ width: w, height: 0.5, backgroundColor: WOOD }} />)}
-        <View style={{ width: 5, height: 14, backgroundColor: WOOD, justifyContent: 'space-around' }}>
-          <View style={{ height: 3, backgroundColor: STRIPE_RED }} />
-          <View style={{ height: 3, backgroundColor: STRIPE_BLACK }} />
-          <View style={{ height: 3, backgroundColor: STRIPE_RED }} />
-        </View>
-        <View style={{ width: 0, height: 0, borderLeftWidth: 2.5, borderRightWidth: 2.5, borderTopWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: WOOD }} />
-      </View>
+    <View style={{ width: 44, height: 60 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {open && <View style={{ position: 'absolute', top: 0, left: 16, width: 12, height: 12, borderRadius: 6, backgroundColor: c.text, borderWidth: 1, borderColor: c.line }} />}
+      <Image
+        source={require('../../assets/tee.png')}
+        resizeMode="contain"
+        style={{ position: 'absolute', left: (44 - L) / 2, top: (open ? 36 : 30) - T / 2, width: L, height: T, transform: [{ rotate: open ? '-90deg' : '-28deg' }] }}
+      />
     </View>
   );
 }

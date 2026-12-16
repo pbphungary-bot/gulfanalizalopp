@@ -34,21 +34,20 @@ export interface BoardRowLabels {
   score: string;
 }
 
-const LABEL_W = 40;
+const LABEL_W = 44;
 
-/** Marks like the majors' scorecards: circle under par (double for eagle), square over (double for double bogey or worse). */
-function ScoreShape({ score, par, size }: { score: number; par: number | null; size: number }) {
+/** Marks like the majors' scorecards: circle under par (double for eagle), square over (double for double bogey or worse). The number sits in the middle of the mark. */
+function ScoreMark({ score, par, under }: { score: number; par: number | null; under: boolean }) {
   const d = par === null ? 0 : score - par;
-  if (d === 0 || par === null) return null;
   const col = d < 0 ? RED : PAINT;
-  const round = d < 0;
   const ring = (inset: number) => (
-    <View style={{ position: 'absolute', top: inset, left: inset, right: inset, bottom: inset, borderWidth: 1.5, borderColor: col, borderRadius: round ? size : 2 }} />
+    <View style={{ position: 'absolute', top: inset, left: inset, right: inset, bottom: inset, borderWidth: 1.5, borderColor: col, borderRadius: d < 0 ? 20 : 2 }} />
   );
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size }}>
-      {ring(0)}
+    <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+      {d !== 0 && ring(0)}
       {(d <= -2 || d >= 2) && ring(3)}
+      <Text style={{ color: under ? RED : PAINT, fontFamily: FONT, fontWeight: '900', fontSize: 24, lineHeight: 28, textAlign: 'center', includeFontPadding: false }}>{score}</Text>
     </View>
   );
 }
@@ -56,7 +55,7 @@ function ScoreShape({ score, par, size }: { score: number; par: number | null; s
 function RowLabel({ text }: { text: string }) {
   return (
     <View style={{ width: LABEL_W, justifyContent: 'center', paddingLeft: 4, borderRightWidth: 2, borderColor: PAINT }}>
-      <Text numberOfLines={1} style={{ color: PAINT, fontFamily: FONT, fontWeight: '900', fontSize: 10, letterSpacing: 0.5 }}>{text}</Text>
+      <Text numberOfLines={1} style={{ color: PAINT, fontFamily: FONT, fontWeight: '900', fontSize: 9 }}>{text}</Text>
     </View>
   );
 }
@@ -106,8 +105,7 @@ function HoleBlock({ row, perRow, labels }: { row: BoardHole[]; perRow: number; 
                 onPress={h.onPress}
                 style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 46, borderBottomWidth: 0 }, cellBorder(i), h.selected ? { backgroundColor: 'rgba(11,79,50,0.12)' } : null]}
               >
-                {h.score !== undefined && <ScoreShape score={h.score} par={h.par} size={30} />}
-                <Text style={{ color: under ? RED : PAINT, fontFamily: FONT, fontWeight: '900', fontSize: 24 }}>{h.score === undefined ? '' : h.score}</Text>
+                {h.score !== undefined && <ScoreMark score={h.score} par={h.par} under={under} />}
               </Pressable>
             );
           })}
