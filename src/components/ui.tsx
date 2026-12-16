@@ -69,7 +69,13 @@ const ScrollViewContext = createContext<(view: any) => void>(() => {}); // eslin
 /** Returns a function that scrolls the surrounding `Screen` so the given view (a ref's current) is at the top. */
 export const useScrollToView = () => useContext(ScrollViewContext);
 
-export function Screen({ children }: { children: React.ReactNode }) {
+/** Scroll helpers of a `Screen`, for the screen component that renders it (hooks cannot reach up to a parent's provider). */
+export interface ScrollApi {
+  toTop: () => void;
+  toView: (view: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+export function Screen({ children, scrollApi }: { children: React.ReactNode; scrollApi?: React.MutableRefObject<ScrollApi | null> }) {
   const scrollRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const toTop = React.useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), []);
   const toView = React.useCallback((view: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -78,6 +84,7 @@ export function Screen({ children }: { children: React.ReactNode }) {
       if (view && inner) view.measureLayout(inner, (_x: number, y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), () => {});
     } catch { /* scrolling is a convenience only */ }
   }, []);
+  if (scrollApi) scrollApi.current = { toTop, toView };
   const tablet = useIsTablet();
   const styles = useStyles();
   const route = useContext(NavigationRouteContext);

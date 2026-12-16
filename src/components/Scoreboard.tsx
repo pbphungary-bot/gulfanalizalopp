@@ -43,13 +43,13 @@ function ScoreMark({ score, par, under }: { score: number; par: number | null; u
   const d = par === null ? 0 : score - par;
   const col = d < 0 ? RED : PAINT;
   const ring = (inset: number) => (
-    <View style={{ position: 'absolute', top: inset, left: inset, right: inset, bottom: inset, borderWidth: 1.5, borderColor: col, borderRadius: d < 0 ? 20 : 2 }} />
+    <View style={{ position: 'absolute', top: inset, left: inset, right: inset, bottom: inset, borderWidth: 1.5, borderColor: col, borderRadius: d < 0 ? 16 : 2 }} />
   );
   return (
-    <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
       {d !== 0 && ring(0)}
-      {(d <= -2 || d >= 2) && ring(3)}
-      <Text style={{ color: under ? RED : PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '900', fontSize: 24, lineHeight: 28, textAlign: 'center', includeFontPadding: false }}>{score}</Text>
+      {(d <= -2 || d >= 2) && ring(2.5)}
+      <Text style={{ color: under ? RED : PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '900', fontSize: score >= 10 ? 17 : 22, lineHeight: 26, textAlign: 'center', includeFontPadding: false }}>{score}</Text>
     </View>
   );
 }
@@ -87,7 +87,7 @@ function HoleBlock({ row, perRow, labels }: { row: BoardHole[]; perRow: number; 
         <>
           <RowLabel text={labels.par} />
           {row.map((h, i) => (
-            <View key={h.n} style={[{ flex: 1, alignItems: 'center', paddingVertical: 3 }, cellBorder(i)]}>
+            <View key={h.n} style={[{ flex: 1, alignItems: 'center', paddingVertical: 3, backgroundColor: h.selected ? 'rgba(11,79,50,0.38)' : 'transparent' }, cellBorder(i)]}>
               <Text style={{ color: PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '700', fontSize: 13 }}>{h.par ?? ''}</Text>
             </View>
           ))}

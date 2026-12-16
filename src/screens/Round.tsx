@@ -2,7 +2,7 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
-import { Body, Button, Card, Chip, ChipRow, Field, H2, Row, Screen, useScrollToTop, useScrollToView } from '../components/ui';
+import { Body, Button, Card, Chip, ChipRow, Field, H2, Row, Screen, type ScrollApi } from '../components/ui';
 import { Collapsible } from '../components/Collapsible';
 import { Scoreboard } from '../components/Scoreboard';
 import { roundBoard } from '../domain/roundBoard';
@@ -43,8 +43,10 @@ const firstUnscored = (scores: Record<number, number>, holes: number) => {
 export function RoundScreen() {
   const { c } = useTheme();
   const { t, tm, num, len, short, unitLong, unitShort, parseLen, parseShort, system } = useI18n();
-  const toTop = useScrollToTop();
-  const toView = useScrollToView();
+  // Round renders the Screen itself, so it reaches the scroll helpers through a ref, not through context.
+  const scrollApi = useRef<ScrollApi | null>(null);
+  const toTop = () => { setTimeout(() => scrollApi.current?.toTop(), 60); };
+  const toView = (v: unknown) => scrollApi.current?.toView(v);
   const clubRowRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [past, setPast] = useState<PastRound[]>([]);
   const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -290,7 +292,7 @@ export function RoundScreen() {
   if (!ready) return null;
 
   return (
-    <Screen>
+    <Screen scrollApi={scrollApi}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '800' }}>{t('round.hole', { n: hole })}</Text>
         {planned && plan ? (
