@@ -1,14 +1,14 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, useScrollToTop, useScrollToView } from '../components/ui';
 import { Collapsible } from '../components/Collapsible';
 import { Scoreboard } from '../components/Scoreboard';
 import { roundBoard } from '../domain/roundBoard';
 import { holeHistory, type PastRound } from '../domain/holeHistory';
 import { teeStyle } from '../domain/teeColors';
-import { ScoreMark, SCORE_COLORS } from '../components/ScoreMark';
+import { SCORE_COLORS } from '../components/ScoreMark';
 import { scoreKind } from '../domain/scoreKind';
 import { addShot, deleteLastShotOfHole, deleteRound, getRound, getRoundState, holeScores, RoundState, roundsOnCourse, setHoleScore, setRoundState, shotsForRound, updateShot } from '../db';
 import { getCourse, getRoundPlan } from '../db/courses';
@@ -316,37 +316,21 @@ export function RoundScreen() {
         </ChipRow>
       )}
 
-      {board.thru === 0 ? (
-        <Card><Body muted>{t('board.scoreFirst')}</Body></Card>
-      ) : (
-        <Scoreboard
-          top={[
-            { label: t('board.today'), value: board.toPar === null ? '\u2013' : signed(board.toPar), red: board.toPar !== null && board.toPar < 0 },
-            { label: t('board.thru'), value: String(board.thru) },
-            { label: t('board.total'), value: String(board.strokes) },
-          ]}
-          bottom={[
-            { label: t('board.fw'), value: board.fairways ? `${board.fairways.hit}/${board.fairways.of}` : t('board.none') },
-            { label: t('board.gir'), value: board.gir ? `${board.gir.hit}/${board.gir.of}` : t('board.none') },
-            { label: t('board.putts'), value: board.puttsPerHole === null ? t('board.none') : num(board.puttsPerHole, 1) },
-          ]}
-        />
-      )}
-
-      <View accessibilityLabel={t('round.holesStrip')}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }}>
-          {Array.from({ length: totalHoles }, (_, i) => i + 1).map((h) => {
-            const on = h === hole;
-            const sc = scores[h];
-            return (
-              <Pressable key={h} accessibilityRole="button" accessibilityLabel={`${t('round.hole', { n: h })}${sc !== undefined ? `: ${sc}` : ''}`} onPress={() => setHole(h)} style={{ alignItems: 'center', gap: 2 }}>
-                <ScoreMark strokes={sc} par={parOf(h)} selected={on} />
-                <Text style={{ fontSize: 11, color: on ? c.accent : c.muted, fontWeight: on ? '800' : '500' }}>{h}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+      <Scoreboard
+        top={[
+          { label: t('board.today'), value: board.toPar === null ? '\u2013' : signed(board.toPar), red: board.toPar !== null && board.toPar < 0 },
+          { label: t('board.thru'), value: String(board.thru) },
+          { label: t('board.total'), value: board.thru === 0 ? '\u2013' : String(board.strokes) },
+        ]}
+        bottom={[
+          { label: t('board.fw'), value: board.fairways ? `${board.fairways.hit}/${board.fairways.of}` : t('board.none') },
+          { label: t('board.gir'), value: board.gir ? `${board.gir.hit}/${board.gir.of}` : t('board.none') },
+          { label: t('board.putts'), value: board.puttsPerHole === null ? t('board.none') : num(board.puttsPerHole, 1) },
+        ]}
+        holes={Array.from({ length: totalHoles }, (_, i) => i + 1).map((h) => ({
+          n: h, score: scores[h], par: parOf(h), selected: h === hole, onPress: () => setHole(h), label: t('round.hole', { n: h }),
+        }))}
+      />
 
       <Collapsible
         title={t('hole.title')}
@@ -354,7 +338,7 @@ export function RoundScreen() {
       >
         {hist.played > 0 && hist.notes.length === 0 && <Body muted>{t('hole.noPattern')}</Body>}
         {hist.notes.map((m, i) => <Body key={i}>{'\u2022'} {tm(m)}</Body>)}
-        {hist.played === 0 && <Body muted>{t('hole.first')}</Body>}
+        {hist.played === 0 && <Body muted>{t('hole.firstBody')}</Body>}
       </Collapsible>
 
       <Card>

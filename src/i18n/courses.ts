@@ -194,8 +194,8 @@ export const courseEn = {
   'rg.dateBad': 'That is not a real date. Use year-month-day, for example 2026-12-13.',
   'round.shotHoled': '{n}. {club} into the hole',
   'hole.firstShort': 'First time here',
-  'hole.title': 'Your history on this hole',
-  'hole.first': 'First time on this hole. Notes will appear after you have played it again.',
+  'hole.title': 'Your trends here',
+  'hole.firstBody': 'Notes will appear here after you have played this hole again.',
   'hole.played': 'Played {n} times. Average {d} to par. Best: {best}.',
   'hole.overPar': 'Over par in {a} of {b} rounds.',
   'hole.teeSide': 'Tee shot missed {side} in {a} of {b} recorded misses.',
@@ -208,7 +208,6 @@ export const courseEn = {
   'board.gir': 'Greens',
   'board.putts': 'Putts/hole',
   'board.none': '-',
-  'board.scoreFirst': 'No holes scored yet. Enter your score below.',
 } as const;
 
 export const courseHu: Record<keyof typeof courseEn, string> = {
@@ -406,8 +405,8 @@ export const courseHu: Record<keyof typeof courseEn, string> = {
   'rg.dateBad': 'Ez nem l\u00e9tez\u0151 d\u00e1tum. \u00c9v-h\u00f3nap-nap form\u00e1ban add meg, p\u00e9ld\u00e1ul 2026-12-13.',
   'round.shotHoled': '{n}. {club} a lyukba',
   'hole.firstShort': 'El\u0151sz\u00f6r itt',
-  'hole.title': 'Eddigi eredményeid ezen a lyukon',
-  'hole.first': 'Először játszod ezt a lyukat. Jegyzetek a következő játék után jelennek meg.',
+  'hole.title': 'Itteni trendjeid',
+  'hole.firstBody': 'Jegyzetek itt jelennek meg, miután újra játszottad ezt a lyukat.',
   'hole.played': '{n} alkalommal játszottad. Átlag {d} a partól. Legjobb: {best}.',
   'hole.overPar': 'Par felett {a} / {b} körben.',
   'hole.teeSide': 'A kezdőütés {side} ment mellé {a} / {b} rögzített hibából.',
@@ -420,5 +419,4 @@ export const courseHu: Record<keyof typeof courseEn, string> = {
   'board.gir': 'Green',
   'board.putts': 'Putt/lyuk',
   'board.none': '-',
-  'board.scoreFirst': 'Még egy lyukhoz sincs eredmény. Írd be lent.',
 };
