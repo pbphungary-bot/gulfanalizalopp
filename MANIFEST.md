@@ -78,6 +78,7 @@ Four tabs: **Home** (today, progress, next action) · **Play** (courses, rounds,
 
 ## 7. Open decisions
 
+14. **MuscleWiki clips for the gym cards (asked 2026-12-16; nothing built).** The owner chose "show their clips in the app". Checked the official MuscleWiki API (api.musclewiki.com; the main site blocks automated reading, not tried further): about 1,900 exercises with video, 14 languages; direct API and streaming need a **paid plan from $10 a month**, paid plans include commercial use (their terms page could not be read here, so the owner must read it before signing up); the key **must not be in the app** (extractable), so a small server of the owner's own has to hand the phone short-lived 15-minute video links; every stream counts against a quota. That means a server, a monthly cost, internet for the videos (the app is otherwise offline) and an exception to the privacy and no-video rules in `CLAUDE.md`. Needs the owner's decision on cost, server and privacy before any work. Cheaper option: link each card out to its MuscleWiki page. Our own 88 card texts are not MuscleWiki's and must not be credited to it.
 1. Final name, trademark, domain, store listing.
 2. ~~MGSZ permission and credit~~ Settled: permission given, no credit wanted (kept in the owner's email).
 3. Strokes-gained baseline: the owner's Kaggle source (evancallaghan, "PGA Tour strokes gained baseline values") needs its licence checked on the dataset page and the origin of its numbers confirmed; an amateur baseline by handicap level is still missing.
