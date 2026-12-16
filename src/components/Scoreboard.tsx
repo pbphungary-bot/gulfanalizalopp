@@ -12,7 +12,9 @@ const PAINT = '#141414';
 const RED = '#C8102E';
 const BOARD = '#F3EFE3';
 const FRAME = '#0B4F32';
-const FONT = Platform.select({ ios: 'Georgia', default: 'serif' });
+// Times New Roman has lining figures; Georgia's old-style figures (3, 4, 5 drop below the line) made numbers look off-centre.
+const FONT = Platform.select({ ios: 'Times New Roman', default: 'serif' });
+const NUMS = ['lining-nums', 'tabular-nums'] as const;
 
 /**
  * An old-school manually operated scoreboard: painted numerals in ruled cells on an off-white board
@@ -47,7 +49,7 @@ function ScoreMark({ score, par, under }: { score: number; par: number | null; u
     <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
       {d !== 0 && ring(0)}
       {(d <= -2 || d >= 2) && ring(3)}
-      <Text style={{ color: under ? RED : PAINT, fontFamily: FONT, fontWeight: '900', fontSize: 24, lineHeight: 28, textAlign: 'center', includeFontPadding: false }}>{score}</Text>
+      <Text style={{ color: under ? RED : PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '900', fontSize: 24, lineHeight: 28, textAlign: 'center', includeFontPadding: false }}>{score}</Text>
     </View>
   );
 }
@@ -55,7 +57,7 @@ function ScoreMark({ score, par, under }: { score: number; par: number | null; u
 function RowLabel({ text }: { text: string }) {
   return (
     <View style={{ width: LABEL_W, justifyContent: 'center', paddingLeft: 4, borderRightWidth: 2, borderColor: PAINT }}>
-      <Text numberOfLines={1} style={{ color: PAINT, fontFamily: FONT, fontWeight: '900', fontSize: 9 }}>{text}</Text>
+      <Text numberOfLines={1} style={{ color: PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '900', fontSize: 9 }}>{text}</Text>
     </View>
   );
 }
@@ -74,7 +76,7 @@ function HoleBlock({ row, perRow, labels }: { row: BoardHole[]; perRow: number; 
           <RowLabel text={labels.hole} />
           {row.map((h, i) => (
             <View key={h.n} style={[{ flex: 1, alignItems: 'center', paddingVertical: 3, backgroundColor: h.selected ? FRAME : 'transparent' }, cellBorder(i)]}>
-              <Text style={{ color: h.selected ? BOARD : PAINT, fontFamily: FONT, fontWeight: '900', fontSize: 13 }}>{h.n}</Text>
+              <Text style={{ color: h.selected ? BOARD : PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '900', fontSize: 13 }}>{h.n}</Text>
             </View>
           ))}
           {pad('h')}
@@ -86,7 +88,7 @@ function HoleBlock({ row, perRow, labels }: { row: BoardHole[]; perRow: number; 
           <RowLabel text={labels.par} />
           {row.map((h, i) => (
             <View key={h.n} style={[{ flex: 1, alignItems: 'center', paddingVertical: 3 }, cellBorder(i)]}>
-              <Text style={{ color: PAINT, fontFamily: FONT, fontWeight: '700', fontSize: 13 }}>{h.par ?? ''}</Text>
+              <Text style={{ color: PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '700', fontSize: 13 }}>{h.par ?? ''}</Text>
             </View>
           ))}
           {pad('p')}
@@ -126,8 +128,8 @@ export function Scoreboard({ top, bottom, holes, rowLabels }: { top: BoardCell[]
       style={{ flex: 1, alignItems: 'center', paddingVertical: big ? 6 : 2, borderRightWidth: last ? 0 : 2, borderColor: PAINT }}
       accessibilityLabel={`${x.label}: ${x.value}`}
     >
-      <Text style={{ color: PAINT, fontFamily: FONT, fontWeight: '900', fontSize: big ? 13 : 9, letterSpacing: big ? 1 : 0.5 }}>{x.label}</Text>
-      <Text style={{ color: x.red ? RED : PAINT, fontFamily: FONT, fontWeight: '900', fontSize: big ? 44 : 15, lineHeight: big ? 50 : 18 }}>{x.value}</Text>
+      <Text style={{ color: PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '900', fontSize: big ? 13 : 9, letterSpacing: big ? 1 : 0.5 }}>{x.label}</Text>
+      <Text style={{ color: x.red ? RED : PAINT, fontFamily: FONT, fontVariant: [...NUMS], fontWeight: '900', fontSize: big ? 44 : 15, lineHeight: big ? 50 : 18 }}>{x.value}</Text>
     </View>
   );
   const rowOf = (cells: BoardCell[], big: boolean, first: boolean) => (

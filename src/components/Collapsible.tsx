@@ -17,7 +17,7 @@ export function TeeMark({ open }: { open: boolean }) {
       <Image
         source={require('../../assets/tee.png')}
         resizeMode="contain"
-        style={{ position: 'absolute', left: 0, top: (open ? 40 : 22) - T / 2, width: L, height: T, transform: [{ rotate: open ? '-90deg' : '-28deg' }] }}
+        style={{ position: 'absolute', left: 0, top: (open ? 37 : 22) - T / 2, width: L, height: T, transform: [{ rotate: open ? '-90deg' : '-28deg' }] }}
       />
     </View>
   );
