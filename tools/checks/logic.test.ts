@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 import { buildWeeklyPlan, diagnose } from './src/domain/coach';
 import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
 import { muscleWikiUrl } from './src/domain/contact';
+import { muscleWikiLink, MUSCLEWIKI_SLUGS } from './src/domain/muscleWikiSlugs';
 import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
@@ -401,6 +402,12 @@ check('MuscleWiki link holds only the exercise name', () => {
   assert.ok(decodeURIComponent(u).includes('site:musclewiki.com Side plank'));
   assert.ok(!/@|profile|handicap/i.test(u));
   for (const id of GYM_CARD_IDS) assert.ok(gymEn[`gym.ex.${id}`], `English name for ${id}`);
+});
+
+check('MuscleWiki exact page only for confirmed ids, search otherwise', () => {
+  assert.equal(muscleWikiLink('x', 'Side plank', { x: 'barbell-deadlift' }), 'https://musclewiki.com/exercise/barbell-deadlift?model=m');
+  assert.ok(muscleWikiLink('y', 'Side plank', { x: 'a' }).includes('site%3Amusclewiki.com'));
+  for (const id of Object.keys(MUSCLEWIKI_SLUGS)) assert.ok(gymEn[`gym.ex.${id}`], `confirmed slug for unknown exercise ${id}`);
 });
 
 console.log(`${n} checks passed`);

@@ -6,7 +6,7 @@ import { GymExercise, gymWhy } from '../domain/gym';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
 import { Alert, Linking, Text } from 'react-native';
-import { muscleWikiUrl } from '../domain/contact';
+import { muscleWikiLink } from '../domain/muscleWikiSlugs';
 import { gymEn } from '../i18n/gym';
 import { DrillDiagram } from './DrillDiagram';
 
@@ -55,7 +55,7 @@ export function GymDetail({ ex, profile, extra }: { ex: GymExercise; profile: Pr
       <Button
         label={t('gym.muscleWiki')}
         variant="secondary"
-        onPress={() => Linking.openURL(muscleWikiUrl(gymEn[`gym.ex.${ex.id}`] ?? ex.id)).catch(() => Alert.alert(t('gym.muscleWikiFail')))}
+        onPress={() => Linking.openURL(muscleWikiLink(ex.id, gymEn[`gym.ex.${ex.id}`] ?? ex.id)).catch(() => Alert.alert(t('gym.muscleWikiFail')))}
       />
       <Body muted style={{ fontSize: 12 }}>{t('gym.muscleWikiNote')}</Body>
     </>
