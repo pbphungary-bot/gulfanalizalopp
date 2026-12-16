@@ -327,6 +327,7 @@ export function RoundScreen() {
           { label: t('board.gir'), value: board.gir ? `${board.gir.hit}/${board.gir.of}` : t('board.none') },
           { label: t('board.putts'), value: board.puttsPerHole === null ? t('board.none') : num(board.puttsPerHole, 1) },
         ]}
+        rowLabels={{ hole: t('board.rowHole'), par: t('board.rowPar'), score: t('board.rowScore') }}
         holes={Array.from({ length: totalHoles }, (_, i) => i + 1).map((h) => ({
           n: h, score: scores[h], par: parOf(h), selected: h === hole, onPress: () => setHole(h), label: t('round.hole', { n: h }),
         }))}
