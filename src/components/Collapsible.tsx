@@ -4,27 +4,28 @@ import { Card } from './ui';
 import { space, useTheme } from '../theme';
 
 const WOOD = '#E2BE82';
-const WOOD_DARK = '#C99F5E';
 const STRIPE_RED = '#C8102E';
 const STRIPE_BLACK = '#141414';
+/** Widths of the flared cup, top to bottom: a wide flat top that narrows smoothly into the shaft (not a dome). */
+const CUP = Array.from({ length: 20 }, (_, k) => 5 + 17 * Math.pow(1 - k / 19, 2));
 
 /**
  * A striped bamboo golf tee as the open/close mark. Closed: the tee lies on its side, like the ones in a pack.
- * Open: it stands upright with a ball on it.
+ * Open: it stands upright with a ball resting on the cup.
  */
 export function TeeMark({ open }: { open: boolean }) {
   const { c } = useTheme();
   return (
-    <View style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={{ width: 22, height: 34, alignItems: 'center', justifyContent: 'flex-end', transform: [{ rotate: open ? '0deg' : '70deg' }] }}>
-        {open && <View style={{ position: 'absolute', top: -2, width: 13, height: 13, borderRadius: 7, backgroundColor: c.text, borderWidth: 1, borderColor: c.line }} />}
-        <View style={{ width: 20, height: 7, borderTopLeftRadius: 10, borderTopRightRadius: 10, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: WOOD, borderWidth: 1, borderColor: WOOD_DARK }} />
-        <View style={{ width: 6, height: 17, backgroundColor: WOOD, justifyContent: 'space-around', alignItems: 'stretch' }}>
+    <View style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={{ alignItems: 'center', transform: [{ rotate: open ? '0deg' : '70deg' }] }}>
+        {open && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.text, borderWidth: 1, borderColor: c.line, marginBottom: -3, zIndex: 1 }} />}
+        {CUP.map((w, k) => <View key={k} style={{ width: w, height: 0.5, backgroundColor: WOOD }} />)}
+        <View style={{ width: 5, height: 14, backgroundColor: WOOD, justifyContent: 'space-around' }}>
           <View style={{ height: 3, backgroundColor: STRIPE_RED }} />
           <View style={{ height: 3, backgroundColor: STRIPE_BLACK }} />
           <View style={{ height: 3, backgroundColor: STRIPE_RED }} />
         </View>
-        <View style={{ width: 0, height: 0, borderLeftWidth: 3, borderRightWidth: 3, borderTopWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: WOOD }} />
+        <View style={{ width: 0, height: 0, borderLeftWidth: 2.5, borderRightWidth: 2.5, borderTopWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: WOOD }} />
       </View>
     </View>
   );
