@@ -143,11 +143,18 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         flex && { flex: 1 },
-        compact && { minHeight: 46, paddingVertical: 8 },
+        compact && { height: 46, minHeight: 46, paddingVertical: 0, paddingHorizontal: 6 },
         { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
       ]}
     >
-      <Text style={[styles.buttonText, compact && { fontSize: 15 }, { color: fg }]}>{label}</Text>
+      <Text
+        numberOfLines={compact ? 1 : undefined}
+        adjustsFontSizeToFit={compact}
+        minimumFontScale={0.8}
+        style={[styles.buttonText, compact && { fontSize: 15, letterSpacing: 0, textAlign: 'center' }, { color: fg }]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
