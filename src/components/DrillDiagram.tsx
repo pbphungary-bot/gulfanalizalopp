@@ -146,10 +146,10 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
               const r = ((s.r ?? 5) / 100) * w;
               return (
                 <React.Fragment key={i}>
-                  {dot(x, y, r * 2, WHITE, `t${i}`)}
-                  {dot(x, y, r * 1.4, RED, `t2${i}`)}
-                  {dot(x, y, r * 0.7, WHITE, `t3${i}`)}
-                  {dot(x, y, r * 0.3, RED, `t4${i}`)}
+                  {dot(x, y, r * 2, WHITE, `tr0_${i}`)}
+                  {dot(x, y, r * 1.4, RED, `tr1_${i}`)}
+                  {dot(x, y, r * 0.7, WHITE, `tr2_${i}`)}
+                  {dot(x, y, r * 0.3, RED, `tr3_${i}`)}
                   {tag(s, i, r + 6)}
                 </React.Fragment>
               );
