@@ -42,3 +42,9 @@ export function formatBand(b: BandEdges, sys: UnitSystem): string {
   if (b.hiM === null) return `${lo}+ ${u}`;
   return `${lo}–${Math.round(longFromM(b.hiM, sys))} ${u}`;
 }
+
+/** Typed numbers: "152", "152.5", "152,5", ".7" and ",7" (read as 0.7), "5." (read as 5). NaN for anything else. */
+export function parseDecimal(text: string): number {
+  const t = text.trim().replace(',', '.');
+  return /^-?(\d+(\.\d*)?|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+}

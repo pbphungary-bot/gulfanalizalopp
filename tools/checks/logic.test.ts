@@ -2,6 +2,7 @@ declare function require(name: string): any;
 const assert = require('node:assert/strict');
 import { buildWeeklyPlan, diagnose } from './src/domain/coach';
 import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
+import { parseDecimal } from './src/domain/units';
 import { muscleWikiUrl } from './src/domain/contact';
 import { muscleWikiLink, MUSCLEWIKI_SLUGS } from './src/domain/muscleWikiSlugs';
 import { roundBoard } from './src/domain/roundBoard';
@@ -408,6 +409,19 @@ check('MuscleWiki exact page only for confirmed ids, search otherwise', () => {
   assert.equal(muscleWikiLink('x', 'Side plank', { x: 'barbell-deadlift' }), 'https://musclewiki.com/exercise/barbell-deadlift?model=m');
   assert.ok(muscleWikiLink('y', 'Side plank', { x: 'a' }).includes('site%3Amusclewiki.com'));
   for (const id of Object.keys(MUSCLEWIKI_SLUGS)) assert.ok(gymEn[`gym.ex.${id}`], `confirmed slug for unknown exercise ${id}`);
+});
+
+check('typed numbers: .7 and ,7 mean 0.7', () => {
+  assert.equal(parseDecimal('.7'), 0.7);
+  assert.equal(parseDecimal(',7'), 0.7);
+  assert.equal(parseDecimal('1,5'), 1.5);
+  assert.equal(parseDecimal('152'), 152);
+  assert.equal(parseDecimal('5.'), 5);
+  assert.equal(parseDecimal(' -.5 '), -0.5);
+  assert.ok(Number.isNaN(parseDecimal('')));
+  assert.ok(Number.isNaN(parseDecimal('abc')));
+  assert.ok(Number.isNaN(parseDecimal('1.2.3')));
+  assert.ok(Number.isNaN(parseDecimal('.')));
 });
 
 console.log(`${n} checks passed`);
