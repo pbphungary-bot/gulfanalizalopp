@@ -8,7 +8,7 @@ import { muscleWikiLink, MUSCLEWIKI_SLUGS } from './src/domain/muscleWikiSlugs';
 import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
-import { DIAGRAMS, SHAPE_KINDS } from './src/domain/drillDiagrams';
+import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
 import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
@@ -353,7 +353,7 @@ check('drill setup diagrams', () => {
     for (const s of shapes) {
       assert.ok(SHAPE_KINDS.includes(s.k), `${id} kind ${s.k}`);
       for (const v of [s.x, s.y, s.x2, s.y2]) assert.ok(v === undefined || (v >= 0 && v <= 100), `${id} coordinate`);
-      if (s.k === 'stick' || s.k === 'line' || s.k === 'arrow') assert.ok(s.x2 !== undefined && s.y2 !== undefined, `${id} end point`);
+      if (NEEDS_END.includes(s.k)) assert.ok(s.x2 !== undefined && s.y2 !== undefined, `${id} end point`);
       if (s.label) { assert.ok(keys.has(s.label), `${id} label key ${s.label}`); assert.ok(s.label in hu, `${id} hu ${s.label}`); }
     }
   }

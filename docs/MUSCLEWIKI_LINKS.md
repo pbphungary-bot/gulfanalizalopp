@@ -1,12 +1,12 @@
 # MuscleWiki links to check
 
-The gym cards have a "See it on MuscleWiki" button. It opens a search unless the exercise has an exact page name in
+The gym cards have a "See it on MuscleWiki" button. It opens the exact MuscleWiki page when the exercise has a name in
 `src/domain/muscleWikiSlugs.ts`. The pattern comes from the owner's example
 `https://musclewiki.com/exercise/barbell-deadlift?model=m` (equipment, then the exercise name).
 
 The names below are **guesses, not checked** (the site blocks automated reading, so they could not be opened from the build
 environment). Click each link in a browser. Tell the assistant which ones open the right exercise (or send the real address
-for the ones that do not). Only confirmed ones are added to the app; the rest keep the search.
+for the ones that do not). All 33 are switched on in the app **unconfirmed**; wrong ones will be removed or corrected. Exercises not in this table still open a Google search limited to musclewiki.com until MuscleWiki's own search address is known.
 
 | Exercise id (card) | Candidate page |
 |---|---|
