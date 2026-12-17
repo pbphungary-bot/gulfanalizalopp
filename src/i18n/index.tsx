@@ -2,7 +2,7 @@ import * as Localization from 'expo-localization';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { getSetting, saveSetting } from '../db';
 import type { Msg, MsgParam, TFn } from '../domain/types';
-import { defaultSystem, longFromM, longToM, longUnit, shortFromM, shortToM, shortUnit, speedFromKmh, speedUnit, UnitSystem } from '../domain/units';
+import { defaultSystem, longFromM, longToM, longUnit, parseDecimal, shortFromM, shortToM, shortUnit, speedFromKmh, speedUnit, UnitSystem } from '../domain/units';
 import { fmtNum, formatDate, Lang, LANGS, makeT, pad } from './core';
 
 export { LANG_NAME, LANGS } from './core';
@@ -27,11 +27,7 @@ export function deviceSystem(): UnitSystem {
   }
 }
 
-/** Accepts "152", "152.5" and "152,5". Returns NaN for anything else. */
-function parseNumber(text: string): number {
-  const t = text.trim().replace(',', '.');
-  return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN;
-}
+const parseNumber = parseDecimal;
 
 export interface I18n {
   lang: Lang;

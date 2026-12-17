@@ -2,10 +2,13 @@ declare function require(name: string): any;
 const assert = require('node:assert/strict');
 import { buildWeeklyPlan, diagnose } from './src/domain/coach';
 import { checkBackup, BACKUP_TABLES } from './src/domain/backup';
+import { parseDecimal } from './src/domain/units';
+import { muscleWikiUrl } from './src/domain/contact';
+import { muscleWikiLink, MUSCLEWIKI_SLUGS } from './src/domain/muscleWikiSlugs';
 import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
-import { DIAGRAMS, SHAPE_KINDS } from './src/domain/drillDiagrams';
+import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
 import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
@@ -350,7 +353,7 @@ check('drill setup diagrams', () => {
     for (const s of shapes) {
       assert.ok(SHAPE_KINDS.includes(s.k), `${id} kind ${s.k}`);
       for (const v of [s.x, s.y, s.x2, s.y2]) assert.ok(v === undefined || (v >= 0 && v <= 100), `${id} coordinate`);
-      if (s.k === 'stick' || s.k === 'line' || s.k === 'arrow') assert.ok(s.x2 !== undefined && s.y2 !== undefined, `${id} end point`);
+      if (NEEDS_END.includes(s.k)) assert.ok(s.x2 !== undefined && s.y2 !== undefined, `${id} end point`);
       if (s.label) { assert.ok(keys.has(s.label), `${id} label key ${s.label}`); assert.ok(s.label in hu, `${id} hu ${s.label}`); }
     }
   }
@@ -392,6 +395,33 @@ check('round board, hole history and tee colours', () => {
   assert.ok(teeStyle('black', '#101820').outline);
   assert.ok(teeStyle('white', '#E9EFED').outline);
   assert.equal(teeStyle('red', '#101820').outline, null);
+});
+
+check('MuscleWiki link holds only the exercise name', () => {
+  const u = muscleWikiUrl(gymEn['gym.ex.side-plank']);
+  assert.ok(u.startsWith('https://www.google.com/search?q='));
+  assert.ok(decodeURIComponent(u).includes('site:musclewiki.com Side plank'));
+  assert.ok(!/@|profile|handicap/i.test(u));
+  for (const id of GYM_CARD_IDS) assert.ok(gymEn[`gym.ex.${id}`], `English name for ${id}`);
+});
+
+check('MuscleWiki exact page only for confirmed ids, search otherwise', () => {
+  assert.equal(muscleWikiLink('x', 'Side plank', { x: 'barbell-deadlift' }), 'https://musclewiki.com/exercise/barbell-deadlift?model=m');
+  assert.ok(muscleWikiLink('y', 'Side plank', { x: 'a' }).includes('site%3Amusclewiki.com'));
+  for (const id of Object.keys(MUSCLEWIKI_SLUGS)) assert.ok(gymEn[`gym.ex.${id}`], `confirmed slug for unknown exercise ${id}`);
+});
+
+check('typed numbers: .7 and ,7 mean 0.7', () => {
+  assert.equal(parseDecimal('.7'), 0.7);
+  assert.equal(parseDecimal(',7'), 0.7);
+  assert.equal(parseDecimal('1,5'), 1.5);
+  assert.equal(parseDecimal('152'), 152);
+  assert.equal(parseDecimal('5.'), 5);
+  assert.equal(parseDecimal(' -.5 '), -0.5);
+  assert.ok(Number.isNaN(parseDecimal('')));
+  assert.ok(Number.isNaN(parseDecimal('abc')));
+  assert.ok(Number.isNaN(parseDecimal('1.2.3')));
+  assert.ok(Number.isNaN(parseDecimal('.')));
 });
 
 console.log(`${n} checks passed`);

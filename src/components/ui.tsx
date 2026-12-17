@@ -69,7 +69,13 @@ const ScrollViewContext = createContext<(view: any) => void>(() => {}); // eslin
 /** Returns a function that scrolls the surrounding `Screen` so the given view (a ref's current) is at the top. */
 export const useScrollToView = () => useContext(ScrollViewContext);
 
-export function Screen({ children }: { children: React.ReactNode }) {
+/** Scroll helpers of a `Screen`, for the screen component that renders it (hooks cannot reach up to a parent's provider). */
+export interface ScrollApi {
+  toTop: () => void;
+  toView: (view: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+export function Screen({ children, scrollApi }: { children: React.ReactNode; scrollApi?: React.MutableRefObject<ScrollApi | null> }) {
   const scrollRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const toTop = React.useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), []);
   const toView = React.useCallback((view: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -78,6 +84,7 @@ export function Screen({ children }: { children: React.ReactNode }) {
       if (view && inner) view.measureLayout(inner, (_x: number, y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), () => {});
     } catch { /* scrolling is a convenience only */ }
   }, []);
+  if (scrollApi) scrollApi.current = { toTop, toView };
   const tablet = useIsTablet();
   const styles = useStyles();
   const route = useContext(NavigationRouteContext);
@@ -120,8 +127,8 @@ export function Body({ children, muted, style }: { children: React.ReactNode; mu
 }
 
 export function Button({
-  label, onPress, variant = 'primary', disabled, flex,
-}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; flex?: boolean }) {
+  label, onPress, variant = 'primary', disabled, flex, compact,
+}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; flex?: boolean; compact?: boolean }) {
   const { c } = useTheme();
   const styles = useStyles();
   const bg = variant === 'primary' ? c.primary : variant === 'danger' ? c.bad : 'transparent';
@@ -136,10 +143,18 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         flex && { flex: 1 },
+        compact && { height: 46, minHeight: 46, paddingVertical: 0, paddingHorizontal: 6 },
         { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
       ]}
     >
-      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+      <Text
+        numberOfLines={compact ? 1 : undefined}
+        adjustsFontSizeToFit={compact}
+        minimumFontScale={0.8}
+        style={[styles.buttonText, compact && { fontSize: 15, letterSpacing: 0, textAlign: 'center' }, { color: fg }]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }

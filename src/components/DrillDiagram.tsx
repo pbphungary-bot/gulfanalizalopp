@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
-import { DIAGRAMS, Shape } from '../domain/drillDiagrams';
+import { DIAGRAMS, Shape, ZoneTone } from '../domain/drillDiagrams';
 import { drillNumbers } from '../domain/drills';
 import type { Drill } from '../domain/types';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
+
+// A top view is a picture of grass, so these colours stay the same in dark and light mode.
+const TURF = '#2D6A3E';
+const TONES: Record<ZoneTone, string> = { fairway: '#3F8B54', green: '#63B26E', teebox: '#8CCB7E', face: '#C9CED6' };
+const WHITE = '#FFFFFF';
+const ORANGE = '#FF8A1F';
+const RED = '#D93636';
+const PILL_W = 190;
 
 /** Top-view picture of how to lay out a drill, drawn with plain Views. Nothing is shown for drills without a layout. */
 export function DrillDiagram({ drill, label }: { drill: Drill; label?: string }) {
@@ -13,7 +21,7 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
   const [w, setW] = useState(0);
   const shapes = DIAGRAMS[drill.id];
   if (!shapes) return null;
-  const h = w * 0.6;
+  const h = w * 0.64;
   const nums = drillNumbers(drill, system);
   const px = (x: number) => (x / 100) * w;
   const py = (y: number) => (y / 100) * h;
@@ -22,6 +30,29 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
     if (!s.label) return null;
     const n = s.p ? nums[s.p] : undefined;
     return t(s.label, { n: n ?? '', u: s.unit === 's' ? nums.s : nums.u });
+  };
+  /** A label on its own dark tag, so it never fights with the picture under it. */
+  const pill = (text: string, left: number, top: number, align: 'flex-start' | 'center' | 'flex-end', key: string) => (
+    <View key={key} pointerEvents="none" style={{ position: 'absolute', left, top, width: PILL_W, alignItems: align }}>
+      <Text style={{ backgroundColor: 'rgba(8,20,14,0.78)', color: WHITE, fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' }}>{text}</Text>
+    </View>
+  );
+  /** Label beside a point shape (`r` right, `l` left, `t` above, `b` below), `off` px clear of its edge. */
+  const tag = (s: Shape, i: number, off: number) => {
+    const l = labelOf(s);
+    if (!l) return null;
+    const at = s.at ?? 'r';
+    const x = px(s.x), y = py(s.y);
+    if (at === 'l') return pill(l, x - off - PILL_W, y - 9, 'flex-end', `t${i}`);
+    if (at === 't') return pill(l, x - PILL_W / 2, y - off - 20, 'center', `t${i}`);
+    if (at === 'b') return pill(l, x - PILL_W / 2, y + off + 2, 'center', `t${i}`);
+    return pill(l, x + off, y - 9, 'flex-start', `t${i}`);
+  };
+  /** Label above the middle of a line. */
+  const midTag = (s: Shape, i: number) => {
+    const l = labelOf(s);
+    if (!l) return null;
+    return pill(l, px((s.x + (s.x2 ?? s.x)) / 2) - PILL_W / 2, py((s.y + (s.y2 ?? s.y)) / 2) - 24, 'center', `m${i}`);
   };
   const segment = (s: Shape, thick: number, color: string, key: string) => {
     const x1 = px(s.x), y1 = py(s.y), x2 = px(s.x2 ?? s.x), y2 = py(s.y2 ?? s.y);
@@ -38,73 +69,145 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
       />
     );
   };
-  const tag = (s: Shape, i: number, dx = 8, dy = -6) => {
-    const l = labelOf(s);
-    if (!l) return null;
-    return (
-      <Text key={`l${i}`} style={{ position: 'absolute', left: px(s.x) + dx, top: py(s.y) + dy, color: c.muted, fontSize: 11, fontWeight: '700' }}>
-        {l}
-      </Text>
-    );
-  };
+  const dot = (x: number, y: number, d: number, color: string, key: string, extra: object = {}) => (
+    <View key={key} style={{ position: 'absolute', left: x - d / 2, top: y - d / 2, width: d, height: d, borderRadius: d / 2, backgroundColor: color, ...extra }} />
+  );
 
   return (
     <View accessible accessibilityLabel={label ?? t('diagram.title')}>
       <Text style={{ color: c.muted, fontSize: 12, fontWeight: '700', marginBottom: 4 }}>{t('diagram.title')}</Text>
       <View
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        style={{ width: '100%', height: h || 150, borderRadius: 14, backgroundColor: c.cardAlt, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}
+        style={{ width: '100%', height: h || 160, borderRadius: 14, backgroundColor: TURF, overflow: 'hidden' }}
       >
         {w > 0 && shapes.map((s, i) => {
-          if (s.k === 'stick') return <React.Fragment key={i}>{segment(s, 4, c.accent, `s${i}`)}{tag(s, i, 6, 0)}</React.Fragment>;
-          if (s.k === 'line') return <React.Fragment key={i}>{segment(s, 2, c.muted, `s${i}`)}{tag(s, i, 4, 4)}</React.Fragment>;
-          if (s.k === 'arrow') {
-            const dx = px((s.x2 ?? s.x) - s.x), dy = py((s.y2 ?? s.y) - s.y);
-            const ang = Math.atan2(dy, dx);
-            return (
-              <React.Fragment key={i}>
-                {segment({ ...s, k: 'line' }, 2, c.muted, `a${i}`)}
-                <View style={{
-                  position: 'absolute', left: px(s.x2 ?? s.x) - 5, top: py(s.y2 ?? s.y) - 5, width: 10, height: 10,
-                  borderTopWidth: 2, borderRightWidth: 2, borderColor: c.muted, transform: [{ rotate: `${ang - Math.PI / 4}rad` }],
-                }} />
-              </React.Fragment>
-            );
+          const x = px(s.x), y = py(s.y);
+          switch (s.k) {
+            case 'zone': {
+              const x2 = px(s.x2 ?? s.x), y2 = py(s.y2 ?? s.y);
+              const l = labelOf(s);
+              return (
+                <React.Fragment key={i}>
+                  <View style={{ position: 'absolute', left: x, top: y, width: x2 - x, height: y2 - y, backgroundColor: TONES[s.tone ?? 'fairway'], borderRadius: s.tone === 'green' ? 24 : s.tone === 'face' ? 14 : 4, borderWidth: s.tone === 'face' ? 2 : 0, borderColor: '#8A93A0' }} />
+                  {l ? pill(l, x + 2, y + 4, 'flex-start', `z${i}`) : null}
+                </React.Fragment>
+              );
+            }
+            case 'line': return <React.Fragment key={i}>{segment(s, 3, WHITE, `s${i}`)}{midTag(s, i)}</React.Fragment>;
+            case 'stick':
+              return (
+                <React.Fragment key={i}>
+                  {segment(s, 4, WHITE, `s${i}`)}
+                  {dot(x, y, 9, RED, `sd${i}`)}
+                  {tag({ ...s, x: s.x2 ?? s.x, y: s.y2 ?? s.y }, i, 8)}
+                </React.Fragment>
+              );
+            case 'club':
+              return (
+                <React.Fragment key={i}>
+                  {segment(s, 6, '#C7CCD4', `c${i}`)}
+                  {dot(px(s.x2 ?? s.x), py(s.y2 ?? s.y), 12, '#7B8491', `ch${i}`)}
+                  {tag({ ...s, y: (s.y + (s.y2 ?? s.y)) / 2 }, i, 8)}
+                </React.Fragment>
+              );
+            case 'dim': {
+              const x2 = px(s.x2 ?? s.x), y2 = py(s.y2 ?? s.y);
+              const horiz = Math.abs(x2 - x) >= Math.abs(y2 - y);
+              const tick = (tx: number, ty: number, k: string) => (
+                <View key={k} style={{ position: 'absolute', left: tx - (horiz ? 1 : 6), top: ty - (horiz ? 6 : 1), width: horiz ? 2 : 12, height: horiz ? 12 : 2, backgroundColor: WHITE }} />
+              );
+              return <React.Fragment key={i}>{segment(s, 2, WHITE, `d${i}`)}{tick(x, y, `da${i}`)}{tick(x2, y2, `db${i}`)}{midTag(s, i)}</React.Fragment>;
+            }
+            case 'arrow': {
+              const x2 = px(s.x2 ?? s.x), y2 = py(s.y2 ?? s.y);
+              const len = Math.hypot(x2 - x, y2 - y);
+              const ang = Math.atan2(y2 - y, x2 - x);
+              const n = Math.max(0, Math.floor((len - 10) / 10));
+              const dots = [];
+              for (let k = 0; k <= n; k++) {
+                const f = (k * 10) / len;
+                dots.push(dot(x + (x2 - x) * f, y + (y2 - y) * f, 4, WHITE, `ad${i}_${k}`));
+              }
+              const cx = x2 - Math.cos(ang) * 5, cy = y2 - Math.sin(ang) * 5;
+              return (
+                <React.Fragment key={i}>
+                  {dots}
+                  <View style={{
+                    position: 'absolute', left: cx - 6, top: cy - 5, width: 0, height: 0,
+                    borderLeftWidth: 6, borderRightWidth: 6, borderBottomWidth: 11,
+                    borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: WHITE,
+                    transform: [{ rotate: `${ang + Math.PI / 2}rad` }],
+                  }} />
+                  {midTag(s, i)}
+                </React.Fragment>
+              );
+            }
+            case 'target': {
+              const r = ((s.r ?? 5) / 100) * w;
+              return (
+                <React.Fragment key={i}>
+                  {dot(x, y, r * 2, WHITE, `tr0_${i}`)}
+                  {dot(x, y, r * 1.4, RED, `tr1_${i}`)}
+                  {dot(x, y, r * 0.7, WHITE, `tr2_${i}`)}
+                  {dot(x, y, r * 0.3, RED, `tr3_${i}`)}
+                  {tag(s, i, r + 6)}
+                </React.Fragment>
+              );
+            }
+            case 'cone':
+              return (
+                <React.Fragment key={i}>
+                  {dot(x, y, 16, ORANGE, `co${i}`, { borderWidth: 3, borderColor: WHITE })}
+                  {tag(s, i, 12)}
+                </React.Fragment>
+              );
+            case 'hole':
+              return (
+                <React.Fragment key={i}>
+                  {dot(x, y, 16, '#101010', `h${i}`, { borderWidth: 2, borderColor: WHITE })}
+                  <View style={{ position: 'absolute', left: x, top: y - 26, width: 2, height: 26, backgroundColor: WHITE }} />
+                  <View style={{ position: 'absolute', left: x + 2, top: y - 26, width: 14, height: 9, backgroundColor: RED }} />
+                  {tag(s, i, 20)}
+                </React.Fragment>
+              );
+            case 'tee':
+              return (
+                <React.Fragment key={i}>
+                  {dot(x, y, 12, '#F2D16B', `te${i}`, { borderWidth: 2, borderColor: WHITE })}
+                  {tag(s, i, 10)}
+                </React.Fragment>
+              );
+            case 'towel':
+              return (
+                <React.Fragment key={i}>
+                  <View style={{ position: 'absolute', left: x - 22, top: y - 11, width: 44, height: 22, borderRadius: 3, backgroundColor: '#4F8DD6', borderWidth: 2, borderColor: WHITE }} />
+                  {tag(s, i, 26)}
+                </React.Fragment>
+              );
+            case 'cover':
+              return (
+                <React.Fragment key={i}>
+                  <View style={{ position: 'absolute', left: x - 13, top: y - 15, width: 26, height: 30, borderRadius: 13, backgroundColor: '#8E2B2B', borderWidth: 2, borderColor: WHITE }} />
+                  {tag(s, i, 18)}
+                </React.Fragment>
+              );
+            case 'mark':
+              return (
+                <React.Fragment key={i}>
+                  {dot(x, y, 14, RED, `mk${i}`, { borderWidth: 2, borderColor: WHITE })}
+                  {tag(s, i, 10)}
+                </React.Fragment>
+              );
+            default:
+              return (
+                <React.Fragment key={i}>
+                  <View style={{ position: 'absolute', left: x - 8, top: y - 8, width: 16, height: 16, borderRadius: 8, backgroundColor: WHITE, borderWidth: 1.5, borderColor: '#5C6670', alignItems: 'center', justifyContent: 'center' }}>
+                    {s.text ? <Text style={{ fontSize: 9, fontWeight: '800', color: '#20262C' }}>{s.text}</Text> : null}
+                  </View>
+                  {tag(s, i, 14)}
+                </React.Fragment>
+              );
           }
-          if (s.k === 'target') {
-            const r = ((s.r ?? 6) / 100) * w;
-            return (
-              <React.Fragment key={i}>
-                <View style={{ position: 'absolute', left: px(s.x) - r, top: py(s.y) - r, width: r * 2, height: r * 2, borderRadius: r, borderWidth: 2, borderColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={{ width: r * 0.6, height: r * 0.6, borderRadius: r * 0.3, backgroundColor: c.accent }} />
-                </View>
-                {tag(s, i, r + 6, -6)}
-              </React.Fragment>
-            );
-          }
-          if (s.k === 'hole') {
-            return (
-              <React.Fragment key={i}>
-                <View style={{ position: 'absolute', left: px(s.x) - 7, top: py(s.y) - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: c.bg, borderWidth: 2, borderColor: c.text }} />
-                {tag(s, i, 12, -6)}
-              </React.Fragment>
-            );
-          }
-          if (s.k === 'tee') return <View key={i} style={{ position: 'absolute', left: px(s.x) - 3, top: py(s.y) - 6, width: 6, height: 12, borderRadius: 2, backgroundColor: c.accent }} />;
-          if (s.k === 'marker') {
-            return (
-              <React.Fragment key={i}>
-                <View style={{ position: 'absolute', left: px(s.x) - 6, top: py(s.y) - 6, width: 12, height: 12, borderRadius: 3, backgroundColor: c.accent }} />
-                {tag(s, i, 12, -6)}
-              </React.Fragment>
-            );
-          }
-          return (
-            <React.Fragment key={i}>
-              <View style={{ position: 'absolute', left: px(s.x) - 6, top: py(s.y) - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: c.text, borderWidth: 1, borderColor: c.line }} />
-              {tag(s, i, 10, -6)}
-            </React.Fragment>
-          );
         })}
       </View>
     </View>
