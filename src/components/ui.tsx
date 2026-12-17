@@ -127,8 +127,8 @@ export function Body({ children, muted, style }: { children: React.ReactNode; mu
 }
 
 export function Button({
-  label, onPress, variant = 'primary', disabled, flex,
-}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; flex?: boolean }) {
+  label, onPress, variant = 'primary', disabled, flex, compact,
+}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; flex?: boolean; compact?: boolean }) {
   const { c } = useTheme();
   const styles = useStyles();
   const bg = variant === 'primary' ? c.primary : variant === 'danger' ? c.bad : 'transparent';
@@ -143,10 +143,11 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         flex && { flex: 1 },
+        compact && { minHeight: 46, paddingVertical: 8 },
         { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
       ]}
     >
-      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+      <Text style={[styles.buttonText, compact && { fontSize: 15 }, { color: fg }]}>{label}</Text>
     </Pressable>
   );
 }

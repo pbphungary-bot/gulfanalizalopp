@@ -263,8 +263,11 @@ export function RoundScreen() {
     await writeScore(hole, holeShots.length + 1 + holeShots.reduce((a, s) => a + s.penalty, 0) + penalty);
     resetForm(lie);
     await refresh();
-    if (holeOut) toTop();
-    else setTimeout(() => toView(clubRowRef.current), 80);
+    if (holeOut) {
+      // The hole is finished: go on to the next one (the last hole stays, so Finish round is one tap away).
+      if (hole < totalHoles) setHole(hole + 1);
+      toTop();
+    } else setTimeout(() => toView(clubRowRef.current), 80);
   };
 
   const undoShot = async () => {
@@ -366,7 +369,10 @@ export function RoundScreen() {
           </Pressable>
         </Row>
         <Body style={{ textAlign: 'center', fontWeight: '700', color: kindColor ?? c.accent }}>{diffName(shown)}</Body>
-        <Button label={hole >= totalHoles ? (state === 'done' ? t('round.saveChanges') : t('round.finishRound')) : t('round.nextHole')} onPress={nextHole} />
+        <Row style={{ gap: space.sm }}>
+          <Button compact flex variant="secondary" label={t('round.prevHole')} disabled={hole <= 1} onPress={() => setHole(hole - 1)} />
+          <Button compact flex label={hole >= totalHoles ? (state === 'done' ? t('round.saveChanges') : t('round.finishRound')) : t('round.nextHole')} onPress={nextHole} />
+        </Row>
       </Card>
 
       <Card>
