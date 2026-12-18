@@ -6,7 +6,7 @@ The gym cards have a "See it on MuscleWiki" button. It opens the exact MuscleWik
 
 The names below are **guesses, not checked** (the site blocks automated reading, so they could not be opened from the build
 environment). Click each link in a browser. Tell the assistant which ones open the right exercise (or send the real address
-for the ones that do not). All 33 are switched on in the app **unconfirmed**; wrong ones will be removed or corrected. Exercises not in this table still open a Google search limited to musclewiki.com until MuscleWiki's own search address is known.
+for the ones that do not). None are switched on: the owner's real address for side plank (`elbow-side-plank`) showed that these guesses can be wrong. Only addresses the owner sends or confirms go into the app (confirmed so far: side-plank). Exercises not in this table still open a Google search limited to musclewiki.com until MuscleWiki's own search address is known.
 
 | Exercise id (card) | Candidate page |
 |---|---|
