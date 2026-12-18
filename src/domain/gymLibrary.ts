@@ -87,6 +87,7 @@ export const GYM_LIBRARY: GymExercise[] = [
   x('band-good-morning', S, 'hinge', 'band', 'band', 1, '3x12-15', ['hamstrings', 'glutes', 'lowBack'], ['glutes', 'backCare'], ['earlyExt'], ['back']),
   x('hinge-dowel', S, 'hinge', 'none', 'bodyweight', 1, '2x10', ['hamstrings', 'lowBack'], ['backCare'], ['earlyExt']),
   x('cable-pull-through', S, 'hinge', 'gym', 'weight', 1, '3x12', ['glutes', 'hamstrings'], ['glutes'], ['earlyExt'], [], 2.5),
+  x('deadlift', S, 'hinge', 'gym', 'weight', 2, '3x5', ['glutes', 'hamstrings', 'lowBack', 'upperBack'], ['strength', 'power'], ['lowSpeed', 'earlyExt'], ['back'], 5),
   // ── Strength: glutes ─────────────────────────────────────────────
   x('hip-thrust', S, 'glute', 'dumbbell', 'weight', 2, '3x8-10', ['glutes', 'hamstrings'], ['glutes', 'strength'], ['earlyExt', 'slide'], [], 2.5),
   x('glute-bridge', S, 'glute', 'none', 'bodyweight', 1, '3x12-15', ['glutes', 'hamstrings'], ['glutes', 'backCare'], ['earlyExt']),
@@ -105,6 +106,8 @@ export const GYM_LIBRARY: GymExercise[] = [
   x('cable-row', S, 'pull', 'gym', 'weight', 1, '3x10-12', ['upperBack', 'lats'], ['strength', 'shoulders'], [], [], 2.5),
   x('lat-pulldown', S, 'pull', 'gym', 'weight', 1, '3x10-12', ['lats', 'upperBack'], ['strength'], [], ['shoulder'], 2.5),
   x('inverted-row', S, 'pull', 'gym', 'bodyweight', 2, '3x8-12', ['upperBack', 'lats', 'core'], ['strength', 'shoulders']),
+  x('barbell-row', S, 'pull', 'gym', 'weight', 2, '3x6-8', ['upperBack', 'lats', 'arms', 'lowBack'], ['strength', 'shoulders'], [], ['back'], 2.5),
+  x('pull-up', S, 'pull', 'gym', 'bodyweight', 3, '3x5-8', ['lats', 'upperBack', 'arms', 'core'], ['strength', 'shoulders'], [], ['shoulder', 'elbow']),
   x('band-row', S, 'pull', 'band', 'band', 1, '3x12-15', ['upperBack', 'lats'], ['shoulders']),
   x('prone-ytw', S, 'pull', 'none', 'bodyweight', 1, '2x8', ['upperBack', 'shoulders'], ['shoulders']),
   // ── Strength: shoulder care ──────────────────────────────────────
@@ -114,6 +117,8 @@ export const GYM_LIBRARY: GymExercise[] = [
   x('side-lying-er', S, 'shoulder', 'dumbbell', 'weight', 1, '2x12-15e', ['shoulders'], ['shoulders'], [], [], 1),
   x('scap-push-up', S, 'shoulder', 'none', 'bodyweight', 1, '2x10-12', ['shoulders', 'chest'], ['shoulders'], [], ['wrist']),
   // ── Strength: push ───────────────────────────────────────────────
+  x('bench-press', S, 'push', 'gym', 'weight', 2, '3x6-8', ['chest', 'shoulders', 'arms'], ['strength'], [], ['shoulder', 'elbow', 'wrist'], 2.5),
+  x('overhead-press', S, 'push', 'gym', 'weight', 2, '3x6-8', ['shoulders', 'arms', 'core'], ['strength', 'shoulders'], [], ['shoulder', 'back'], 2.5),
   x('push-up', S, 'push', 'none', 'bodyweight', 1, '3x8-15', ['chest', 'shoulders', 'arms', 'core'], ['strength'], [], ['wrist', 'shoulder', 'elbow']),
   x('half-kneel-press', S, 'push', 'dumbbell', 'weight', 2, '3x8e', ['shoulders', 'core'], ['shoulders', 'core'], [], ['shoulder'], 1),
   x('landmine-press', S, 'push', 'gym', 'weight', 2, '3x8e', ['shoulders', 'chest', 'core'], ['shoulders', 'strength'], [], ['shoulder'], 2.5),

@@ -7,7 +7,8 @@ import { muscleWikiUrl } from './contact';
  * (side plank is "elbow-side-plank", not "bodyweight-side-plank"), so none are guessed any more. Others use the search link.
  */
 export const MUSCLEWIKI_SLUGS: Record<string, string> = {
-  'side-plank': 'elbow-side-plank',   // confirmed by the owner 2026-12-18
+  'side-plank': 'elbow-side-plank',
+  deadlift: 'barbell-deadlift',     // confirmed by the owner (their first example address)   // confirmed by the owner 2026-12-18
 };
 
 export const muscleWikiPageUrl = (slug: string) => `https://musclewiki.com/exercise/${encodeURIComponent(slug)}?model=m`;

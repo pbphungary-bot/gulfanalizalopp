@@ -8,7 +8,7 @@ export const GYM_TEMPLATE_KEYS: GymTemplateKey[] = ['strength', 'power', 'mobili
 
 /** One slot per movement pattern keeps each workout balanced. */
 const SLOTS: Record<GymTemplateKey, Pattern[]> = {
-  strength: ['squat', 'hinge', 'glute', 'lunge', 'pull', 'antiRot'],
+  strength: ['squat', 'hinge', 'push', 'pull', 'lunge', 'antiRot'],
   power: ['throw', 'jump', 'rotation', 'rotation'],
   mobility: ['tspine', 'hip', 'shoulder', 'ankle', 'core', 'core'],
 };
@@ -18,6 +18,9 @@ const ORIGINAL = new Set([
   'squat', 'rdl', 'hip-thrust', 'split-squat', 'row', 'pallof', 'mb-throw', 'box-jump', 'woodchop', 'landmine',
   'thoracic', 'hip-9090', 'shoulder-car', 'ankle-rocks', 'dead-bug', 'side-plank',
 ]);
+
+/** The classic barbell lifts the owner asked for. They rank first for a player with gym kit (a sore area or lower level still removes them). */
+const CLASSIC = new Set(['squat', 'deadlift', 'bench-press', 'overhead-press', 'barbell-row', 'pull-up']);
 
 export type GymProfile = Pick<Profile, 'faults' | 'gymWishes' | 'injuries' | 'equipment' | 'gymLevel' | 'hasGym' | 'gymDaysPerWeek'>;
 
@@ -48,6 +51,7 @@ export function gymScore(e: GymExercise, p: Partial<GymProfile> | null): number 
   if (e.faults.includes('backStrain') && p?.injuries?.includes('back')) s += 2;
   if (e.cat !== 'mobility') s += 0.25 * EQUIPMENT.indexOf(e.equip); // use the loading kit they have
   if (ORIGINAL.has(e.id)) s += 1;
+  if (CLASSIC.has(e.id)) s += 1.5;
   s -= p?.gymLevel ? 0.3 * (p.gymLevel - e.level) : 0.5 * (e.level - 1);
   return s;
 }

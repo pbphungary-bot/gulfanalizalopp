@@ -296,10 +296,14 @@ check('gym library: tags are valid and every exercise has a card', () => {
 check('gym planner filters by profile', () => {
   const ids = (xs: { ex: { id: string } }[]) => xs.map((x) => x.ex.id);
   // Nothing told: the original workouts, so logged history carries on
-  assert.deepEqual(ids(gymSession('strength', null)), ['squat', 'rdl', 'hip-thrust', 'split-squat', 'row', 'pallof']);
+  assert.deepEqual(ids(gymSession('strength', null)), ['squat', 'deadlift', 'bench-press', 'barbell-row', 'split-squat', 'pallof']);
+  // Classic barbell lifts exist, need the gym kit, and drop out for the areas they load
+  for (const id of ['deadlift', 'bench-press', 'overhead-press', 'barbell-row', 'pull-up']) assert.equal(GYM_BY_ID[id].equip, 'gym', id);
   assert.deepEqual(ids(gymSession('power', null)), ['mb-throw', 'box-jump', 'woodchop', 'landmine']);
   assert.deepEqual(ids(gymSession('mobility', null)), ['thoracic', 'hip-9090', 'shoulder-car', 'ankle-rocks', 'dead-bug', 'side-plank']);
   const base: any = { ...DEFAULT_PROFILE, gymDaysPerWeek: 2 };
+  assert.ok(!gymSession('strength', { ...base, injuries: ['back'] }).some((x) => x.ex.id === 'deadlift'));
+  assert.ok(!gymSession('strength', { ...base, injuries: ['shoulder'] }).some((x) => x.ex.id === 'bench-press'));
   // Bodyweight only
   for (const tpl of ['strength', 'power', 'mobility'] as const) {
     const s = gymSession(tpl, { ...base, equipment: [] });
