@@ -607,6 +607,7 @@ export const en = {
   'fit.delBody': 'This removes it from your log.',
   'gym.eachSide': 'each side',
   'gym.safety': 'This is general training guidance, not medical advice. If you have pain or an injury, stop and see a qualified professional.',
+  'gym.time': 'About {n} min with a warm-up. A rule of thumb, not a measurement. Workouts stay within 70 minutes.',
   'gym.tpl.strength.title': 'Golf strength',
   'gym.tpl.strength.note': 'Lower body and trunk strength. Leave 1–2 reps in reserve.',
   'gym.tpl.power.title': 'Rotational power',

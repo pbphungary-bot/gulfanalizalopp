@@ -62,6 +62,27 @@ export interface GymPick {
   extra?: Msg;
 }
 
+/** A whole gym workout, warm-up included, stays within this many minutes (owner, 2026-12-19: 70 at most). */
+export const GYM_MAX_MINUTES = 70;
+/** Time for the general warm-up and getting set up, counted into the total. */
+export const GYM_WARMUP_MINUTES = 8;
+
+/**
+ * Rough time for one exercise: sets x (work + rest) plus a minute to set up. A rule of thumb, not a measurement:
+ * 4 seconds a rep, holds and carries by their seconds, both sides when it is per side.
+ * Rest: 120 s with weights, 90 s for power, 60 s for bands and bodyweight, 30 s for mobility.
+ */
+export function exerciseMinutes(e: GymExercise): number {
+  const work = (e.unit === 'sec' ? e.repsHigh : e.repsHigh * 4) * (e.perSide ? 2 : 1);
+  const rest = e.cat === 'mobility' ? 30 : e.cat === 'power' ? 90 : e.kind === 'weight' ? 120 : 60;
+  return Math.ceil((e.sets * (work + rest)) / 60) + 1;
+}
+
+/** Estimated length of a workout in whole minutes, warm-up included. */
+export function gymSessionMinutes(picks: readonly GymPick[]): number {
+  return GYM_WARMUP_MINUTES + picks.reduce((m, p) => m + exerciseMinutes(p.ex), 0);
+}
+
 /**
  * Today's exercises for a workout type, chosen from the library by the player's profile:
  * kit, sore areas and level filter; gym wishes and named faults rank. One exercise per movement slot,
@@ -85,11 +106,19 @@ export function gymSession(template: GymTemplateKey, p: Partial<GymProfile> | nu
   // One more for what the player asked for, if the slots did not already cover it
   const named = (e: GymExercise) => e.goals.some((g) => p?.gymWishes?.includes(g)) || e.faults.some((f) => p?.faults?.includes(f));
   const fresh = (e: GymExercise) => !picked.includes(e) && named(e);
+  const before = picked.length;
   take(pool.find((e) => fresh(e) && !picked.some((q) => q.pattern === e.pattern)) ?? pool.find(fresh));
+  const named_ = picked.length > before ? picked[picked.length - 1] : null;   // what the player asked for is kept when trimming
   const out: GymPick[] = picked.map((ex) => ({ ex }));
   if (p?.gymDaysPerWeek === 1 && template !== 'mobility') {
     const mob = ranked('mobility')[0];
     if (mob) out.push({ ex: mob, extra: { k: 'gymwhy.oneDay' } });
+  }
+  // Keep it within the time limit: drop from the end (extras and the lowest-ranked slots first), never below three.
+  while (out.length > 3 && gymSessionMinutes(out) > GYM_MAX_MINUTES) {
+    let i = out.length - 1;
+    while (i > 0 && out[i].ex === named_) i--;
+    out.splice(i, 1);
   }
   return out;
 }

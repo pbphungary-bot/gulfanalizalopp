@@ -10,7 +10,7 @@ import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
 import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
-import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
+import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
 import { greenSectionsWithData, summarizeGir, summarizeGreens, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
@@ -429,3 +429,19 @@ check('typed numbers: .7 and ,7 mean 0.7', () => {
 });
 
 console.log(`${n} checks passed`);
+
+check('gym workouts fit the time limit', () => {
+  const base: any = { ...DEFAULT_PROFILE, gymDaysPerWeek: 2 };
+  const lines: string[] = [];
+  for (const tpl of ['strength', 'power', 'mobility'] as const) {
+    for (const [name, prof] of Object.entries({ none: null, base, one: { ...base, gymDaysPerWeek: 1 }, wishes: { ...base, gymWishes: ['shoulders', 'power', 'core'], faults: ['slide'] } })) {
+      const picks = gymSession(tpl, prof as any);
+      const m = gymSessionMinutes(picks);
+      lines.push(`${tpl}/${name}: ${picks.length} exercises, ${m} min`);
+      assert.ok(m <= GYM_MAX_MINUTES, `${tpl}/${name} is ${m} min`);
+      assert.ok(picks.length >= 3, `${tpl}/${name} keeps at least three exercises`);
+    }
+  }
+  console.log(lines.join('\n'));
+  for (const e of GYM_LIBRARY) assert.ok(exerciseMinutes(e) >= 2 && exerciseMinutes(e) <= 30, `${e.id} minutes`);
+});

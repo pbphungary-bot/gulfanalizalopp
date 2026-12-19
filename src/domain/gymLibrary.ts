@@ -91,6 +91,7 @@ export const GYM_LIBRARY: GymExercise[] = [
   // ── Strength: glutes ─────────────────────────────────────────────
   x('hip-thrust', S, 'glute', 'dumbbell', 'weight', 2, '3x8-10', ['glutes', 'hamstrings'], ['glutes', 'strength'], ['earlyExt', 'slide'], [], 2.5),
   x('glute-bridge', S, 'glute', 'none', 'bodyweight', 1, '3x12-15', ['glutes', 'hamstrings'], ['glutes', 'backCare'], ['earlyExt']),
+  x('hamstring-bridge', S, 'glute', 'none', 'bodyweight', 1, '3x8-10', ['hamstrings', 'glutes'], ['glutes', 'backCare'], ['earlyExt']),
   x('sl-glute-bridge', S, 'glute', 'none', 'bodyweight', 2, '3x8-10e', ['glutes', 'hamstrings', 'core'], ['glutes', 'balance'], ['earlyExt', 'slide']),
   x('band-bridge', S, 'glute', 'band', 'band', 1, '3x12-15', ['glutes', 'hips'], ['glutes'], ['earlyExt']),
   x('band-side-walk', S, 'glute', 'band', 'band', 1, '3x10-12e', ['glutes', 'hips'], ['glutes', 'balance'], ['slide']),
@@ -108,6 +109,7 @@ export const GYM_LIBRARY: GymExercise[] = [
   x('inverted-row', S, 'pull', 'gym', 'bodyweight', 2, '3x8-12', ['upperBack', 'lats', 'core'], ['strength', 'shoulders']),
   x('barbell-row', S, 'pull', 'gym', 'weight', 2, '3x6-8', ['upperBack', 'lats', 'arms', 'lowBack'], ['strength', 'shoulders'], [], ['back'], 2.5),
   x('pull-up', S, 'pull', 'gym', 'bodyweight', 3, '3x5-8', ['lats', 'upperBack', 'arms', 'core'], ['strength', 'shoulders'], [], ['shoulder', 'elbow']),
+  x('chest-supported-row', S, 'pull', 'dumbbell', 'weight', 1, '3x10-12', ['upperBack', 'lats', 'arms'], ['strength', 'shoulders'], [], [], 2),
   x('band-row', S, 'pull', 'band', 'band', 1, '3x12-15', ['upperBack', 'lats'], ['shoulders']),
   x('prone-ytw', S, 'pull', 'none', 'bodyweight', 1, '2x8', ['upperBack', 'shoulders'], ['shoulders']),
   // ── Strength: shoulder care ──────────────────────────────────────
@@ -128,6 +130,8 @@ export const GYM_LIBRARY: GymExercise[] = [
   x('farmer-carry', S, 'antiRot', 'dumbbell', 'weight', 1, '3x30-40s', ['arms', 'core', 'upperBack'], ['core', 'strength'], ['backStrain'], [], 2),
   x('bird-dog', S, 'antiRot', 'none', 'bodyweight', 1, '2x8e', ['core', 'lowBack', 'glutes'], ['core', 'backCare', 'balance'], ['backStrain']),
   // ── Strength: core ───────────────────────────────────────────────
+  x('plank-pullthrough', S, 'core', 'none', 'bodyweight', 2, '3x8e', ['core', 'obliques', 'shoulders'], ['core'], ['backStrain'], ['shoulder', 'wrist']),
+  x('side-plank-dip', S, 'core', 'none', 'bodyweight', 2, '3x8e', ['obliques', 'core'], ['core', 'backCare'], ['backStrain'], ['shoulder']),
   x('plank', S, 'core', 'none', 'bodyweight', 1, '3x30-45s', ['core', 'shoulders'], ['core'], ['backStrain'], ['shoulder']),
   x('mcgill-curl-up', S, 'core', 'none', 'bodyweight', 1, '3x5-6', ['core'], ['core', 'backCare'], ['backStrain'], ['neck']),
   x('hollow-hold', S, 'core', 'none', 'bodyweight', 2, '3x20-30s', ['core'], ['core'], [], ['back']),
@@ -141,6 +145,7 @@ export const GYM_LIBRARY: GymExercise[] = [
   x('mb-step-throw', P, 'throw', 'gym', 'weight', 3, '3x5e', ['obliques', 'glutes', 'hips'], ['power', 'balance'], ['lowSpeed', 'slide'], ['back', 'knee'], 1),
   x('mb-slam', P, 'throw', 'gym', 'weight', 1, '3x8', ['core', 'lats', 'shoulders'], ['power'], ['lowSpeed'], ['back', 'shoulder'], 1),
   // ── Power: jumps ─────────────────────────────────────────────────
+  x('lateral-hop', P, 'jump', 'none', 'bodyweight', 2, '3x3e', ['glutes', 'quads', 'calves', 'hips'], ['power', 'balance'], ['slide'], ['knee', 'ankle']),
   x('box-jump', P, 'jump', 'gym', 'bodyweight', 2, '3x4', ['quads', 'glutes', 'calves'], ['power'], ['lowSpeed'], ['knee', 'ankle']),
   x('kb-swing', P, 'jump', 'gym', 'weight', 2, '3x10-12', ['glutes', 'hamstrings', 'core'], ['power', 'glutes'], ['lowSpeed', 'earlyExt'], ['back'], 4),
   x('squat-jump', P, 'jump', 'none', 'bodyweight', 2, '3x5', ['quads', 'glutes', 'calves'], ['power'], ['lowSpeed'], ['knee', 'ankle']),
@@ -155,12 +160,14 @@ export const GYM_LIBRARY: GymExercise[] = [
   x('speed-swings', P, 'rotation', 'none', 'bodyweight', 1, '3x5e', ['obliques', 'hips', 'core'], ['power'], ['lowSpeed'], ['back', 'elbow', 'wrist']),
 
   // ── Mobility: upper back (thoracic) ──────────────────────────────
+  x('band-backswing', M, 'tspine', 'band', 'band', 1, '2x6e', ['tspine', 'obliques', 'shoulders'], ['mobility'], ['limitedTurn']),
   x('thoracic', M, 'tspine', 'none', 'bodyweight', 1, '2x10e', ['tspine', 'shoulders'], ['mobility'], ['limitedTurn']),
   x('cat-cow', M, 'tspine', 'none', 'bodyweight', 1, '2x8', ['tspine', 'lowBack'], ['mobility', 'backCare'], ['backStrain']),
   x('thread-needle', M, 'tspine', 'none', 'bodyweight', 1, '2x8e', ['tspine', 'shoulders'], ['mobility'], ['limitedTurn']),
   x('seated-rotation', M, 'tspine', 'none', 'bodyweight', 1, '2x10e', ['tspine', 'obliques'], ['mobility'], ['limitedTurn', 'overSwing']),
   x('foam-roll-tspine', M, 'tspine', 'gym', 'bodyweight', 1, '2x10', ['tspine'], ['mobility', 'backCare'], ['limitedTurn']),
   // ── Mobility: hips ───────────────────────────────────────────────
+  x('hip-airplane', M, 'hip', 'none', 'bodyweight', 2, '2x5e', ['hips', 'glutes'], ['hipMobility', 'mobility'], ['limitedTurn', 'earlyExt'], ['knee']),
   x('hip-9090', M, 'hip', 'none', 'bodyweight', 1, '2x10e', ['hips'], ['hipMobility', 'mobility'], ['earlyExt', 'limitedTurn']),
   x('hip-flexor-stretch', M, 'hip', 'none', 'bodyweight', 1, '2x30se', ['hips', 'quads'], ['hipMobility', 'backCare'], ['earlyExt'], ['knee']),
   x('hip-ir-stretch', M, 'hip', 'none', 'bodyweight', 1, '2x10e', ['hips'], ['hipMobility'], ['slide', 'limitedTurn']),

@@ -613,6 +613,7 @@ export const hu: Record<MessageKey, string> = {
   'fit.delBody': 'Ez eltávolítja a naplódból.',
   'gym.eachSide': 'oldalanként',
   'gym.safety': 'Ez általános edzéstanács, nem orvosi tanács. Ha fájdalmad vagy sérülésed van, hagyd abba, és fordulj szakemberhez.',
+  'gym.time': 'Kb. {n} perc bemelegítéssel. Becslés, nem mérés. Az edzések legfeljebb 70 percesek.',
   'gym.tpl.strength.title': 'Golf-erőnlét',
   'gym.tpl.strength.note': 'Alsótest- és törzserő. Hagyj 1–2 ismétlést tartalékban.',
   'gym.tpl.power.title': 'Forgatóerő',
