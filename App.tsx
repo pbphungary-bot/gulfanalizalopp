@@ -9,6 +9,7 @@ import { getProfile } from './src/db';
 import type { Profile } from './src/domain/types';
 import type { RootStackParams, TabParams } from './src/navigation';
 import { AddCourse } from './src/screens/AddCourse';
+import { DrillLibrary } from './src/screens/DrillLibrary';
 import { GymLibrary } from './src/screens/GymLibrary';
 import { DrillScreen } from './src/screens/Drill';
 import { Home } from './src/screens/Home';
@@ -99,6 +100,7 @@ function Root() {
             </Stack.Screen>
             <Stack.Screen name="RangeSession" component={RangeSessionScreen} options={{ title: t('nav.range') }} />
             <Stack.Screen name="Drill" component={DrillScreen} options={{ title: t('nav.drill') }} />
+            <Stack.Screen name="DrillLibrary" component={DrillLibrary} options={{ title: t('nav.drillLibrary') }} />
             <Stack.Screen name="GymLibrary" component={GymLibrary} options={{ title: t('nav.gymLibrary') }} />
           </Stack.Navigator>
         </NavigationContainer>
