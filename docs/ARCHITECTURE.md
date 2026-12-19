@@ -81,6 +81,8 @@ Database `golf.db` on the device. Tables from `db/index.ts`: `kv`, `rounds`, `sh
 | `stats.ts` | Averages, week start, practice minutes. |
 | `progress.ts` | Before/after per drilled area: rounds before the first logged drill against rounds after, with at least 3 rounds on each side. Shows what happened, not what caused it. |
 
+Drill library (2026-12-19): 140 drills, 20 per shot type (`SHOT_TYPES` in `types.ts`: driver, woods, irons, pitching, chipping, sand, putting; each `Drill` has `shot`). The first 17 are written by hand in `drills.ts` (`BASE_DRILLS`); the other 123 are generated from `tools/drills/*.py` by `tools/make_drills.py` into `src/domain/drillsMore.ts` and `src/i18n/drillsMore.ts`. Edit the Python sources and rerun, never the generated files. Drafts, not coach-reviewed; no setup pictures for the generated drills.
+
 Drill setup pictures (redrawn 2026-12-17: zones, rings, cones, dimension lines, dotted arrows, label tags): `src/domain/drillDiagrams.ts` holds each drill's layout as data (0-100 coordinates, translation-key labels, distance labels read from the drill's own numbers via `drillNumbers`). `src/components/DrillDiagram.tsx` draws it with plain Views (no chart or SVG package) inside `DrillDetail`. Drills with no floor layout show nothing. No video exists; clips would need the owner's real files and approval for a second outward link.
 
 My Game overview is a list of closed `Collapsible` rows (`src/components/Collapsible.tsx`). `PuttingSection.tsx` exports `TeeSection`, `ApproachSection`, `AroundGreenSection`, `PuttingSection`; `greenSectionsWithData` (domain/greens.ts) says which have recorded data. Empty means "Not enough data yet", never zero.
@@ -141,6 +143,7 @@ bash tools/run_checks.sh  # logic checks, no network needed
 ## 11. Adding things
 
 - **A course:** `CLAUDE.md` section 6 and `tools/golfigo_extract.py`.
+- **A drill (generated library):** add it to the matching `tools/drills/<shot>.py` and run `python3 -I tools/make_drills.py`; each shot type must keep exactly 20 (a check fails otherwise).
 - **A drill:** add it to `DRILLS` with tags, dose and `steps`; add `name`, `goal`, `step.N`, `rule`, `setup` in `en.ts` and `hu.ts`; run the checks (they fail if any text is missing).
 - **A gym exercise:** add a row to `GYM_LIBRARY` in `gymLibrary.ts` (workout type, pattern, equipment, load kind, level, dose like `3x8-10e`, muscles, goals, faults, areas to avoid, kg step); add its card (name, setup, how, success) to both `EN` and `HU` in `src/i18n/gym.ts`. Never rename or remove an id that may have logged sets. Run the checks.
 - **A signal:** add the rule to `findSignals` with its reason key `sig.*` in both languages, and a check.

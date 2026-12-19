@@ -12,6 +12,7 @@ import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
 import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
+import { drillMoreEn, drillMoreHu } from './src/i18n/drillsMore';
 import { greenSectionsWithData, summarizeGir, summarizeGreens, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
 import { buildCarryTable, suggestClub } from './src/domain/clubSuggest';
@@ -257,7 +258,7 @@ check('before and after a drill', () => {
 });
 
 check('every drill and gym card has its text in both languages', () => {
-  const dicts: any[] = [en, hu];
+  const dicts: any[] = [{ ...en, ...drillMoreEn }, { ...hu, ...drillMoreHu }];
   for (const d of DRILLS) {
     const keys = ['name', 'goal', 'rule', 'setup', ...Array.from({ length: d.steps }, (_, i) => `step.${i + 1}`)];
     for (const k of keys) for (const dict of dicts) assert.ok(dict[`drill.${d.id}.${k}`], `drill.${d.id}.${k}`);
@@ -351,7 +352,7 @@ check('drill setup diagrams', () => {
   const noLayout = ['tee-hip-wall', 'tee-slow-tempo', 'app-stable-base'];
   const ids = DRILLS.map((d) => d.id);
   for (const id of Object.keys(DIAGRAMS)) assert.ok(ids.includes(id), `unknown drill ${id}`);
-  for (const id of ids) assert.equal(!!DIAGRAMS[id], !noLayout.includes(id), `diagram presence for ${id}`);
+  for (const d of DRILLS.slice(0, 17)) assert.equal(!!DIAGRAMS[d.id], !noLayout.includes(d.id), `diagram presence for ${d.id}`);   // the first 17; the generated ones have no picture yet
   const keys = new Set(Object.keys(en));
   for (const [id, shapes] of Object.entries(DIAGRAMS)) {
     for (const s of shapes) {
@@ -428,7 +429,6 @@ check('typed numbers: .7 and ,7 mean 0.7', () => {
   assert.ok(Number.isNaN(parseDecimal('.')));
 });
 
-console.log(`${n} checks passed`);
 
 check('gym workouts fit the time limit', () => {
   const base: any = { ...DEFAULT_PROFILE, gymDaysPerWeek: 2 };
@@ -445,3 +445,28 @@ check('gym workouts fit the time limit', () => {
   console.log(lines.join('\n'));
   for (const e of GYM_LIBRARY) assert.ok(exerciseMinutes(e) >= 2 && exerciseMinutes(e) <= 30, `${e.id} minutes`);
 });
+
+check('drill library: 20 drills for every shot type', () => {
+  assert.equal(DRILLS.length, 140);
+  for (const shot of ['driver', 'woods', 'irons', 'pitching', 'chipping', 'sand', 'putting']) {
+    assert.equal(DRILLS.filter((d) => d.shot === shot).length, 20, `${shot} has 20 drills`);
+  }
+  assert.equal(new Set(DRILLS.map((d) => d.id)).size, DRILLS.length, 'unique ids');
+  const dicts: any[] = [{ ...en, ...drillMoreEn }, { ...hu, ...drillMoreHu }];
+  for (const d of DRILLS) {
+    // every placeholder in the text has a number in both unit systems
+    for (const sys of ['metric', 'imperial'] as const) {
+      const nums = drillNums(d, sys);
+      for (const dict of dicts) {
+        for (const k of Object.keys(dict).filter((k) => k.startsWith(`drill.${d.id}.`))) {
+          for (const m of String(dict[k]).matchAll(/\{(\w+)\}/g)) assert.ok(m[1] in nums, `${k} needs {${m[1]}} (${sys})`);
+        }
+      }
+    }
+    assert.ok(d.minutes >= 5 && d.minutes <= 30, `${d.id} minutes`);
+    // Hungarian uses a decimal comma in numbers like 1,5, never 1.5
+    for (const k of Object.keys(drillMoreHu).filter((k) => k.startsWith(`drill.${d.id}.`))) assert.ok(!/\d\.\d/.test(drillMoreHu[k]), `${k} decimal point in Hungarian`);
+  }
+});
+
+console.log(`${n} checks passed`);
