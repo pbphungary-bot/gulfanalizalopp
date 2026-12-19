@@ -8,6 +8,7 @@ export type RootStackParams = {
   RangeSession: { sessionId: number };
   AddCourse: { courseId?: string } | undefined;
   GymLibrary: undefined;
+  DrillLibrary: undefined;
 };
 export type TabParams = {
   Home: undefined;

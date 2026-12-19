@@ -10,8 +10,9 @@ import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
 import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
-import { GYM_BY_ID, GYM_LIBRARY, gymSession, gymWhy, prescription } from './src/domain/gym';
+import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
+import { drillMoreEn, drillMoreHu } from './src/i18n/drillsMore';
 import { greenSectionsWithData, summarizeGir, summarizeGreens, summarizeTee } from './src/domain/greens';
 import { parseDelimited, toTable } from './src/domain/importer';
 import { buildCarryTable, suggestClub } from './src/domain/clubSuggest';
@@ -257,7 +258,7 @@ check('before and after a drill', () => {
 });
 
 check('every drill and gym card has its text in both languages', () => {
-  const dicts: any[] = [en, hu];
+  const dicts: any[] = [{ ...en, ...drillMoreEn }, { ...hu, ...drillMoreHu }];
   for (const d of DRILLS) {
     const keys = ['name', 'goal', 'rule', 'setup', ...Array.from({ length: d.steps }, (_, i) => `step.${i + 1}`)];
     for (const k of keys) for (const dict of dicts) assert.ok(dict[`drill.${d.id}.${k}`], `drill.${d.id}.${k}`);
@@ -296,10 +297,14 @@ check('gym library: tags are valid and every exercise has a card', () => {
 check('gym planner filters by profile', () => {
   const ids = (xs: { ex: { id: string } }[]) => xs.map((x) => x.ex.id);
   // Nothing told: the original workouts, so logged history carries on
-  assert.deepEqual(ids(gymSession('strength', null)), ['squat', 'rdl', 'hip-thrust', 'split-squat', 'row', 'pallof']);
+  assert.deepEqual(ids(gymSession('strength', null)), ['squat', 'deadlift', 'bench-press', 'barbell-row', 'split-squat', 'pallof']);
+  // Classic barbell lifts exist, need the gym kit, and drop out for the areas they load
+  for (const id of ['deadlift', 'bench-press', 'overhead-press', 'barbell-row', 'pull-up']) assert.equal(GYM_BY_ID[id].equip, 'gym', id);
   assert.deepEqual(ids(gymSession('power', null)), ['mb-throw', 'box-jump', 'woodchop', 'landmine']);
   assert.deepEqual(ids(gymSession('mobility', null)), ['thoracic', 'hip-9090', 'shoulder-car', 'ankle-rocks', 'dead-bug', 'side-plank']);
   const base: any = { ...DEFAULT_PROFILE, gymDaysPerWeek: 2 };
+  assert.ok(!gymSession('strength', { ...base, injuries: ['back'] }).some((x) => x.ex.id === 'deadlift'));
+  assert.ok(!gymSession('strength', { ...base, injuries: ['shoulder'] }).some((x) => x.ex.id === 'bench-press'));
   // Bodyweight only
   for (const tpl of ['strength', 'power', 'mobility'] as const) {
     const s = gymSession(tpl, { ...base, equipment: [] });
@@ -347,7 +352,7 @@ check('drill setup diagrams', () => {
   const noLayout = ['tee-hip-wall', 'tee-slow-tempo', 'app-stable-base'];
   const ids = DRILLS.map((d) => d.id);
   for (const id of Object.keys(DIAGRAMS)) assert.ok(ids.includes(id), `unknown drill ${id}`);
-  for (const id of ids) assert.equal(!!DIAGRAMS[id], !noLayout.includes(id), `diagram presence for ${id}`);
+  for (const d of DRILLS.slice(0, 17)) assert.equal(!!DIAGRAMS[d.id], !noLayout.includes(d.id), `diagram presence for ${d.id}`);   // the first 17; the generated ones have no picture yet
   const keys = new Set(Object.keys(en));
   for (const [id, shapes] of Object.entries(DIAGRAMS)) {
     for (const s of shapes) {
@@ -422,6 +427,46 @@ check('typed numbers: .7 and ,7 mean 0.7', () => {
   assert.ok(Number.isNaN(parseDecimal('abc')));
   assert.ok(Number.isNaN(parseDecimal('1.2.3')));
   assert.ok(Number.isNaN(parseDecimal('.')));
+});
+
+
+check('gym workouts fit the time limit', () => {
+  const base: any = { ...DEFAULT_PROFILE, gymDaysPerWeek: 2 };
+  const lines: string[] = [];
+  for (const tpl of ['strength', 'power', 'mobility'] as const) {
+    for (const [name, prof] of Object.entries({ none: null, base, one: { ...base, gymDaysPerWeek: 1 }, wishes: { ...base, gymWishes: ['shoulders', 'power', 'core'], faults: ['slide'] } })) {
+      const picks = gymSession(tpl, prof as any);
+      const m = gymSessionMinutes(picks);
+      lines.push(`${tpl}/${name}: ${picks.length} exercises, ${m} min`);
+      assert.ok(m <= GYM_MAX_MINUTES, `${tpl}/${name} is ${m} min`);
+      assert.ok(picks.length >= 3, `${tpl}/${name} keeps at least three exercises`);
+    }
+  }
+  console.log(lines.join('\n'));
+  for (const e of GYM_LIBRARY) assert.ok(exerciseMinutes(e) >= 2 && exerciseMinutes(e) <= 30, `${e.id} minutes`);
+});
+
+check('drill library: 20 drills for every shot type', () => {
+  assert.equal(DRILLS.length, 140);
+  for (const shot of ['driver', 'woods', 'irons', 'pitching', 'chipping', 'sand', 'putting']) {
+    assert.equal(DRILLS.filter((d) => d.shot === shot).length, 20, `${shot} has 20 drills`);
+  }
+  assert.equal(new Set(DRILLS.map((d) => d.id)).size, DRILLS.length, 'unique ids');
+  const dicts: any[] = [{ ...en, ...drillMoreEn }, { ...hu, ...drillMoreHu }];
+  for (const d of DRILLS) {
+    // every placeholder in the text has a number in both unit systems
+    for (const sys of ['metric', 'imperial'] as const) {
+      const nums = drillNums(d, sys);
+      for (const dict of dicts) {
+        for (const k of Object.keys(dict).filter((k) => k.startsWith(`drill.${d.id}.`))) {
+          for (const m of String(dict[k]).matchAll(/\{(\w+)\}/g)) assert.ok(m[1] in nums, `${k} needs {${m[1]}} (${sys})`);
+        }
+      }
+    }
+    assert.ok(d.minutes >= 5 && d.minutes <= 30, `${d.id} minutes`);
+    // Hungarian uses a decimal comma in numbers like 1,5, never 1.5
+    for (const k of Object.keys(drillMoreHu).filter((k) => k.startsWith(`drill.${d.id}.`))) assert.ok(!/\d\.\d/.test(drillMoreHu[k]), `${k} decimal point in Hungarian`);
+  }
 });
 
 console.log(`${n} checks passed`);

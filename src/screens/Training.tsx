@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { Chip, ChipRow, H1, Screen } from '../components/ui';
+import { useNavigation } from '@react-navigation/native';
+import { Button, Chip, ChipRow, H1, Screen } from '../components/ui';
 import type { Profile } from '../domain/types';
 import { useI18n } from '../i18n';
 import { ClubsOverview } from './ClubsOverview';
@@ -17,6 +18,7 @@ type RangeView = 'sessions' | 'clubs';
  */
 export function Training({ profile }: { profile: Profile }) {
   const { t } = useI18n();
+  const nav = useNavigation<any>();
   const [view, setView] = useState<View3>('week');
   const [rangeView, setRangeView] = useState<RangeView>('sessions');
   return (
@@ -29,6 +31,7 @@ export function Training({ profile }: { profile: Profile }) {
       </ChipRow>
 
       {view === 'week' && <Coach profile={profile} />}
+      {view === 'week' && <Button label={t('dlib.open')} variant="secondary" onPress={() => nav.navigate('DrillLibrary')} />}
 
       {view === 'range' && (
         <>

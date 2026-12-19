@@ -9,7 +9,7 @@ import { getPlan, getProfile } from '../db';
 import type { RootStackParams } from '../navigation';
 import type { Msg, Profile } from '../domain/types';
 import { deleteGymSet, GymSet, lastSessionSets, localDay, logGymSet, sessionsSince, setsToday } from '../db/gym';
-import { GYM_TEMPLATE_KEYS, GymExercise, GymTemplateKey, gymSession, prescription } from '../domain/gym';
+import { GYM_TEMPLATE_KEYS, GymExercise, GymTemplateKey, gymSession, gymSessionMinutes, prescription } from '../domain/gym';
 import { formatSets, suggestNext } from '../domain/progression';
 import { startOfWeek } from '../domain/stats';
 import { useI18n } from '../i18n';
@@ -157,6 +157,7 @@ export function Fitness() {
       <View style={{ gap: 4 }}>
         <Eyebrow accent>{t(`gym.tpl.${template}.title`)}</Eyebrow>
         <Body muted>{t(`gym.tpl.${template}.note`)}</Body>
+        {data?.picks ? <Body muted style={{ fontSize: 12 }}>{t('gym.time', { n: gymSessionMinutes(data.picks) })}</Body> : null}
       </View>
 
       <ChipRow>

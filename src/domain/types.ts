@@ -141,9 +141,14 @@ export interface DrillLog {
 }
 
 /** Drill text lives in the translation files under drill.<id>.name / goal / step.N / rule. */
+/** The kind of shot a drill trains. A drill has one; `category` is the strokes-gained group the coach plans by. */
+export const SHOT_TYPES = ['driver', 'woods', 'irons', 'pitching', 'chipping', 'sand', 'putting'] as const;
+export type ShotType = (typeof SHOT_TYPES)[number];
+
 export interface Drill {
   id: string;
   category: SgCategory;
+  shot: ShotType;
   minutes: number;
   needs: 'range' | 'putting' | 'short' | 'none';
   /** Number of instruction steps in the translation files */
