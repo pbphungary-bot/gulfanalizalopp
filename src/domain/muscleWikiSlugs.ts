@@ -8,7 +8,8 @@ import { muscleWikiUrl } from './contact';
  */
 export const MUSCLEWIKI_SLUGS: Record<string, string> = {
   'side-plank': 'elbow-side-plank',
-  deadlift: 'barbell-deadlift',     // confirmed by the owner (their first example address)   // confirmed by the owner 2026-12-18
+  deadlift: 'barbell-deadlift',     // confirmed by the owner 2026-12-18
+  rdl: 'barbell-romanian-deadlift', // confirmed by the owner 2026-12-20 (barbell version; dumbbell RDL is db-rdl, not set)
 };
 
 export const muscleWikiPageUrl = (slug: string) => `https://musclewiki.com/exercise/${encodeURIComponent(slug)}?model=m`;

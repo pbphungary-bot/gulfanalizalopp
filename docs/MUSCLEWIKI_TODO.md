@@ -1,6 +1,6 @@
 # Exercises that still need a MuscleWiki address
 
-Already done: side plank (`elbow-side-plank`), deadlift (`barbell-deadlift`). The rest open a Google search until their exact MuscleWiki address is added in `src/domain/muscleWikiSlugs.ts`.
+Already done: side plank (`elbow-side-plank`), deadlift (`barbell-deadlift`), Romanian deadlift (`barbell-romanian-deadlift`). The rest open a Google search until their exact MuscleWiki address is added in `src/domain/muscleWikiSlugs.ts`.
 
 | # | Exercise | Card id | Equipment |
 |---|---|---|---|
@@ -8,7 +8,6 @@ Already done: side plank (`elbow-side-plank`), deadlift (`barbell-deadlift`). Th
 | 2 | Goblet squat | goblet-squat | dumbbell |
 | 3 | Bodyweight squat | bw-squat | none |
 | 4 | Cossack squat | cossack-squat | none |
-| 5 | Romanian deadlift | rdl | gym |
 | 6 | Trap-bar deadlift | trap-bar-deadlift | gym |
 | 7 | Dumbbell Romanian deadlift | db-rdl | dumbbell |
 | 8 | Single-leg Romanian deadlift | sl-rdl | dumbbell |
