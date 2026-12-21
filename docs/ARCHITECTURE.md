@@ -85,6 +85,8 @@ Drill library (2026-12-19): 140 drills, 20 per shot type (`SHOT_TYPES` in `types
 
 The Drill library screen (`screens/DrillLibrary.tsx`, stack route `DrillLibrary`, button under This week in `Training.tsx`) lists every drill by shot type.
 
+Form pictures (pilot, Romanian deadlift only): `domain/formCues.ts` holds poses as segment angles and computes joints; `components/FormCheck.tsx` draws the side-view figure (plain Views) with red-wrong / green-right cues, shown inside `GymDetail`. Add an exercise by adding it to `FORM_CUES` and its `form.<id>.<cue>.name|wrong|right` text in en and hu.
+
 Drill setup pictures (redrawn 2026-12-17: zones, rings, cones, dimension lines, dotted arrows, label tags): `src/domain/drillDiagrams.ts` holds each drill's layout as data (0-100 coordinates, translation-key labels, distance labels read from the drill's own numbers via `drillNumbers`). `src/components/DrillDiagram.tsx` draws it with plain Views (no chart or SVG package) inside `DrillDetail`. Drills with no floor layout show nothing. No video exists; clips would need the owner's real files and approval for a second outward link.
 
 My Game overview is a list of closed `Collapsible` rows (`src/components/Collapsible.tsx`). `PuttingSection.tsx` exports `TeeSection`, `ApproachSection`, `AroundGreenSection`, `PuttingSection`; `greenSectionsWithData` (domain/greens.ts) says which have recorded data. Empty means "Not enough data yet", never zero.

@@ -28,6 +28,7 @@ import { findSignals, rankDrills } from './src/domain/signals';
 import { expectedStrokes, shotStrokesGained } from './src/domain/strokesGained';
 import { BODY_AREAS, DEFAULT_PROFILE, FAULTS, GYM_WISHES } from './src/domain/types';
 import { weaknessBoard } from './src/domain/weakness';
+import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { en } from './src/i18n/en';
 import { hu } from './src/i18n/hu';
 import { makeT } from './src/i18n/core';
@@ -468,5 +469,23 @@ check('drill library: 20 drills for every shot type', () => {
     for (const k of Object.keys(drillMoreHu).filter((k) => k.startsWith(`drill.${d.id}.`))) assert.ok(!/\d\.\d/.test(drillMoreHu[k]), `${k} decimal point in Hungarian`);
   }
 });
+
+// form pictures: every cue has wrong/right text in both languages, a wrong pose that differs, and finite joints inside the panel
+for (const [exId, set] of Object.entries(FORM_CUES)) {
+  assert.ok(gymEn[`gym.ex.${exId}`], `form cues for unknown exercise ${exId}`);
+  for (const cue of set.cues) {
+    for (const part of ['name', 'wrong', 'right']) {
+      const k = `form.${exId}.${cue.id}.${part}`;
+      assert.ok((en as Record<string, string>)[k] && (hu as Record<string, string>)[k], `missing form text ${k}`);
+    }
+    assert.ok(Object.keys(cue.wrong).length > 0, `cue ${cue.id} has no wrong pose`);
+    for (const wrong of [true, false]) {
+      for (const pt of Object.values(joints(poseFor(set, cue, wrong)))) {
+        assert.ok((pt as number[]).every((v: number) => Number.isFinite(v) && v > -5 && v < 105), `joint outside panel in ${exId}/${cue.id}`);
+      }
+    }
+  }
+}
+console.log('ok form pictures');
 
 console.log(`${n} checks passed`);
