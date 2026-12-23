@@ -9,6 +9,8 @@ import { Alert, Linking, Text } from 'react-native';
 import { muscleWikiLink } from '../domain/muscleWikiSlugs';
 import { gymEn } from '../i18n/gym';
 import { DrillDiagram } from './DrillDiagram';
+import { FormCheck } from './FormCheck';
+import { DrillProgress } from './DrillProgress';
 
 function Labeled({ label, children }: { label: string; children: string }) {
   return <Body><Body style={{ fontWeight: '800' }}>{label}: </Body>{children}</Body>;
@@ -30,6 +32,7 @@ export function DrillDetail({ drill, why, children }: { drill: Drill; why?: Msg;
       {text.steps.map((st, k) => <Body key={k}>{k + 1}. {st}</Body>)}
       <Body muted>{text.dose}</Body>
       <Labeled label={t('drill.cardSuccess')}>{text.rule}</Labeled>
+      <DrillProgress drill={drill} />
       {children}
     </Card>
   );
@@ -45,6 +48,7 @@ export function GymDetail({ ex, profile, extra }: { ex: GymExercise; profile: Pr
   return (
     <>
       <Body muted style={{ fontSize: 13 }}>{tags}</Body>
+      <FormCheck exId={ex.id} />
       <Labeled label={t('gym.cardTags')}>{ex.muscles.map((m) => t(`gym.muscle.${m}`)).join(', ')}</Labeled>
       {ex.faults.length > 0 && <Labeled label={t('gym.cardFaults')}>{ex.faults.map((f) => t(`fault.${f}`)).join(', ')}</Labeled>}
       {has(`gym.ex.${ex.id}.setup`) && <Labeled label={t('gym.cardSetup')}>{t(`gym.ex.${ex.id}.setup`)}</Labeled>}
