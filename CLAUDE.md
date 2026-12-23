@@ -47,6 +47,8 @@ Before using any Expo or React Native API, check the docs for SDK 58 as `AGENTS.
 
 **Range sessions.** Stored in metres, km/h, degrees and rpm. Side and sidespin positive = right, path positive = in-to-out, face positive = open; keep the file's sign. Missing values stay null. Import units (carry, sideways, speed) are chosen by the player and shown; never assume silently. Mishits are set aside (`excluded`), reversible, never deleted without a confirm.
 
+**Progress.** Percentages and up/down arrows come only from the player's own drill logs and rounds (`src/domain/drillProgress.ts`): last three sessions against the three before, never a claim of cause, no arrow without enough attempts. Targets are the player's own (kv `drilltarget:<id>`); the suggested defaults and the basics drill per shot type are rules of thumb, not validated standards, until a coach confirms them.
+
 **Drills and gym cards.** Every drill carries tags (`Fault` or `Pattern`), a dose and text for name, goal, steps, rule and setup in both languages. `tools/run_checks.sh` fails if any text is missing. New drill and gym text needs review by a qualified coach before it is called reviewed. Do not add video links without real clips from the owner. Setup pictures live in `src/domain/drillDiagrams.ts` (pure data, checked); a drill with no floor layout gets none.
 
 **Forms and keyboards.** Number fields use the `Field` component or `doneBarProps` so the iPhone number keyboard gets a Done bar (it has no Done key). New screens use `Screen` from `src/components/ui.tsx`, which handles the status bar and the keyboard. Long lists of choices use `Select` (drop-down with search), not rows of chips.

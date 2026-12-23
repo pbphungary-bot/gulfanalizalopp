@@ -9,7 +9,7 @@ import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
-import { DRILLS, drillNumbers as drillNums, drillText } from './src/domain/drills';
+import { DRILLS, DRILL_BY_ID, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
 import { drillMoreEn, drillMoreHu } from './src/i18n/drillsMore';
@@ -26,8 +26,9 @@ import { drillEffects } from './src/domain/progress';
 import { clubGaps, compareGroups, detectRangeMapping, detectRangeUnits, parsePath, parseSide, rangeReport, rangeShotsFromTable, rangeTrends, weekStartOf } from './src/domain/range';
 import { findSignals, rankDrills } from './src/domain/signals';
 import { expectedStrokes, shotStrokesGained } from './src/domain/strokesGained';
-import { BODY_AREAS, DEFAULT_PROFILE, FAULTS, GYM_WISHES } from './src/domain/types';
+import { BODY_AREAS, DEFAULT_PROFILE, FAULTS, GYM_WISHES, SHOT_TYPES } from './src/domain/types';
 import { weaknessBoard } from './src/domain/weakness';
+import { BASICS_DRILL, DEFAULT_TARGET, drillAreaTrend, levelOf, PROGRESS_RULES, raisedTarget, roundTrend, trendOf } from './src/domain/drillProgress';
 import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { en } from './src/i18n/en';
 import { hu } from './src/i18n/hu';
@@ -487,5 +488,39 @@ for (const [exId, set] of Object.entries(FORM_CUES)) {
   }
 }
 console.log('ok form pictures');
+
+// progress: direction from the last three sessions against the three before, honest about too little data
+{
+  const S = (a: number, k: number) => ({ attempts: a, successes: k });
+  assert.equal(trendOf([]).arrow, null);
+  assert.equal(trendOf([S(10, 5)]).arrow, null, 'one session shows no direction');
+  const up = trendOf([S(10, 4), S(10, 4), S(10, 4), S(10, 7), S(10, 7), S(10, 7)]);
+  assert.equal(up.arrow, 'up'); assert.equal(up.delta, 30); assert.equal(up.pct, 70);
+  assert.equal(trendOf([S(10, 7), S(10, 7), S(10, 7), S(10, 4), S(10, 4), S(10, 4)]).arrow, 'down');
+  assert.equal(trendOf([S(10, 5), S(10, 5), S(10, 5), S(10, 5), S(10, 6), S(10, 5)]).arrow, 'flat');
+  assert.equal(trendOf([S(2, 1), S(10, 7)]).arrow, null, 'too few attempts in a window');
+  // level: two sessions at or above the target = level up; heading down and under target = basics
+  const t60 = trendOf([S(10, 6), S(10, 6)]);
+  assert.equal(levelOf([S(10, 6), S(10, 7)], 60, t60), 'levelUp');
+  assert.equal(levelOf([S(10, 6), S(10, 5)], 60, t60), 'keep');
+  assert.equal(levelOf([], 60, trendOf([])), 'none');
+  const dn = trendOf([S(10, 8), S(10, 8), S(10, 8), S(10, 4), S(10, 4), S(10, 3)]);
+  assert.equal(levelOf([S(10, 8), S(10, 8), S(10, 8), S(10, 4), S(10, 4), S(10, 3)], 70, dn), 'basics');
+  assert.equal(raisedTarget(90), PROGRESS_RULES.targetMax);
+  // every shot type has a suggested target and a basics drill of the same shot type
+  for (const shot of SHOT_TYPES) {
+    assert.ok(DEFAULT_TARGET[shot] >= 30 && DEFAULT_TARGET[shot] <= 80, `target ${shot}`);
+    assert.equal(DRILL_BY_ID[BASICS_DRILL[shot]]?.shot, shot, `basics drill for ${shot}`);
+  }
+  // a drill log counts in its shot type's area; unknown drills are ignored
+  const log = (drillId: string, id: number, ok: number) => ({ id, drillId, category: 'putting' as const, loggedAt: `2026-12-0${id}T10:00:00Z`, attempts: 10, successes: ok, feeling: 3 as const, note: '' });
+  assert.equal(drillAreaTrend([log('putt-gate-3ft', 1, 5), log('gone-drill', 2, 10)], 'putting').sessions, 1);
+  assert.equal(drillAreaTrend([log('putt-gate-3ft', 1, 5)], 'driver').sessions, 0);
+  // rounds: fewer putts per hole is an up arrow; a missing metric is never zero
+  const noShots = { round: { id: 1, course: 'x', playedAt: '2026-12-01', holes: 18, parTotal: 72, kind: 'practice' as const }, shots: [] };
+  assert.equal(roundTrend('putting', [noShots]).value, null);
+  assert.equal(roundTrend('sand', [noShots]).value, null);
+}
+console.log('ok progress arrows, targets and levels');
 
 console.log(`${n} checks passed`);

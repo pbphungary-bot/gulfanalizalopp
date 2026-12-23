@@ -10,6 +10,7 @@ import { muscleWikiLink } from '../domain/muscleWikiSlugs';
 import { gymEn } from '../i18n/gym';
 import { DrillDiagram } from './DrillDiagram';
 import { FormCheck } from './FormCheck';
+import { DrillProgress } from './DrillProgress';
 
 function Labeled({ label, children }: { label: string; children: string }) {
   return <Body><Body style={{ fontWeight: '800' }}>{label}: </Body>{children}</Body>;
@@ -31,6 +32,7 @@ export function DrillDetail({ drill, why, children }: { drill: Drill; why?: Msg;
       {text.steps.map((st, k) => <Body key={k}>{k + 1}. {st}</Body>)}
       <Body muted>{text.dose}</Body>
       <Labeled label={t('drill.cardSuccess')}>{text.rule}</Labeled>
+      <DrillProgress drill={drill} />
       {children}
     </Card>
   );

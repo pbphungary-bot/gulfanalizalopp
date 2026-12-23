@@ -1,6 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Pressable, Text } from 'react-native';
+import { AreaProgress } from '../components/AreaProgress';
 import { DrillDetail } from '../components/Cards';
 import { Body, Button, Card, Chip, ChipRow, H2, Screen } from '../components/ui';
 import { DRILLS, drillText } from '../domain/drills';
@@ -20,6 +21,7 @@ export function DrillLibrary() {
   return (
     <Screen>
       <Body muted>{t('dlib.intro')}</Body>
+      <AreaProgress onSelect={(s) => setShot(s)} />
       <ChipRow>
         <Chip label={`${t('dlib.all')} (${DRILLS.length})`} selected={!shot} onPress={() => setShot(null)} />
         {SHOT_TYPES.map((s) => (

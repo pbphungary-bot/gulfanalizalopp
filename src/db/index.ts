@@ -93,6 +93,19 @@ async function kvSet(key: string, value: unknown): Promise<void> {
 export const getSetting = <T,>(key: string) => kvGet<T>(`setting:${key}`);
 export const saveSetting = (key: string, value: unknown) => kvSet(`setting:${key}`, value);
 
+/** Player-set success targets per drill, percent. A drill with no entry uses the suggested target. Stored in kv, so the backup carries them. */
+export async function getDrillTargets(): Promise<Record<string, number>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ key: string; value: string }>("SELECT key, value FROM kv WHERE key LIKE 'drilltarget:%'");
+  const out: Record<string, number> = {};
+  for (const r of rows) {
+    const n = Number(JSON.parse(r.value));
+    if (Number.isFinite(n)) out[r.key.slice('drilltarget:'.length)] = n;
+  }
+  return out;
+}
+export const setDrillTarget = (drillId: string, pct: number) => kvSet(`drilltarget:${drillId}`, pct);
+
 /** A round stays 'open' until the player presses Finish round. Rounds from before this had no state. */
 export type RoundState = 'open' | 'done';
 export const getRoundState = (roundId: number) => getSetting<RoundState>(`roundstate:${roundId}`);
