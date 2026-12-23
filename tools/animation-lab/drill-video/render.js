@@ -15,7 +15,7 @@ const T = {
     s2H: 'Step 2', s2: 'Roll 10 putts through the gate.',
     s3H: 'Step 3', s3: 'Then repeat from 2 m.',
     ruleH: 'Success', rule: 'Putt rolls through the gate and holes out',
-    hole: 'Hole', gate: 'Gate', start: 'Start', c: '30 cm', one: '1 m', two: '2 m',
+    hole: 'Hole', gate: 'Gate', start: 'Start', putter: 'Putter', c: '30 cm', one: '1 m', two: '2 m',
   },
   hu: {
     name: 'Kapu gyakorlat (1 m)', goal: 'Indítsd a labdát a vonalon.', dose: 'Adag: 2 × 10 labda, kb. 10 perc',
@@ -24,7 +24,7 @@ const T = {
     s2H: '2. lépés', s2: 'Guríts 10 puttot a kapun át.',
     s3H: '3. lépés', s3: 'Majd ismételd meg 2 m távolságról.',
     ruleH: 'Siker', rule: 'A putt átgurul a kapun és bemegy',
-    hole: 'Lyuk', gate: 'Kapu', start: 'Indulás', c: '30 cm', one: '1 m', two: '2 m',
+    hole: 'Lyuk', gate: 'Kapu', start: 'Indulás', putter: 'Putter', c: '30 cm', one: '1 m', two: '2 m',
   },
 }[lang];
 
@@ -44,7 +44,11 @@ function draw(t){
   g.fillStyle=WHITE;g.font='800 46px sans-serif';g.fillText(L.name,40,128);
   g.fillStyle=MUTED;g.font='500 28px sans-serif';g.fillText(L.goal,40,172);
   // timeline
-  const A={setup:3.5,s1:7,s2:11.5,s3:17,rule:22.5,end:26};
+  const A={setup:3.5,s1:7,s2:11.5,s3:17,rule:24.5,end:28};
+  // putter strokes: address, back 0.7 s, through 0.35 s (impact), follow-through 0.35 s. Stroke lengths are drawing choices.
+  const ST1=A.s2+1.2, ST2=A.s3+2.0, IMP=1.05;
+  const stroke=t0=>{const u=t-t0;if(u<0)return 0;if(u<.7)return .14*ease(u/.7);if(u<IMP){const v=(u-.7)/.35;return .14*(1-v*v)}if(u<1.4)return -.08*outC((u-IMP)/.35);return -.08};
+  const i1=ST1+IMP, i2=ST2+IMP;
   // distance to hole (m): 1, moves to 2 during step 3
   const d=1+ease(seg(t,A.s3,A.s3+1.5));
   const S=620/d; // px per metre
@@ -77,15 +81,28 @@ function draw(t){
     for(const y of[BY,gateY]){g.beginPath();g.moveTo(BX-100,y);g.lineTo(BX-80,y);g.stroke()}
     pill(L.c,BX-104,(BY+gateY)/2,'right',a);g.globalAlpha=1}
   // ball + roll
+  // putter head (top view): touches the back of the ball at address; shaft runs toward the player's side (player not drawn)
+  const back=t>=i1+2.7&&t<A.s3?1-seg(t,i1+2.7,i1+3.4):1;
+  const off=t<A.s3?stroke(ST1)*back:stroke(ST2);
+  const pA=seg(t,A.setup-.3,A.setup+.3);
+  if(pA>0){
+    const hw=.11*S, hd=.04*S, hy=BY+.02135*S+hd/2+off*S, hx=BX;
+    g.save();g.globalAlpha=pA;
+    g.strokeStyle='#8C95A3';g.lineWidth=Math.max(.012*S,3);g.lineCap='round';g.beginPath();g.moveTo(hx-hw*.25,hy+hd*.3);g.lineTo(hx-hw*.25-.18*S,hy+.45*S);g.stroke();
+    g.fillStyle='#C9CED6';g.strokeStyle='#5C6675';g.lineWidth=2;g.beginPath();g.roundRect(hx-hw/2,hy-hd/2,hw,hd,Math.min(6,hd/3));g.fill();g.stroke();
+    g.fillStyle='#FFFFFF';g.fillRect(hx-hw/2+2,hy-hd/2,hw-4,Math.max(2,hd*.12));
+    g.restore();
+    if(off===0&&t<A.s3+1.4)pill(L.putter,hx-hw/2-14,hy,'right',pA);
+  }
   const ballR=Math.max(.02135*S,7);
   let by=BY,bs=1,trail=0;
   const rollA=(a,b)=>{const p=seg(t,a,b);return p};
-  let p=0; if(t>=A.s2+1.2&&t<A.s3) p=rollA(A.s2+1.2,A.s2+3.6); else if(t>=A.s3+3.2&&t<A.rule) p=rollA(A.s3+3.2,A.s3+5.4); else if(t>=A.s3) p=0; else p=0;
+  let p=0; if(t>=i1&&t<A.s3) p=rollA(i1,i1+2.2); else if(t>=i2&&t<A.rule) p=rollA(i2,i2+2.8);
   const tr=clamp(p/.92); // reaches the hole at 92% of the time, then drops in
   by=BY-(BY-holeY)*outC(tr);
   bs=1-seg(p,.92,1);
-  const holed=t>=A.s3+5.4+.1; // after the second roll the ball is in the hole
-  const ballA=t>=A.s2+3.6&&t<A.s3?seg(t,A.s2+4.1,A.s2+4.8):seg(t,A.setup-.3,A.setup+.2);
+  const holed=t>=i2+2.8+.1; // after the second roll the ball is in the hole
+  const ballA=t>=i1+2.2&&t<A.s3?seg(t,i1+2.7,i1+3.4):seg(t,A.setup-.3,A.setup+.2);
   const ballVisible=t>=A.setup-.3&&!holed;
   if(ballVisible&&t<A.end){g.globalAlpha=(p>0&&p<1)?1:ballA;
     if(p>0){g.strokeStyle='rgba(255,255,255,.45)';g.setLineDash([2,10]);g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(BX,BY);g.lineTo(BX,by);g.stroke();g.setLineDash([])}
@@ -126,7 +143,7 @@ window.draw=draw;draw(0);
   const b = await chromium.launch();
   const pg = await b.newPage({ viewport: { width: 720, height: 1280 } });
   await pg.goto('file://' + work + '/p.html');
-  const FPS = 30, DUR = 26;
+  const FPS = 30, DUR = 28;
   for (let i = 0; i < FPS * DUR; i++) {
     await pg.evaluate((t) => window.draw(t), i / FPS);
     await pg.screenshot({ path: `${work}/f${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
