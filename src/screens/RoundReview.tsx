@@ -6,7 +6,8 @@ import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 import { Body, Button, Card, H1, H2, Row, Screen, SgValue } from '../components/ui';
 import { deleteRound, getProfile, getRound, holeScores, setRoundState, shotsForRound } from '../db';
-import { getCourse, getRoundPlan } from '../db/courses';
+import { getCourse, getRoundPlan, listCourses } from '../db/courses';
+import { sameCourseName } from '../domain/golfigoPaste';
 import { courseHandicap, coursePar, ratingFor } from '../domain/courses';
 import { roundToCsv } from '../domain/roundExport';
 import { netResult, scoreStats } from '../domain/scoreStats';
@@ -25,7 +26,10 @@ export function RoundReview() {
   const { data } = useLoad(async () => {
     const [round, shots, scores] = await Promise.all([getRound(params.roundId), shotsForRound(params.roundId), holeScores(params.roundId)]);
     const plan = await getRoundPlan(params.roundId).catch(() => null);
-    const course = plan ? await getCourse(plan.courseId).catch(() => null) : null;
+    // an imported round may have no tee chosen: the course is then found by name, so pars and stats still show
+    const course = plan
+      ? await getCourse(plan.courseId).catch(() => null)
+      : round ? (await listCourses().catch(() => [])).find((x) => sameCourseName(x.name, round.course) && x.holes.length === round.holes) ?? null : null;
     const profile = await getProfile().catch(() => null);
     const tee = course && plan ? course.tees.find((x) => x.id === plan.teeId) ?? null : null;
     const rating = tee && plan ? ratingFor(tee, plan.gender) ?? null : null;

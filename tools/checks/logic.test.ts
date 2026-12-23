@@ -31,6 +31,7 @@ import { weaknessBoard } from './src/domain/weakness';
 import { BASICS_DRILL, DEFAULT_TARGET, drillAreaTrend, levelOf, PROGRESS_RULES, raisedTarget, roundTrend, trendOf } from './src/domain/drillProgress';
 import { parseRoundDate, todayText } from './src/domain/dateInput';
 import { netResult, scoreStats, strokesPerHole } from './src/domain/scoreStats';
+import { parseGolfigoPaste, sameCourseName } from './src/domain/golfigoPaste';
 import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { en } from './src/i18n/en';
 import { hu } from './src/i18n/hu';
@@ -558,5 +559,47 @@ console.log('ok round date input');
   assert.equal(scoreStats({ 1: 5 }, null, 18).counts, null);
 }
 console.log('ok score stats and net');
+
+// Golfigo paste: the owner's R2 card (2026-10-18, Botaniq) in three possible copy layouts, plus a made-up second round
+{
+  const par1 = [4, 4, 3, 4, 5, 4, 4, 3, 5], si1 = [11, 13, 17, 7, 15, 5, 3, 9, 1], g1 = [5, 5, 4, 3, 4, 5, 5, 3, 4];
+  const par2 = [4, 3, 4, 4, 5, 4, 5, 3, 4], si2 = [6, 10, 8, 18, 4, 12, 16, 14, 2], g2 = [4, 4, 4, 3, 4, 4, 5, 4, 4];
+  const H = 'R2 (2026.10.18.) Botaniq Máriavölgyi Golf Klub';
+  const rowsA = (cells: string) => cells; void rowsA;
+  const lines = [
+    '#', ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(String), 'Out',
+    'PAR', ...par1.map(String), '36', 'SI', ...si1.map(String), '/', '/',
+    'Nettó', '5', '5', '4', '3', '4', '5', '4', '3', '3', '36',
+    'Bruttó', ...g1.map(String), '38', 'Score', ...g1.map(String), '38',
+    '#', ...[10, 11, 12, 13, 14, 15, 16, 17, 18].map(String), 'In', 'Σ',
+    'PAR', ...par2.map(String), '36', '72', 'SI', ...si2.map(String), '/', '/',
+    'Nettó', '4', '4', '4', '3', '3', '4', '5', '4', '3', '34', '70',
+    'Bruttó', ...g2.map(String), '36', '74', 'Score', ...g2.map(String), '36', '74',
+  ];
+  const layouts: Record<string, string> = {
+    oneCellPerLine: `${H}\n${lines.join('\n')}`,
+    spaces: `${H}\n${lines.join(' ')}`,
+    wholeLine: `${H} ${lines.join(' ')}`,
+    tabRows: `${H}\n` + lines.join('\t').replace(/\t(#|PAR|SI|Nettó|Bruttó|Score)(?=\t)/g, '\n$1'),
+  };
+  for (const [name, text] of Object.entries(layouts)) {
+    const r = parseGolfigoPaste(`Verseny\n2026.10.17.\nBotaniq MidAm Masters\n${text}`);
+    assert.equal(r.length, 1, name);
+    assert.equal(r[0].date, '2026-10-18', name); assert.equal(r[0].courseName, 'Botaniq Máriavölgyi Golf Klub', name);
+    assert.equal(r[0].holes, 18, name);
+    assert.deepEqual(r[0].gross, [...g1, ...g2], name); assert.deepEqual(r[0].pars, [...par1, ...par2], name); assert.deepEqual(r[0].si, [...si1, ...si2], name);
+    assert.deepEqual(r[0].warnings, [], name);
+  }
+  // a dash is "no score", never zero; a wrong printed total is flagged; two rounds are both found
+  const bad = layouts.oneCellPerLine.replace('Bruttó\n5\n5\n4', 'Bruttó\n-\n5\n4').replace(/\n74\n/g, '\n75\n');
+  const rb = parseGolfigoPaste(bad)[0];
+  assert.equal(rb.gross[0], null); assert.ok(rb.warnings.includes('missing')); assert.ok(rb.warnings.includes('sums'));
+  const two = parseGolfigoPaste(`R2 (2026.10.18.) Botaniq\n${lines.join('\n')}\nR1 (2026.10.17.) Botaniq\n${lines.join('\n')}`);
+  assert.deepEqual(two.map((x) => x.date), ['2026-10-18', '2026-10-17']);
+  assert.deepEqual(parseGolfigoPaste('nothing useful here'), []);
+  assert.ok(sameCourseName('Botaniq Máriavölgyi Golf Klub', 'botaniq mariavolgyi golf klub'));
+  assert.ok(!sameCourseName('Old Lake Golf Club', 'Botaniq Máriavölgyi Golf Klub'));
+}
+console.log('ok golfigo paste reader');
 
 console.log(`${n} checks passed`);

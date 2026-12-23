@@ -195,6 +195,8 @@ export function Play() {
         <Button label={t('play.start')} onPress={start} disabled={!picked && !manual} />
       </Card>
 
+      <Button label={t('gimp.open')} variant="secondary" onPress={() => nav.navigate('ImportRounds')} />
+
       {doneRounds.length > 0 && <H2>{t('play.past')}</H2>}
       {doneRounds.length > 0 && <Body muted style={{ fontSize: 12 }}>{t('play.swipeDelete')}</Body>}
       {doneRounds.map(({ r, score, state }) => (
