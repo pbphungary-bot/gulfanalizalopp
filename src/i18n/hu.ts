@@ -679,7 +679,7 @@ export const hu: Record<MessageKey, string> = {
   'drill.putt-gate-3ft.name': 'Kapu gyakorlat ({a} {s})',
   'drill.putt-gate-3ft.goal': 'Indítsd a labdát a vonalon.',
   'drill.putt-gate-3ft.step.1': 'Tegyél két tee-t a labdánál kicsit szélesebben, a labda előtt {c} távolságra.',
-  'drill.putt-gate-3ft.step.2': 'Gurítsz 10 puttot a kapun át.',
+  'drill.putt-gate-3ft.step.2': 'Guríts 10 puttot a kapun át.',
   'drill.putt-gate-3ft.step.3': 'Majd ismételd meg {b} {s} távolságról.',
   'drill.putt-gate-3ft.rule': 'A putt átgurul a kapun és bemegy',
   'drill.putt-lag-ladder.name': 'Lag putt létra',
