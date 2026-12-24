@@ -592,7 +592,7 @@ console.log('ok score stats and net');
     assert.deepEqual(r[0].warnings, [], name);
   }
   // a dash is "no score", never zero; a wrong printed total is flagged; two rounds are both found
-  const bad = layouts.oneCellPerLine.replace('Bruttó\n5\n5\n4', 'Bruttó\n-\n5\n4').replace(/\n74\n/g, '\n75\n');
+  const bad = layouts.oneCellPerLine.replace('Bruttó\n5\n5\n4', 'Bruttó\n-\n5\n4').replace('Score\n5\n5\n4', 'Score\n-\n5\n4').replace(/\n74\n/g, '\n75\n');
   const rb = parseGolfigoPaste(bad)[0];
   assert.equal(rb.gross[0], null); assert.ok(rb.warnings.includes('missing')); assert.ok(rb.warnings.includes('sums'));
   const two = parseGolfigoPaste(`R2 (2026.10.18.) Botaniq\n${lines.join('\n')}\nR1 (2026.10.17.) Botaniq\n${lines.join('\n')}`);
@@ -606,6 +606,27 @@ assert.ok(isGolfigoUrl('https://challenges.cloudflare.com/cdn-cgi/x'));
 assert.ok(!isGolfigoUrl('https://golfigo.com.evil.example/hu/'));
 assert.ok(!isGolfigoUrl('http://mastergoodmgsz.golfigo.com/'));
 assert.ok(!isGolfigoUrl('https://example.com/'));
+{
+  // card seen on the owner's phone 2026-12-24: title without R number, Bruttó = Stableford points, Score = strokes
+  const row = (label: string, v: (number | string)[]) => [label, ...v].join('\t');
+  const card = [
+    'R1 (2026.08.28.) Zala Springs Golf Resort',
+    '2026.09.24. Botaniq Máriavölgyi Golf Klub',
+    ['#', 1, 2, 3, 4, 5, 6, 7, 8, 9, 'Out'].join('\t'),
+    row('PAR', [4, 4, 3, 4, 5, 4, 4, 3, 5, 36]), row('SI', [11, 13, 17, 7, 15, 5, 3, 9, 1]), ['', '', '', '', '', '/', '/', '', '/'].join('\t'),
+    row('Nettó', [1, 2, 0, 2, 3, 2, 3, 2, 2, 17]), row('Bruttó', [1, 2, 0, 2, 3, 1, 2, 2, 1, 14]), row('Score', [5, 4, 5, 4, 4, 5, 4, 3, 6, 40]),
+    ['#', 10, 11, 12, 13, 14, 15, 16, 17, 18, 'In', 'Σ'].join('\t'),
+    row('PAR', [4, 3, 4, 4, 5, 4, 5, 3, 4, 36, 72]), row('SI', [6, 10, 8, 18, 4, 12, 16, 14, 2]), ['', '', '', '', '/', '', '', '', '/'].join('\t'),
+    row('Nettó', [2, 1, 2, 1, 2, 1, 1, 2, 3, 15, 32]), row('Bruttó', [2, 1, 2, 1, 1, 1, 1, 2, 2, 13, 27]), row('Score', [4, 4, 4, 5, 6, 5, 6, 3, 4, 41, 81]),
+  ].join('\n');
+  const rs = parseGolfigoPaste(card);
+  assert.equal(rs.length, 1);
+  assert.equal(rs[0].date, '2026-09-24');
+  assert.equal(rs[0].gross.reduce<number>((a, v) => a + (v ?? 0), 0), 81);
+  assert.equal(rs[0].pars.reduce<number>((a, v) => a + (v ?? 0), 0), 72);
+  assert.deepEqual(rs[0].warnings, []);
+  console.log('ok golfigo card without R number');
+}
 console.log('ok golfigo paste reader');
 {
   // round files: wide and long layouts, German/Hungarian headers, dashes stay missing
