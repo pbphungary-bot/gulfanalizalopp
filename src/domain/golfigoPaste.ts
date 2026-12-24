@@ -111,3 +111,13 @@ export function sameCourseName(a: string, b: string): boolean {
   const x = n(a), y = n(b);
   return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
 }
+
+/** Where the in-app login window may go: the federation's Golfigo site, plus Cloudflare's own check that the site shows. */
+export function isGolfigoUrl(url: string): boolean {
+  if (url === 'about:blank') return true;
+  const m = /^https:\/\/([^/:?#]+)/i.exec(url);
+  if (!m) return false;
+  const h = m[1].toLowerCase();
+  return h === 'golfigo.com' || h.endsWith('.golfigo.com') || h === 'challenges.cloudflare.com';
+}
+export const GOLFIGO_HOME = 'https://mastergoodmgsz.golfigo.com/hu/';

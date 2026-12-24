@@ -1,5 +1,6 @@
-import { useNavigation } from '@react-navigation/native';
-import React, { useState } from 'react';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useEffect, useState } from 'react';
 import { Alert, Text, TextInput } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, H2, Screen } from '../components/ui';
 import { createRound, listRounds, setHoleScore, setRoundState } from '../db';
@@ -7,6 +8,7 @@ import { listCourses, saveRoundPlan } from '../db/courses';
 import { Course, coursePar, ratingFor } from '../domain/courses';
 import { parseGolfigoPaste, ParsedRound, sameCourseName } from '../domain/golfigoPaste';
 import { useI18n } from '../i18n';
+import type { RootStackParams } from '../navigation';
 import { useTheme } from '../theme';
 import { useLoad } from '../useLoad';
 
@@ -29,14 +31,15 @@ const dayOf = (iso: string) => {
 export function ImportRounds() {
   const { c } = useTheme();
   const { t } = useI18n();
-  const nav = useNavigation();
+  const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const { params } = useRoute<RouteProp<RootStackParams, 'ImportRounds'>>();
   const { data: courses } = useLoad(listCourses);
   const [text, setText] = useState('');
   const [items, setItems] = useState<Item[] | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const read = async () => {
-    const rounds = parseGolfigoPaste(text);
+  const read = async (source: string = text) => {
+    const rounds = parseGolfigoPaste(source);
     const existing = await listRounds();
     setItems(
       rounds.map((r) => {
@@ -50,6 +53,13 @@ export function ImportRounds() {
       }),
     );
   };
+
+  // text handed over by the Golfigo login window: show it and read it at once
+  const handed = params?.text;
+  useEffect(() => {
+    if (handed && courses) { setText(handed); read(handed); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handed, courses]);
 
   const patch = (i: number, p: Partial<Item>) => setItems((xs) => xs && xs.map((x, k) => (k === i ? { ...x, ...p } : x)));
   const chosen = (items ?? []).filter((x) => x.include && !x.blocked);
@@ -86,6 +96,8 @@ export function ImportRounds() {
 
   return (
     <Screen>
+      <Button label={t('gimp.login')} onPress={() => nav.navigate('GolfigoWeb')} />
+      <Body muted>{t('gimp.loginNote')}</Body>
       <Body muted>{t('gimp.how')}</Body>
       <TextInput
         value={text}
@@ -95,7 +107,7 @@ export function ImportRounds() {
         placeholderTextColor={c.muted}
         style={{ minHeight: 140, maxHeight: 260, borderWidth: 1, borderColor: c.line, borderRadius: 14, padding: 12, fontSize: 15, color: c.text, backgroundColor: c.cardAlt, textAlignVertical: 'top' }}
       />
-      <Button label={t('gimp.read')} onPress={read} disabled={!text.trim() || !courses} />
+      <Button label={t('gimp.read')} variant="secondary" onPress={() => read()} disabled={!text.trim() || !courses} />
       {items && items.length === 0 && <Card><Body>{t('gimp.none')}</Body></Card>}
       {items?.map((it, i) => {
         const total = it.r.gross.reduce<number>((a, v) => a + (v ?? 0), 0);

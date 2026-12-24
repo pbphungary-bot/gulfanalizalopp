@@ -31,7 +31,7 @@ import { weaknessBoard } from './src/domain/weakness';
 import { BASICS_DRILL, DEFAULT_TARGET, drillAreaTrend, levelOf, PROGRESS_RULES, raisedTarget, roundTrend, trendOf } from './src/domain/drillProgress';
 import { parseRoundDate, todayText } from './src/domain/dateInput';
 import { netResult, scoreStats, strokesPerHole } from './src/domain/scoreStats';
-import { parseGolfigoPaste, sameCourseName } from './src/domain/golfigoPaste';
+import { isGolfigoUrl, parseGolfigoPaste, sameCourseName } from './src/domain/golfigoPaste';
 import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { en } from './src/i18n/en';
 import { hu } from './src/i18n/hu';
@@ -600,6 +600,11 @@ console.log('ok score stats and net');
   assert.ok(sameCourseName('Botaniq Máriavölgyi Golf Klub', 'botaniq mariavolgyi golf klub'));
   assert.ok(!sameCourseName('Old Lake Golf Club', 'Botaniq Máriavölgyi Golf Klub'));
 }
+assert.ok(isGolfigoUrl('https://mastergoodmgsz.golfigo.com/hu/'));
+assert.ok(isGolfigoUrl('https://challenges.cloudflare.com/cdn-cgi/x'));
+assert.ok(!isGolfigoUrl('https://golfigo.com.evil.example/hu/'));
+assert.ok(!isGolfigoUrl('http://mastergoodmgsz.golfigo.com/'));
+assert.ok(!isGolfigoUrl('https://example.com/'));
 console.log('ok golfigo paste reader');
 
 console.log(`${n} checks passed`);
