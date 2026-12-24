@@ -29,6 +29,9 @@ import { expectedStrokes, shotStrokesGained } from './src/domain/strokesGained';
 import { BODY_AREAS, DEFAULT_PROFILE, FAULTS, GYM_WISHES, SHOT_TYPES } from './src/domain/types';
 import { weaknessBoard } from './src/domain/weakness';
 import { BASICS_DRILL, DEFAULT_TARGET, drillAreaTrend, levelOf, PROGRESS_RULES, raisedTarget, roundTrend, trendOf } from './src/domain/drillProgress';
+import { parseRoundDate, todayText } from './src/domain/dateInput';
+import { netResult, scoreStats, strokesPerHole } from './src/domain/scoreStats';
+import { isGolfigoUrl, parseGolfigoPaste, sameCourseName } from './src/domain/golfigoPaste';
 import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { en } from './src/i18n/en';
 import { hu } from './src/i18n/hu';
@@ -522,5 +525,86 @@ console.log('ok form pictures');
   assert.equal(roundTrend('sand', [noShots]).value, null);
 }
 console.log('ok progress arrows, targets and levels');
+
+// typed round date: federation style, day-month-year, real dates only, never the future
+{
+  const now = new Date(2026, 11, 23, 9, 0, 0);
+  const day = (iso: string | null) => (iso ? new Date(iso).getDate() + '.' + (new Date(iso).getMonth() + 1) + '.' + new Date(iso).getFullYear() : null);
+  assert.equal(day(parseRoundDate('2026-10-18', now)), '18.10.2026');
+  assert.equal(day(parseRoundDate('2026.10.18.', now)), '18.10.2026');
+  assert.equal(day(parseRoundDate('18.10.2026', now)), '18.10.2026');
+  assert.equal(parseRoundDate('2026-02-31', now), null);
+  assert.equal(parseRoundDate('2027-01-01', now), null);
+  assert.equal(parseRoundDate('hello', now), null);
+  assert.ok(parseRoundDate(todayText(now), now), 'today is allowed');
+}
+console.log('ok round date input');
+
+// score stats from the Botaniq card the owner sent (R2, 2026-10-18): gross 74 on par 72
+{
+  const holes = [[4, 11], [4, 13], [3, 17], [4, 7], [5, 15], [4, 5], [4, 3], [3, 9], [5, 1], [4, 6], [3, 10], [4, 8], [4, 18], [5, 4], [4, 12], [5, 16], [3, 14], [4, 2]].map(([par, si]) => ({ par, si }));
+  const g = [5, 5, 4, 3, 4, 5, 5, 3, 4, 4, 4, 4, 3, 4, 4, 5, 4, 4];
+  const sc: Record<number, number> = Object.fromEntries(g.map((s, i) => [i + 1, s]));
+  const st = scoreStats(sc, holes, 18);
+  assert.equal(st.gross, 74); assert.equal(st.toPar, 2); assert.equal(st.front, 38); assert.equal(st.back, 36);
+  assert.deepEqual(st.counts, { eagleOrBetter: 0, birdie: 5, par: 6, bogey: 7, doubleOrWorse: 0 });
+  // the page shows Netto 70 for the owner's playing handicap of 4 on that day: 4 strokes on the 4 hardest holes
+  const recv = strokesPerHole(4, holes) as number[];
+  assert.equal(recv.reduce((a, b) => a + b, 0), 4); assert.deepEqual([8, 6, 17, 13, 2].map((i) => recv[i]), [1, 1, 1, 1, 0]);
+  assert.equal(netResult(sc, holes, 4)?.net, 70);
+  assert.equal(netResult({ 1: 5 }, holes, 4), null, 'net needs every hole');
+  assert.equal(netResult(sc, holes, -1), null, 'plus handicap is not estimated');
+  // missing par never counts as zero
+  assert.equal(scoreStats({ 1: 5 }, null, 18).toPar, null);
+  assert.equal(scoreStats({ 1: 5 }, null, 18).counts, null);
+}
+console.log('ok score stats and net');
+
+// Golfigo paste: the owner's R2 card (2026-10-18, Botaniq) in three possible copy layouts, plus a made-up second round
+{
+  const par1 = [4, 4, 3, 4, 5, 4, 4, 3, 5], si1 = [11, 13, 17, 7, 15, 5, 3, 9, 1], g1 = [5, 5, 4, 3, 4, 5, 5, 3, 4];
+  const par2 = [4, 3, 4, 4, 5, 4, 5, 3, 4], si2 = [6, 10, 8, 18, 4, 12, 16, 14, 2], g2 = [4, 4, 4, 3, 4, 4, 5, 4, 4];
+  const H = 'R2 (2026.10.18.) Botaniq Máriavölgyi Golf Klub';
+  const rowsA = (cells: string) => cells; void rowsA;
+  const lines = [
+    '#', ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(String), 'Out',
+    'PAR', ...par1.map(String), '36', 'SI', ...si1.map(String), '/', '/',
+    'Nettó', '5', '5', '4', '3', '4', '5', '4', '3', '3', '36',
+    'Bruttó', ...g1.map(String), '38', 'Score', ...g1.map(String), '38',
+    '#', ...[10, 11, 12, 13, 14, 15, 16, 17, 18].map(String), 'In', 'Σ',
+    'PAR', ...par2.map(String), '36', '72', 'SI', ...si2.map(String), '/', '/',
+    'Nettó', '4', '4', '4', '3', '3', '4', '5', '4', '3', '34', '70',
+    'Bruttó', ...g2.map(String), '36', '74', 'Score', ...g2.map(String), '36', '74',
+  ];
+  const layouts: Record<string, string> = {
+    oneCellPerLine: `${H}\n${lines.join('\n')}`,
+    spaces: `${H}\n${lines.join(' ')}`,
+    wholeLine: `${H} ${lines.join(' ')}`,
+    tabRows: `${H}\n` + lines.join('\t').replace(/\t(#|PAR|SI|Nettó|Bruttó|Score)(?=\t)/g, '\n$1'),
+  };
+  for (const [name, text] of Object.entries(layouts)) {
+    const r = parseGolfigoPaste(`Verseny\n2026.10.17.\nBotaniq MidAm Masters\n${text}`);
+    assert.equal(r.length, 1, name);
+    assert.equal(r[0].date, '2026-10-18', name); assert.equal(r[0].courseName, 'Botaniq Máriavölgyi Golf Klub', name);
+    assert.equal(r[0].holes, 18, name);
+    assert.deepEqual(r[0].gross, [...g1, ...g2], name); assert.deepEqual(r[0].pars, [...par1, ...par2], name); assert.deepEqual(r[0].si, [...si1, ...si2], name);
+    assert.deepEqual(r[0].warnings, [], name);
+  }
+  // a dash is "no score", never zero; a wrong printed total is flagged; two rounds are both found
+  const bad = layouts.oneCellPerLine.replace('Bruttó\n5\n5\n4', 'Bruttó\n-\n5\n4').replace(/\n74\n/g, '\n75\n');
+  const rb = parseGolfigoPaste(bad)[0];
+  assert.equal(rb.gross[0], null); assert.ok(rb.warnings.includes('missing')); assert.ok(rb.warnings.includes('sums'));
+  const two = parseGolfigoPaste(`R2 (2026.10.18.) Botaniq\n${lines.join('\n')}\nR1 (2026.10.17.) Botaniq\n${lines.join('\n')}`);
+  assert.deepEqual(two.map((x) => x.date), ['2026-10-18', '2026-10-17']);
+  assert.deepEqual(parseGolfigoPaste('nothing useful here'), []);
+  assert.ok(sameCourseName('Botaniq Máriavölgyi Golf Klub', 'botaniq mariavolgyi golf klub'));
+  assert.ok(!sameCourseName('Old Lake Golf Club', 'Botaniq Máriavölgyi Golf Klub'));
+}
+assert.ok(isGolfigoUrl('https://mastergoodmgsz.golfigo.com/hu/'));
+assert.ok(isGolfigoUrl('https://challenges.cloudflare.com/cdn-cgi/x'));
+assert.ok(!isGolfigoUrl('https://golfigo.com.evil.example/hu/'));
+assert.ok(!isGolfigoUrl('http://mastergoodmgsz.golfigo.com/'));
+assert.ok(!isGolfigoUrl('https://example.com/'));
+console.log('ok golfigo paste reader');
 
 console.log(`${n} checks passed`);

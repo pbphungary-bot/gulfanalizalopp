@@ -9,6 +9,8 @@ export type RootStackParams = {
   AddCourse: { courseId?: string } | undefined;
   GymLibrary: undefined;
   DrillLibrary: undefined;
+  ImportRounds: { text?: string } | undefined;
+  GolfigoWeb: undefined;
 };
 export type TabParams = {
   Home: undefined;

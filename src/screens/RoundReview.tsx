@@ -5,9 +5,12 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 import { Body, Button, Card, H1, H2, Row, Screen, SgValue } from '../components/ui';
-import { deleteRound, getRound, holeScores, setRoundState, shotsForRound } from '../db';
-import { getCourse, getRoundPlan } from '../db/courses';
+import { deleteRound, getProfile, getRound, holeScores, setRoundState, shotsForRound } from '../db';
+import { getCourse, getRoundPlan, listCourses } from '../db/courses';
+import { sameCourseName } from '../domain/golfigoPaste';
+import { courseHandicap, coursePar, ratingFor } from '../domain/courses';
 import { roundToCsv } from '../domain/roundExport';
+import { netResult, scoreStats } from '../domain/scoreStats';
 import { totalStrokes } from '../domain/stats';
 import { approachBands, roundStrokesGained } from '../domain/strokesGained';
 import type { SgCategory } from '../domain/types';
@@ -23,12 +26,21 @@ export function RoundReview() {
   const { data } = useLoad(async () => {
     const [round, shots, scores] = await Promise.all([getRound(params.roundId), shotsForRound(params.roundId), holeScores(params.roundId)]);
     const plan = await getRoundPlan(params.roundId).catch(() => null);
-    const course = plan ? await getCourse(plan.courseId).catch(() => null) : null;
-    return { round, shots, scores, pars: course ? course.holes.map((h) => h.par) : null };
+    // an imported round may have no tee chosen: the course is then found by name, so pars and stats still show
+    const course = plan
+      ? await getCourse(plan.courseId).catch(() => null)
+      : round ? (await listCourses().catch(() => [])).find((x) => sameCourseName(x.name, round.course) && x.holes.length === round.holes) ?? null : null;
+    const profile = await getProfile().catch(() => null);
+    const tee = course && plan ? course.tees.find((x) => x.id === plan.teeId) ?? null : null;
+    const rating = tee && plan ? ratingFor(tee, plan.gender) ?? null : null;
+    const playingHcp = course && rating && profile && round ? courseHandicap(profile.handicap, rating, coursePar(course), course.holes.length) : null;
+    return { round, shots, scores, pars: course ? course.holes.map((h) => h.par) : null, holes: course ? course.holes : null, playingHcp, index: profile?.handicap ?? null };
   }, [params.roundId]);
 
   if (!data?.round) return null;
-  const { round, shots, scores, pars } = data;
+  const { round, shots, scores, pars, holes: courseHoles, playingHcp, index } = data;
+  const stats = scoreStats(scores, courseHoles, round.holes);
+  const net = courseHoles && playingHcp !== null ? netResult(scores, courseHoles, playingHcp) : null;
   const holesScored = Object.keys(scores).length;
   const { totals } = roundStrokesGained(shots);
   const bands = approachBands(shots, system);
@@ -65,6 +77,31 @@ export function RoundReview() {
         <Body style={{ fontSize: 40, lineHeight: 48, fontWeight: '800' }}>{totalStrokes(scores, shots)}</Body>
         <Body muted>{holesScored > 0 ? t('review.scoreMeta', { holes: holesScored, shots: shots.length, date: date(round.playedAt) }) : t('review.shotsDate', { n: shots.length, date: date(round.playedAt) })}</Body>
       </Card>
+      {stats.holesScored > 0 && (
+        <Card>
+          <H2>{t('ss.title')}</H2>
+          {stats.toPar !== null && <Body>{t('ss.toPar', { v: stats.toPar > 0 ? `+${stats.toPar}` : stats.toPar === 0 ? 'E' : `${stats.toPar}` })}</Body>}
+          {stats.front !== null && stats.back !== null && <Body>{t('ss.nines', { f: stats.front, b: stats.back })}</Body>}
+          {stats.counts && (
+            <Body>{t('ss.counts', { e: stats.counts.eagleOrBetter, b: stats.counts.birdie, p: stats.counts.par, g: stats.counts.bogey, d: stats.counts.doubleOrWorse })}</Body>
+          )}
+          {stats.avgByPar && (
+            <Body>{t('ss.avgPar', {
+              a3: stats.avgByPar[3] === null ? '–' : num(stats.avgByPar[3], 2),
+              a4: stats.avgByPar[4] === null ? '–' : num(stats.avgByPar[4], 2),
+              a5: stats.avgByPar[5] === null ? '–' : num(stats.avgByPar[5], 2),
+            })}</Body>
+          )}
+          {stats.best && stats.worst && <Body muted>{t('ss.bestWorst', { bh: stats.best.hole, bd: stats.best.diff > 0 ? `+${stats.best.diff}` : `${stats.best.diff}`, wh: stats.worst.hole, wd: stats.worst.diff > 0 ? `+${stats.worst.diff}` : `${stats.worst.diff}` })}</Body>}
+          {net && (
+            <>
+              <Body style={{ fontWeight: '800' }}>{t('ss.net', { net: net.net, pts: net.stableford, ph: net.playingHcp })}</Body>
+              <Body muted style={{ fontSize: 12 }}>{t('ss.netNote', { idx: index === null ? '' : num(index, 1) })}</Body>
+            </>
+          )}
+          {!net && courseHoles && <Body muted style={{ fontSize: 12 }}>{t('ss.netWait')}</Body>}
+        </Card>
+      )}
       {shots.length === 0 && (
         <Card>
           <Body muted>{t('review.noShots')}</Body>

@@ -7,6 +7,7 @@ import { Body, Button, Card, Chip, ChipRow, Field, H1, H2, Row, Screen, Select }
 import { createRound, deleteRound, getProfile, getRoundState, holeScores, listRounds, setRoundState, shotsForRound } from '../db';
 import { listCourses, saveRoundPlan } from '../db/courses';
 import { Course, courseCountry, courseHandicap, coursePar, Gender, ratingFor, teeLength } from '../domain/courses';
+import { parseRoundDate, todayText } from '../domain/dateInput';
 import { totalStrokes } from '../domain/stats';
 import type { Round } from '../domain/types';
 import { useI18n } from '../i18n';
@@ -24,6 +25,7 @@ export function Play() {
   const [course, setCourse] = useState('');
   const [holes, setHoles] = useState<9 | 18>(18);
   const [kind, setKind] = useState<Round['kind']>('practice');
+  const [dateText, setDateText] = useState(todayText());
   const [country, setCountry] = useState('HU');
   const [courseId, setCourseId] = useState<string | null>(null);
   const [teeId, setTeeId] = useState<string | null>(null);
@@ -70,9 +72,14 @@ export function Play() {
   const doneRounds = (rounds ?? []).filter((x) => x.state !== 'open');
 
   const start = async () => {
+    const when = parseRoundDate(dateText);
+    if (!when) {
+      Alert.alert(t('play.dateBadTitle'), t('play.dateBadBody'));
+      return;
+    }
     const id = await createRound({
       course: picked ? picked.name : course.trim() || t('play.unnamed'),
-      playedAt: new Date().toISOString(),
+      playedAt: when,
       holes: picked ? picked.holes.length : holes,
       parTotal: picked ? coursePar(picked) : 0,
       kind,
@@ -183,8 +190,12 @@ export function Play() {
           <Chip label={t('play.kind.practice')} selected={kind === 'practice'} onPress={() => setKind('practice')} />
           <Chip label={t('play.kind.competition')} selected={kind === 'competition'} onPress={() => setKind('competition')} />
         </ChipRow>
+        <Field label={t('play.date')} value={dateText} onChangeText={setDateText} placeholder={todayText()} />
+        <Body muted style={{ fontSize: 12 }}>{t('play.dateHint')}</Body>
         <Button label={t('play.start')} onPress={start} disabled={!picked && !manual} />
       </Card>
+
+      <Button label={t('gimp.open')} variant="secondary" onPress={() => nav.navigate('ImportRounds')} />
 
       {doneRounds.length > 0 && <H2>{t('play.past')}</H2>}
       {doneRounds.length > 0 && <Body muted style={{ fontSize: 12 }}>{t('play.swipeDelete')}</Body>}
