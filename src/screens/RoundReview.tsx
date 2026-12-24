@@ -29,7 +29,7 @@ export function RoundReview() {
     // an imported round may have no tee chosen: the course is then found by name, so pars and stats still show
     const course = plan
       ? await getCourse(plan.courseId).catch(() => null)
-      : round ? (await listCourses().catch(() => [])).find((x) => sameCourseName(x.name, round.course) && x.holes.length === round.holes) ?? null : null;
+      : round ? (await listCourses().catch(() => [])).find((x) => sameCourseName(x.name, round.course) && x.holes.length === round.holes && coursePar(x) === round.parTotal) ?? null : null;
     const profile = await getProfile().catch(() => null);
     const tee = course && plan ? course.tees.find((x) => x.id === plan.teeId) ?? null : null;
     const rating = tee && plan ? ratingFor(tee, plan.gender) ?? null : null;

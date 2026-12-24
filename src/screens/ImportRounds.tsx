@@ -16,7 +16,9 @@ interface Item {
   r: ParsedRound;
   course: Course | null;
   /** why this round should not be imported, or null */
-  blocked: 'parsMismatch' | 'holes' | 'missing' | null;
+  blocked: 'holes' | 'missing' | null;
+  /** holes (1-based) where the page's par differs from the app's course; the round is then saved with scores only */
+  parDiff: number[];
   duplicate: boolean;
   include: boolean;
   teeId: string | null;
@@ -47,9 +49,9 @@ export function ImportRounds() {
         let blocked: Item['blocked'] = null;
         if (r.gross.some((v) => v === null)) blocked = 'missing';
         else if (course && course.holes.length !== r.holes) blocked = 'holes';
-        else if (course && r.pars.some((p, i) => p !== null && p !== course.holes[i]?.par)) blocked = 'parsMismatch';
+        const parDiff = course && !blocked ? r.pars.flatMap((p, i) => (p !== null && p !== course.holes[i]?.par ? [i + 1] : [])) : [];
         const duplicate = existing.some((e) => dayOf(e.playedAt) === r.date && sameCourseName(e.course, course?.name ?? r.courseName));
-        return { r, course, blocked, duplicate, include: !blocked && !duplicate, teeId: null };
+        return { r, course, blocked, parDiff, duplicate, include: !blocked && !duplicate && parDiff.length === 0, teeId: null };
       }),
     );
   };
@@ -68,7 +70,9 @@ export function ImportRounds() {
     setBusy(true);
     try {
       for (const it of chosen) {
-        const { r, course } = it;
+        // a round whose pars differ from the app's course is not linked to it: scores only, par from the page
+        const { r } = it;
+        const course = it.parDiff.length ? null : it.course;
         const [y, m, d] = r.date.split('-').map(Number);
         const id = await createRound({
           course: course ? course.name : r.courseName,
@@ -121,9 +125,16 @@ export function ImportRounds() {
             </Body>
             {!it.course && <Body muted>{t('gimp.noCourse')}</Body>}
             {it.r.warnings.includes('sums') && <Text style={{ color: c.bad, fontWeight: '700' }}>{t('gimp.warnSums')}</Text>}
+            {it.parDiff.length > 0 && it.course && (
+              <>
+                <Text style={{ color: c.bad, fontWeight: '700' }}>{t('gimp.parDiff', { holes: it.parDiff.join(', ') })}</Text>
+                <Body muted style={{ fontSize: 12 }}>{t('gimp.parPage')}: {it.r.pars.map((p) => p ?? '-').join(' ')}</Body>
+                <Body muted style={{ fontSize: 12 }}>{t('gimp.parApp')}: {it.course.holes.map((h) => h.par).join(' ')}</Body>
+              </>
+            )}
             {it.blocked && <Text style={{ color: c.bad, fontWeight: '700' }}>{t(`gimp.block.${it.blocked}`)}</Text>}
             {it.duplicate && <Body muted>{t('gimp.duplicate')}</Body>}
-            {it.course && !it.blocked && (
+            {it.course && !it.blocked && it.parDiff.length === 0 && (
               <>
                 <Body muted>{t('gimp.tee')}</Body>
                 <ChipRow>
