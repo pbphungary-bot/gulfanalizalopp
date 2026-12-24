@@ -85,8 +85,8 @@ export function parseGolfigoPaste(raw: string): ParsedRound[] {
   marks.forEach((mk, i) => {
     const body = text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : text.length);
     const { front, back } = readBlock(body);
-    // Golfigo's 'Bruttó' row is gross Stableford points; the strokes are in the 'Score' row. Gross is used only when there is no Score row.
-    const pick = (r: Rows) => r.score ?? r.gross;
+    // Golfigo's 'Bruttó' and 'Nettó' rows are Stableford points; the strokes are always in the 'Score' row, so only that row is read.
+    const pick = (r: Rows) => r.score;
     const f = pick(front);
     if (!f || f.holes.length < 9) return;
     const b = pick(back);
