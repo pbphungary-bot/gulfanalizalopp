@@ -31,6 +31,7 @@ import { weaknessBoard } from './src/domain/weakness';
 import { BASICS_DRILL, DEFAULT_TARGET, drillAreaTrend, levelOf, PROGRESS_RULES, raisedTarget, roundTrend, trendOf } from './src/domain/drillProgress';
 import { parseRoundDate, todayText } from './src/domain/dateInput';
 import { netResult, scoreStats, strokesPerHole } from './src/domain/scoreStats';
+import { roundsFromGrid, roundTemplateCsv } from './src/domain/roundImport';
 import { isGolfigoUrl, parseGolfigoPaste, sameCourseName } from './src/domain/golfigoPaste';
 import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { en } from './src/i18n/en';
@@ -606,5 +607,23 @@ assert.ok(!isGolfigoUrl('https://golfigo.com.evil.example/hu/'));
 assert.ok(!isGolfigoUrl('http://mastergoodmgsz.golfigo.com/'));
 assert.ok(!isGolfigoUrl('https://example.com/'));
 console.log('ok golfigo paste reader');
+{
+  // round files: wide and long layouts, German/Hungarian headers, dashes stay missing
+  const wide = roundsFromGrid(parseDelimited(roundTemplateCsv()));
+  assert.ok('rounds' in wide && wide.rounds.length === 1);
+  if ('rounds' in wide) {
+    const r = wide.rounds[0];
+    assert.equal(r.holes, 18); assert.equal(r.date, '2026-05-10'); assert.equal(r.courseName, 'Example Golf Club');
+    assert.equal(r.gross.reduce<number>((a, v) => a + (v ?? 0), 0), 83);
+    assert.equal(r.pars.reduce<number>((a, v) => a + (v ?? 0), 0), 72);
+  }
+  const long = ['Datum;Platz;Loch;Schläge;Par', ...Array.from({ length: 9 }, (_, i) => `18.10.2026;Test GC;${i + 1};${i === 3 ? '-' : 5};4`)].join('\n');
+  const lr = roundsFromGrid(parseDelimited(long));
+  assert.ok('rounds' in lr && lr.rounds.length === 1);
+  if ('rounds' in lr) { assert.equal(lr.rounds[0].holes, 9); assert.equal(lr.rounds[0].gross[3], null); assert.ok(lr.rounds[0].warnings.includes('missing')); assert.equal(lr.rounds[0].date, '2026-10-18'); }
+  assert.ok('error' in roundsFromGrid([['a', 'b'], ['1', '2']]));
+  console.log('ok round file import');
+}
+
 
 console.log(`${n} checks passed`);
