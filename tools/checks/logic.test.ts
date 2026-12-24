@@ -625,7 +625,18 @@ assert.ok(!isGolfigoUrl('https://example.com/'));
   assert.equal(rs[0].gross.reduce<number>((a, v) => a + (v ?? 0), 0), 81);
   assert.equal(rs[0].pars.reduce<number>((a, v) => a + (v ?? 0), 0), 72);
   assert.deepEqual(rs[0].warnings, []);
-  console.log('ok golfigo card without R number');
+    // real copy from the owner's phone: Nettó and Bruttó rows on one tab-separated line, the Score row one number per line
+  const real = [
+    '2026.09.24. Botaniq Máriavölgyi Golf Klub', '#\t1\t2\t3\t4\t5\t6\t7\t8\t9\tOut',
+    'PAR\t4\t4\t3\t4\t5\t4\t4\t3\t5\t36', 'SI\t11\t13\t17\t7\t15\t5\t3\t9\t1', '\t\t\t\t\t\t/\t/\t\t/',
+    'Nettó\t1\t2\t0\t2\t3\t2\t3\t2\t2\t17', 'Bruttó\t1\t2\t0\t2\t3\t1\t2\t2\t1\t14', 'Score', ...['5', '4', '5', '4', '4', '5', '4', '3', '6', '40'],
+  ].join('\n');
+  const rr = parseGolfigoPaste(real);
+  assert.equal(rr.length, 1);
+  assert.deepEqual(rr[0].gross, [5, 4, 5, 4, 4, 5, 4, 3, 6]);
+  assert.equal(rr[0].holes, 9);
+  assert.deepEqual(rr[0].warnings, []);
+console.log('ok golfigo card without R number');
 }
 console.log('ok golfigo paste reader');
 {
