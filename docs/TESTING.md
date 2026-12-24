@@ -115,7 +115,7 @@ Training plan > This week > BROWSE ALL DRILLS. Seven chips (driver, woods, irons
 Training plan > Gym > Romanian deadlift (the only exercise with it so far). At the top a side-view figure alternates between a wrong and a right position with the cues back, bar, hips, neck; tap to stop on one. Judge: does it explain the lift better than the text, and is the style right, or do you want 3D or video instead? Not coach reviewed.
 
 ## 3k. Phone test: past rounds and Golfigo import
-Play > IMPORT ROUNDS FROM GOLFIGO. Four ways in, same preview:
+Play > IMPORT ROUNDS. Four ways in, same preview:
 1. LOG IN TO GOLFIGO AND READ MY ROUNDS (needs `npm install` once, package react-native-webview): log in on Golfigo's page, open your results, tap READ THIS PAGE; the app clicks every collapsed round open, waits, reads the text. Check: all your rounds show up. If the bot check blocks the window, tell me.
 2. Paste: open the results page in the browser, select all, copy, paste, READ SCORECARDS.
 3. CSV or Excel file (IMPORT A CSV OR EXCEL FILE; SAVE AN EXAMPLE FILE gives a template): one row per round or per hole.
