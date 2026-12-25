@@ -127,7 +127,7 @@ Four tabs: **Home** (today, progress, next action) · **Play** (courses, rounds,
 - Rounds in progress are swipeable cards with "n of N holes scored"; past rounds are deleted by swiping them left, with a confirmation. A round can be deleted inside the round and in the review.
 - A round exports as CSV (metres, one row per shot, empty cell = not recorded). Range trends are shown week by week per club and describe movement, not cause.
 
-## 10. Known open issues and owner to-do (as of 2026-12-25)
+## 8b. Known open issues and owner to-do (as of 2026-12-25)
 
 **Bugs and unconfirmed fixes**
 1. Golfigo reader: two rounds were flagged 'pars differ' on a same course. Fix pushed, not re-run on the phone. If it still happens: the owner sends a screenshot of the preview with its two par rows (page vs app).
@@ -238,6 +238,9 @@ Next:
 ```
 
 ## 10. Handover (2026-12-31)
+
+**Update 2026-12-25 (read this first; it supersedes the 'Next work' list below where they differ).** Built since the text below was written, all `IMPLEMENTED_UNVERIFIED` (ledger rows 25 to 35, open issues in section 8b): the 140-drill library with its screen, progress arrows and targets per drill and area, a form-check picture pilot, a drill-video experiment (not in the app), a date-played field and a round stats card with a net and Stableford estimate, and round import by Golfigo login window, pasted text, or CSV or Excel file with a preview (the button is now 'Import rounds'). The owner has tested paste import on a phone: it works and reads most rounds; the Golfigo reader was then fixed (Score row only, cards titled 'date course') and awaits a re-test. PR #20 was merged into `main`; 9 later commits are on the branch only. Owner-side next steps, in order: (1) `git pull` on the branch, `npm install` and `npx expo start --clear` (a new package, react-native-webview); (2) re-run the paste import and report the two flagged rounds; (3) try the login window; (4) work through `docs/TESTING.md` sections 3i to 3k; (5) answer the open decisions in section 8b (screenshot scanner route, federation permission, form picture style, MuscleWiki addresses, coach review). Assistant-side next: team-format handling, a Golfigo reader fix if the re-test still flags rounds, a hand-over of lint to the PC, and whatever the owner's phone findings show. Work rules unchanged: no `VERIFIED` without a test or a phone run, end each reply with delivered, verified, not verified, next.
+
 
 **Where things stand.** All work is committed and pushed on branch `claude/dreamy-allen-elqlqt`; the owner merges it into `main` (check with `git fetch` and a compare before assuming what is merged). Everything below type-checks and bundles for Android and iOS, and the logic checks in `tools/run_checks.sh` pass. **Nothing built since the nine courses has been confirmed on a phone** apart from the owner's earlier screenshots, which showed problems that were fixed. `npx expo lint` cannot run without a network.
 
