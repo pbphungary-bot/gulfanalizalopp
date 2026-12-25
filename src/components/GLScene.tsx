@@ -43,7 +43,7 @@ function clear(group: THREE.Group) {
 export function GLScene({ height, background, radius, target = [0, 0, 0], azimuth = 0, elevation = 50, build, buildKey, onFrame, label }: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const view = useRef({ az: rad(azimuth), el: rad(elevation) });
   const start = useRef({ az: 0, el: 0 });
   const live = useRef({ build, onFrame });
@@ -112,8 +112,8 @@ export function GLScene({ height, background, radius, target = [0, 0, 0], azimut
         gl.endFrameEXP();
       };
       loop();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -121,6 +121,8 @@ export function GLScene({ height, background, radius, target = [0, 0, 0], azimut
     return (
       <View style={{ height, borderRadius: 12, backgroundColor: background, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
         <Text style={{ color: '#FFFFFF', textAlign: 'center' }}>{t('view3d.error')}</Text>
+        {/* The technical reason, so a failure on a device can be reported and fixed. */}
+        <Text style={{ color: '#9AA4B2', textAlign: 'center', fontSize: 11, marginTop: 8 }} selectable>{failed.slice(0, 300)}</Text>
       </View>
     );
   }
