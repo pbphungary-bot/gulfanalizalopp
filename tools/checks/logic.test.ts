@@ -638,6 +638,25 @@ assert.ok(!isGolfigoUrl('https://example.com/'));
   assert.deepEqual(rr[0].gross, [5, 4, 5, 4, 4, 5, 4, 3, 6]);
   assert.equal(rr[0].holes, 9);
   assert.deepEqual(rr[0].warnings, []);
+  // real copy from the owner's phone (2026-12-25): the second nine has no row names, only a header '10 ... 18 In Σ' and bare rows
+  const both = [
+    '2026.09.24. Botaniq Máriavölgyi Golf Klub',
+    '#\t1\t2\t3\t4\t5\t6\t7\t8\t9 \tOut', 'PAR \t4\t4\t3\t4\t5\t4\t4\t3\t5 \t36', 'SI \t11\t13\t17\t7\t15\t5\t3\t9\t1',
+    '\t\t\t\t\t\t/\t/\t  \t/', 'Nettó \t1\t2\t0\t2\t3\t2\t3\t2\t2 \t17', 'Bruttó \t1\t2\t0\t2\t3\t1\t2\t2\t1 \t14',
+    'Score\t5\t4\t5\t4\t4\t5\t4\t3\t6\t40',
+    '10\t11\t12\t13\t14\t15\t16\t17\t18 \tIn \tΣ', '4\t3\t4\t4\t5\t4\t5\t3\t4 \t36 \t72', '6\t10\t8\t18\t4\t12\t16\t14\t2',
+    '\t\t\t\t/\t  \t  \t  \t/', '2\t1\t2\t1\t2\t1\t1\t2\t3 \t15 \t32', '2\t1\t2\t1\t1\t1\t1\t2\t2 \t13 \t27',
+    '4\t4\t4\t5\t6\t5\t6\t3\t4\t41 \t81', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Dupla bogey', 'Dupla bogey+',
+  ].join('\n');
+  const b18 = parseGolfigoPaste(both);
+  assert.equal(b18.length, 1);
+  assert.equal(b18[0].holes, 18, 'unlabeled second nine is read');
+  assert.deepEqual(b18[0].gross, [5, 4, 5, 4, 4, 5, 4, 3, 6, 4, 4, 4, 5, 6, 5, 6, 3, 4]);
+  assert.deepEqual(b18[0].pars, [4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 3, 4, 4, 5, 4, 5, 3, 4]);
+  assert.deepEqual(b18[0].si, [11, 13, 17, 7, 15, 5, 3, 9, 1, 6, 10, 8, 18, 4, 12, 16, 14, 2]);
+  assert.deepEqual(b18[0].warnings, [], 'Out 40, In 41 and total 81 match the scores');
+  // the rest of the page after the card (colour legend) must not be read as holes
+  assert.equal(parseGolfigoPaste(both + '\nStatisztikáid\n1\n2\n3\n4\n5').length, 1);
 console.log('ok golfigo card without R number');
 }
 console.log('ok golfigo paste reader');
