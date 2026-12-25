@@ -1,11 +1,16 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import * as DocumentPicker from 'expo-document-picker';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import React, { useEffect, useState } from 'react';
 import { Alert, Text, TextInput } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, H2, Screen } from '../components/ui';
 import { createRound, listRounds, setHoleScore, setRoundState } from '../db';
 import { listCourses, saveRoundPlan } from '../db/courses';
 import { Course, coursePar, ratingFor } from '../domain/courses';
+import { isZip, parseDelimited, parseXlsxSheets, pickBestSheet } from '../domain/importer';
+import { roundsFromGrid, roundTemplateCsv } from '../domain/roundImport';
 import { parseGolfigoPaste, ParsedRound, sameCourseName } from '../domain/golfigoPaste';
 import { useI18n } from '../i18n';
 import type { RootStackParams } from '../navigation';
@@ -16,7 +21,9 @@ interface Item {
   r: ParsedRound;
   course: Course | null;
   /** why this round should not be imported, or null */
-  blocked: 'parsMismatch' | 'holes' | 'missing' | null;
+  blocked: 'holes' | 'missing' | null;
+  /** holes (1-based) where the page's par differs from the app's course; the round is then saved with scores only */
+  parDiff: number[];
   duplicate: boolean;
   include: boolean;
   teeId: string | null;
@@ -38,8 +45,7 @@ export function ImportRounds() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const read = async (source: string = text) => {
-    const rounds = parseGolfigoPaste(source);
+  const build = async (rounds: ParsedRound[]) => {
     const existing = await listRounds();
     setItems(
       rounds.map((r) => {
@@ -47,11 +53,46 @@ export function ImportRounds() {
         let blocked: Item['blocked'] = null;
         if (r.gross.some((v) => v === null)) blocked = 'missing';
         else if (course && course.holes.length !== r.holes) blocked = 'holes';
-        else if (course && r.pars.some((p, i) => p !== null && p !== course.holes[i]?.par)) blocked = 'parsMismatch';
+        const parDiff = course && !blocked ? r.pars.flatMap((p, i) => (p !== null && p !== course.holes[i]?.par ? [i + 1] : [])) : [];
         const duplicate = existing.some((e) => dayOf(e.playedAt) === r.date && sameCourseName(e.course, course?.name ?? r.courseName));
-        return { r, course, blocked, duplicate, include: !blocked && !duplicate, teeId: null };
+        return { r, course, blocked, parDiff, duplicate, include: !blocked && !duplicate && parDiff.length === 0, teeId: null };
       }),
     );
+  };
+
+  const read = async (source: string = text) => build(parseGolfigoPaste(source));
+
+  const importFile = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false });
+      if (res.canceled || !res.assets?.[0]) return;
+      const asset = res.assets[0];
+      if (/\.(pdf|png|jpe?g|heic)$/i.test(asset.name)) { Alert.alert(t('gimp.title'), t('course.importImage')); return; }
+      if (/\.xls$/i.test(asset.name)) { Alert.alert(t('gimp.title'), t('imp.xlsError')); return; }
+      const file = new File(asset.uri);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const grid = isZip(bytes) ? (() => { const sh = parseXlsxSheets(bytes); return sh.length ? sh[pickBestSheet(sh)].rows : []; })() : parseDelimited(await file.text());
+      const r = roundsFromGrid(grid);
+      if ('error' in r) { Alert.alert(t('gimp.title'), t(`gimp.fileErr.${r.error}`)); return; }
+      await build(r.rounds);
+    } catch (e) {
+      console.warn('round file import failed', e);
+      Alert.alert(t('gimp.title'), t('imp.readError'));
+    }
+  };
+
+  const shareTemplate = async () => {
+    try {
+      const f = new File(Paths.cache, 'golf-rounds-template.csv');
+      if (f.exists) f.delete();
+      f.create();
+      f.write(roundTemplateCsv());
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: 'text/csv', dialogTitle: t('gimp.templateTitle') });
+      else Alert.alert(t('gimp.title'), t('bak.noShare'));
+    } catch (e) {
+      console.warn('template failed', e);
+      Alert.alert(t('gimp.title'), t('review.exportFail'));
+    }
   };
 
   // text handed over by the Golfigo login window: show it and read it at once
@@ -68,7 +109,9 @@ export function ImportRounds() {
     setBusy(true);
     try {
       for (const it of chosen) {
-        const { r, course } = it;
+        // a round whose pars differ from the app's course is not linked to it: scores only, par from the page
+        const { r } = it;
+        const course = it.parDiff.length ? null : it.course;
         const [y, m, d] = r.date.split('-').map(Number);
         const id = await createRound({
           course: course ? course.name : r.courseName,
@@ -98,6 +141,9 @@ export function ImportRounds() {
     <Screen>
       <Button label={t('gimp.login')} onPress={() => nav.navigate('GolfigoWeb')} />
       <Body muted>{t('gimp.loginNote')}</Body>
+      <Button label={t('gimp.file')} variant="secondary" onPress={importFile} />
+      <Body muted>{t('gimp.fileNote')}</Body>
+      <Button label={t('gimp.template')} variant="secondary" onPress={shareTemplate} />
       <Body muted>{t('gimp.how')}</Body>
       <TextInput
         value={text}
@@ -121,9 +167,16 @@ export function ImportRounds() {
             </Body>
             {!it.course && <Body muted>{t('gimp.noCourse')}</Body>}
             {it.r.warnings.includes('sums') && <Text style={{ color: c.bad, fontWeight: '700' }}>{t('gimp.warnSums')}</Text>}
+            {it.parDiff.length > 0 && it.course && (
+              <>
+                <Text style={{ color: c.bad, fontWeight: '700' }}>{t('gimp.parDiff', { holes: it.parDiff.join(', ') })}</Text>
+                <Body muted style={{ fontSize: 12 }}>{t('gimp.parPage')}: {it.r.pars.map((p) => p ?? '-').join(' ')}</Body>
+                <Body muted style={{ fontSize: 12 }}>{t('gimp.parApp')}: {it.course.holes.map((h) => h.par).join(' ')}</Body>
+              </>
+            )}
             {it.blocked && <Text style={{ color: c.bad, fontWeight: '700' }}>{t(`gimp.block.${it.blocked}`)}</Text>}
             {it.duplicate && <Body muted>{t('gimp.duplicate')}</Body>}
-            {it.course && !it.blocked && (
+            {it.course && !it.blocked && it.parDiff.length === 0 && (
               <>
                 <Body muted>{t('gimp.tee')}</Body>
                 <ChipRow>

@@ -8,7 +8,7 @@ Run from the repository root (on Windows use Git Bash for the `bash` line):
 
 ```
 npx tsc --noEmit                                           # types (tools/ excluded)
-bash tools/run_checks.sh                                   # logic checks, expect "19 checks passed" (the number grows with each new rule)
+bash tools/run_checks.sh                                   # logic checks: expect one 'ok ...' line per group (31 on 2026-12-25) and no AssertionError; the final 'N checks passed' number is not reliable
 npx expo lint                                              # needs a network
 npx expo export --platform android --output-dir <tmp>      # bundle builds
 ```
@@ -107,6 +107,20 @@ Training plan > Gym, open any exercise card (or the library). At the bottom ther
 | 9 | Two sessions in different weeks (use step 6), same club, 3+ shots each | Club table > that club shows both weeks |
 
 Known limits: the swipe rows use a horizontal scroll view, not a gesture library, so they may feel slightly different from native swipe rows. Delete in the middle of a hole's shots is not offered (edit the shot, or undo the last).
+
+## 3i. Phone test: drill library and progress arrows
+Training plan > This week > BROWSE ALL DRILLS. Seven chips (driver, woods, irons, pitching, chipping, sand, putting), 20 drills each; tap a drill to open it. Check: counts on the chips, the setup picture, the text in both languages. At the top, "Progress by area" shows an arrow and a percentage only after enough logged attempts (5 per window, last three sessions against the three before); with no logs it says there is not enough data, which is correct. In a drill, set your own target, log sessions, and check that the arrow and the "back to basics" suggestion appear only when the rules in CLAUDE.md say so. Tell me if a number looks wrong; the default targets are rules of thumb, not validated.
+
+## 3j. Phone test: form check picture (pilot)
+Training plan > Gym > Romanian deadlift (the only exercise with it so far). At the top a side-view figure alternates between a wrong and a right position with the cues back, bar, hips, neck; tap to stop on one. Judge: does it explain the lift better than the text, and is the style right, or do you want 3D or video instead? Not coach reviewed.
+
+## 3k. Phone test: past rounds and Golfigo import
+Play > IMPORT ROUNDS. Four ways in, same preview:
+1. LOG IN TO GOLFIGO AND READ MY ROUNDS (needs `npm install` once, package react-native-webview): log in on Golfigo's page, open your results, tap READ THIS PAGE; the app clicks every collapsed round open, waits, reads the text. Check: all your rounds show up. If the bot check blocks the window, tell me.
+2. Paste: open the results page in the browser, select all, copy, paste, READ SCORECARDS.
+3. CSV or Excel file (IMPORT A CSV OR EXCEL FILE; SAVE AN EXAMPLE FILE gives a template): one row per round or per hole.
+4. Screenshot reading is NOT built.
+Preview per round: date, course, gross total, warnings in red (totals differ from the page, holes without a score, hole count differs), duplicate day and course (skipped by default), tee choice for net and Stableford, include switch. A par mismatch shows the differing holes and the page's pars next to the app's and the round then imports as scores only (off by default, switch it on). Known open problem: two rounds (Botaniq 2026-10-17, Zala Springs 2026-08-28) showed a par mismatch on a course that was the same; send a screenshot of the two par rows. Team formats (scramble) are not handled: switch such rounds off. After import: Play > Past rounds, open one: Round stats card (to par, nines, counts, par 3/4/5 averages, best and worst hole; net and Stableford only with a tee and your handicap, labelled as estimates). Also check the Date played field when starting a round by hand.
 
 ## 4. Reporting findings
 

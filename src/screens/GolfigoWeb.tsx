@@ -14,6 +14,30 @@ import { useTheme } from '../theme';
  * READ THIS PAGE does the app read the visible text of the page and hand it to the import preview. The app never sees or stores the
  * password, reads nothing in the background, and the window keeps no login afterwards (private mode). Only Golfigo pages open here.
  */
+/**
+ * Runs inside the page when the player taps READ THIS PAGE. It first opens every collapsed section (a phone page has no "open all"),
+ * each one only once so nothing is toggled shut again, waits for what loads, then sends the page's visible text back to the app.
+ * It touches nothing else and reads nothing before the tap.
+ */
+const READ_SCRIPT = `(async function () {
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  try {
+    for (var pass = 0; pass < 4; pass++) {
+      var els = document.querySelectorAll('[aria-expanded="false"], [data-toggle="collapse"], [data-bs-toggle="collapse"], .accordion-button.collapsed, .collapsed');
+      var clicked = 0;
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.getAttribute('data-gc-opened') || el.getAttribute('aria-expanded') === 'true') continue;
+        el.setAttribute('data-gc-opened', '1');
+        try { el.click(); clicked++; } catch (e) {}
+      }
+      await sleep(clicked ? 1500 : 300);
+      if (!clicked) break;
+    }
+  } catch (e) {}
+  window.ReactNativeWebView.postMessage(JSON.stringify({ text: document.body ? document.body.innerText : '' }));
+})(); true;`;
+
 export function GolfigoWeb() {
   const { c } = useTheme();
   const { t } = useI18n();
@@ -37,7 +61,7 @@ export function GolfigoWeb() {
         {blocked && <Body style={{ color: c.bad }}>{t('gimp.webBlocked')}</Body>}
         <Button
           label={t('gimp.webRead')}
-          onPress={() => ref.current?.injectJavaScript('window.ReactNativeWebView.postMessage(JSON.stringify({ text: document.body ? document.body.innerText : "" })); true;')}
+          onPress={() => ref.current?.injectJavaScript(READ_SCRIPT)}
         />
       </View>
       <WebView

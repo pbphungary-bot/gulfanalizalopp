@@ -74,11 +74,19 @@ export function parseGolfigoPaste(raw: string): ParsedRound[] {
     const course = (cut >= 0 ? m[5].slice(0, cut) : m[5]).trim();
     marks.push({ at: m.index, end: cut >= 0 ? restStart + cut : m.index + m[0].length, label: `R${m[1]}`, date: `${m[2]}-${m[3].padStart(2, '0')}-${m[4].padStart(2, '0')}`, course });
   }
+  // an expanded card is titled "2026.09.24. Course" with no R number: its table belongs to that title, not to the round before it
+  const card = /(\d{4})\.(\d{1,2})\.(\d{1,2})\.[ \t]+([^\n\t#]+)/g;
+  for (let m = card.exec(text); m; m = card.exec(text)) {
+    if (marks.some((k) => m!.index >= k.at && m!.index < k.end)) continue; // the date inside an 'R1 (date) course' header
+    marks.push({ at: m.index, end: m.index + m[0].length, label: '#', date: `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`, course: m[4].trim() });
+  }
+  marks.sort((a, b) => a.at - b.at);
   const rounds: ParsedRound[] = [];
   marks.forEach((mk, i) => {
     const body = text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : text.length);
     const { front, back } = readBlock(body);
-    const pick = (r: Rows) => r.gross ?? r.score;
+    // Golfigo's 'Bruttó' and 'Nettó' rows are Stableford points; the strokes are always in the 'Score' row, so only that row is read.
+    const pick = (r: Rows) => r.score;
     const f = pick(front);
     if (!f || f.holes.length < 9) return;
     const b = pick(back);
