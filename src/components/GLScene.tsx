@@ -80,7 +80,17 @@ export function GLScene({ height, background, radius, target = [0, 0, 0], azimut
         width: w, height: h, clientWidth: w, clientHeight: h, style: {},
         addEventListener: () => {}, removeEventListener: () => {}, getContext: () => gl,
       } as unknown as HTMLCanvasElement;
-      const renderer = new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGLRenderingContext, antialias: true });
+      // expo-gl's context is WebGL 2 underneath but is an instance of the global WebGLRenderingContext, which three.js
+      // (r163 and later) reads as "WebGL 1" and refuses. Hide that global while the renderer is created, then put it back.
+      const g = globalThis as { WebGLRenderingContext?: unknown };
+      const saved = g.WebGLRenderingContext;
+      g.WebGLRenderingContext = undefined;
+      let renderer: THREE.WebGLRenderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true });
+      } finally {
+        g.WebGLRenderingContext = saved;
+      }
       renderer.setSize(w, h, false);
       renderer.setClearColor(background, 1);
       const scene = new THREE.Scene();
