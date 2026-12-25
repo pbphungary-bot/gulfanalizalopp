@@ -163,6 +163,7 @@ export function ImportRounds() {
           <Card key={`${it.r.label}-${it.r.date}-${i}`}>
             <H2>{it.r.label} · {it.r.date}</H2>
             <Body>{it.course ? it.course.name : it.r.courseName}</Body>
+            {it.r.competition ? <Body muted style={{ fontSize: 13 }}>{it.r.competition}</Body> : null}
             <Body style={{ fontWeight: '800' }}>
               {t('gimp.total', { gross: total, holes: it.r.holes })}{par !== null ? ` · ${t('gimp.par', { par })}` : ''}
             </Body>

@@ -20,6 +20,8 @@ export interface ParsedRound {
   warnings: ('sums' | 'missing')[];
   /** Set when the competition's name says it is played as a team (Scramble, Best Ball ...): its scores are not the player's own. */
   teamFormat?: string;
+  /** The competition's name as the page lists it, when it could be found. */
+  competition?: string;
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -76,18 +78,31 @@ export function teamFormatOf(name: string): string | undefined {
 }
 
 /**
- * The competition's name for an expanded card: the line above the standalone date line of the same day
- * ("Name / 2026.09.24. / Course"). Looks only a short way back, so another competition's header is never used.
+ * The competition's name for an expanded card. The page lists every competition as three lines, "Name / 2026.09.24. /
+ * Course"; the card's title repeats the date and course. So the name is the line above a standalone date line that has the
+ * card's date and is followed by the card's course, wherever that is on the page (an expanded card can sit far below its
+ * header). When several match, the closest one above the card wins.
  */
-function competitionBefore(text: string, at: number, date: string): string {
-  const lines = text.slice(0, at).split('\n');
-  for (let k = lines.length - 1; k >= Math.max(1, lines.length - 15); k--) {
+function competitionFor(text: string, at: number, date: string, course: string): string {
+  const lines = text.split('\n');
+  let pos = 0;
+  let best = '';
+  let bestAbove = false;
+  for (let k = 1; k < lines.length - 1; k++) {
+    pos += lines[k - 1].length + 1; // start offset of line k
     const m = /^\s*(\d{4})\.(\d{1,2})\.(\d{1,2})\.\s*$/.exec(lines[k]);
     if (!m || `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` !== date) continue;
-    for (let q = k - 1; q >= 0; q--) if (lines[q].trim()) return lines[q].trim();
-    return '';
+    let n = k + 1;
+    while (n < lines.length && !lines[n].trim()) n++;
+    if (n >= lines.length || !sameCourseName(lines[n], course)) continue;
+    let q = k - 1;
+    while (q >= 0 && !lines[q].trim()) q--;
+    if (q < 0) continue;
+    const above = pos <= at;
+    if (above) { best = lines[q].trim(); bestAbove = true; } // the closest one above the card
+    else if (!bestAbove && !best) best = lines[q].trim(); // otherwise the first one below it
   }
-  return '';
+  return best;
 }
 
 const sum = (xs: (number | null)[]) => xs.reduce<number>((a, v) => a + (v ?? 0), 0);
@@ -172,8 +187,9 @@ export function parseGolfigoPaste(raw: string): ParsedRound[] {
     if ((fTot !== undefined && fTot !== sum(gross.slice(0, 9))) || (full && bTot !== undefined && bTot !== sum(gross.slice(9))) || (full && all !== undefined && all !== sum(gross))) {
       warnings.push('sums');
     }
-    const teamFormat = teamFormatOf(`${competitionBefore(text, mk.at, mk.date)} ${mk.course}`);
-    rounds.push({ label: mk.label, date: mk.date, courseName: mk.course, holes, gross, pars: take('par'), si: take('si'), warnings, ...(teamFormat ? { teamFormat } : {}) });
+    const competition = competitionFor(text, mk.at, mk.date, mk.course);
+    const teamFormat = teamFormatOf(`${competition} ${mk.course}`);
+    rounds.push({ label: mk.label, date: mk.date, courseName: mk.course, holes, gross, pars: take('par'), si: take('si'), warnings, ...(competition ? { competition } : {}), ...(teamFormat ? { teamFormat } : {}) });
   });
   return rounds;
 }

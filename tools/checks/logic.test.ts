@@ -669,6 +669,15 @@ assert.ok(!isGolfigoUrl('https://example.com/'));
   assert.equal(parseGolfigoPaste(asTeam('Zala Four-Ball Open'))[0].teamFormat, 'Four-Ball');
   assert.equal(parseGolfigoPaste(asTeam('Turkish Airlines World Golf Cup 2026'))[0].teamFormat, undefined, 'an individual competition is not flagged');
   assert.equal(pg[0].teamFormat, undefined, 'the real card of the individual competition is not flagged');
+  // two expanded cards on one page, each far below its own header: the scramble is flagged, the individual round is not
+  const cardOf = (head: string) => page.slice(page.indexOf('2026.09.24. Botaniq'), page.indexOf('Raiffeisen')).replace('2026.09.24.', head);
+  const list = 'Verseny\nBOTANIQ Szezonzáró Scramble\n2026.11.08.\nBotaniq Máriavölgyi Golf Klub\n\nTurkish Airlines World Golf Cup 2026\n2026.09.24.\nBotaniq Máriavölgyi Golf Klub\n\n';
+  const filler = Array.from({ length: 40 }, (_, k) => `Egyéb sor ${k}`).join('\n');
+  const two = parseGolfigoPaste(list + filler + '\n' + cardOf('2026.11.08.') + '\n' + cardOf('2026.09.24.'));
+  assert.equal(two.length, 2);
+  assert.equal(two.find((r) => r.date === '2026-11-08')?.competition, 'BOTANIQ Szezonzáró Scramble', 'the competition name is kept for the preview');
+  assert.equal(two.find((r) => r.date === '2026-11-08')?.teamFormat, 'Scramble', 'scramble far below its header is flagged');
+  assert.equal(two.find((r) => r.date === '2026-09-24')?.teamFormat, undefined, 'the individual round is not');
   // the same card as the in-app page reader may give it: every cell of the second nine on its own line, or the Score row only
   const front9 = both.slice(0, both.indexOf('10\t11'));
   const backCells = ['10', '11', '12', '13', '14', '15', '16', '17', '18', 'In', 'Σ',
