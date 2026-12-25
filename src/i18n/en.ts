@@ -423,6 +423,7 @@ export const en = {
   'gimp.noCourse': 'This course is not in the app, so the round is saved with scores only (no par, no net).',
   'gimp.warnSums': 'The totals printed on the page do not match the scores read. Check them before saving.',
   'gimp.block.missing': 'Some holes have no score on the page, so this round cannot be imported.',
+  'gimp.block.team': 'Team format ({format}): not imported, because the score belongs to the team, not to you.',
   'gimp.block.holes': 'The number of holes differs from the course in the app.',
   'gimp.duplicate': 'A round on this course and day is already in the app, so it is skipped unless you switch it on.',
   'gimp.tee': 'Tee played (needed for net score and Stableford)',

@@ -429,6 +429,7 @@ export const hu: Record<MessageKey, string> = {
   'gimp.noCourse': 'Ez a pálya nincs az appban, ezért a kör csak az eredményekkel mentődik (par és nettó nélkül).',
   'gimp.warnSums': 'Az oldalon kiírt összegek nem egyeznek a beolvasott eredményekkel. Mentés előtt ellenőrizd.',
   'gimp.block.missing': 'Néhány lyukhoz nincs eredmény az oldalon, ezért ez a kör nem importálható.',
+  'gimp.block.team': 'Csapatjáték ({format}): nem importáljuk, mert az eredmény a csapaté, nem a tiéd.',
   'gimp.block.holes': 'A lyukak száma eltér az appban lévő pályától.',
   'gimp.duplicate': 'Erre a pályára és napra már van kör az appban, ezért kimarad, hacsak be nem kapcsolod.',
   'gimp.tee': 'Melyik tee-ről játszottál (a nettóhoz és a Stablefordhoz kell)',

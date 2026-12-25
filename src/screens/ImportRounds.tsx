@@ -21,7 +21,7 @@ interface Item {
   r: ParsedRound;
   course: Course | null;
   /** why this round should not be imported, or null */
-  blocked: 'holes' | 'missing' | null;
+  blocked: 'holes' | 'missing' | 'team' | null;
   /** holes (1-based) where the page's par differs from the app's course; the round is then saved with scores only */
   parDiff: number[];
   duplicate: boolean;
@@ -51,7 +51,8 @@ export function ImportRounds() {
       rounds.map((r) => {
         const course = (courses ?? []).find((x) => sameCourseName(x.name, r.courseName)) ?? null;
         let blocked: Item['blocked'] = null;
-        if (r.gross.some((v) => v === null)) blocked = 'missing';
+        if (r.teamFormat) blocked = 'team';
+        else if (r.gross.some((v) => v === null)) blocked = 'missing';
         else if (course && course.holes.length !== r.holes) blocked = 'holes';
         const parDiff = course && !blocked ? r.pars.flatMap((p, i) => (p !== null && p !== course.holes[i]?.par ? [i + 1] : [])) : [];
         const duplicate = existing.some((e) => dayOf(e.playedAt) === r.date && sameCourseName(e.course, course?.name ?? r.courseName));
@@ -174,7 +175,7 @@ export function ImportRounds() {
                 <Body muted style={{ fontSize: 12 }}>{t('gimp.parApp')}: {it.course.holes.map((h) => h.par).join(' ')}</Body>
               </>
             )}
-            {it.blocked && <Text style={{ color: c.bad, fontWeight: '700' }}>{t(`gimp.block.${it.blocked}`)}</Text>}
+            {it.blocked && <Text style={{ color: c.bad, fontWeight: '700' }}>{t(`gimp.block.${it.blocked}`, { format: it.r.teamFormat ?? '' })}</Text>}
             {it.duplicate && <Body muted>{t('gimp.duplicate')}</Body>}
             {it.course && !it.blocked && it.parDiff.length === 0 && (
               <>

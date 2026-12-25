@@ -10,7 +10,6 @@ import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
 import { floorPoint, sidePoint, lerpPose, MARKED_PARTS, drillMotion, frameAt, motionDuration, BALL_R } from './src/domain/scene3d';
-import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { DRILLS, DRILL_BY_ID, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
@@ -663,6 +662,13 @@ assert.ok(!isGolfigoUrl('https://example.com/'));
   assert.deepEqual(pg[0].gross, [5, 4, 5, 4, 4, 5, 4, 3, 6, 4, 4, 4, 5, 6, 5, 6, 3, 4]);
   assert.deepEqual(pg[0].pars, [4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 3, 4, 4, 5, 4, 5, 3, 4]);
   assert.deepEqual(pg[0].warnings, []);
+  // team formats named in the competition are flagged so they never count as the player's own rounds
+  const asTeam = (name: string) => `${name}\n2026.09.24.\nBotaniq Máriavölgyi Golf Klub\n\n` + page.slice(page.indexOf('2026.09.24. Botaniq'));
+  assert.equal(parseGolfigoPaste(asTeam('Márton-napi Páros Scramble'))[0].teamFormat, 'Scramble');
+  assert.equal(parseGolfigoPaste(asTeam('Bentley Budapest Kupa (Páros Best Ball)'))[0].teamFormat, 'Best Ball');
+  assert.equal(parseGolfigoPaste(asTeam('Zala Four-Ball Open'))[0].teamFormat, 'Four-Ball');
+  assert.equal(parseGolfigoPaste(asTeam('Turkish Airlines World Golf Cup 2026'))[0].teamFormat, undefined, 'an individual competition is not flagged');
+  assert.equal(pg[0].teamFormat, undefined, 'the real card of the individual competition is not flagged');
   // the same card as the in-app page reader may give it: every cell of the second nine on its own line, or the Score row only
   const front9 = both.slice(0, both.indexOf('10\t11'));
   const backCells = ['10', '11', '12', '13', '14', '15', '16', '17', '18', 'In', 'Σ',

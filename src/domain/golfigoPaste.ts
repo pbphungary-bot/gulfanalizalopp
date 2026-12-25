@@ -18,6 +18,8 @@ export interface ParsedRound {
   si: (number | null)[];
   /** Warning keys: 'sums' (printed totals differ from the scores), 'missing' (some holes have no score). */
   warnings: ('sums' | 'missing')[];
+  /** Set when the competition's name says it is played as a team (Scramble, Best Ball ...): its scores are not the player's own. */
+  teamFormat?: string;
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -62,6 +64,31 @@ function readBlock(text: string): { front: Rows; back: Rows } {
   return out;
 }
 
+
+
+/** Words in a competition's name that mean the score is the team's, not the player's own. */
+const TEAM_WORDS = /scramble|best[\s-]?ball|four[\s-]?ball|foursomes?|greensome|texas|alternate[\s-]shot/i;
+
+/** The team format named in `name`, as written on the page ("Scramble", "Best Ball"), or undefined. */
+export function teamFormatOf(name: string): string | undefined {
+  const m = TEAM_WORDS.exec(name);
+  return m ? m[0].replace(/\s+/g, ' ') : undefined;
+}
+
+/**
+ * The competition's name for an expanded card: the line above the standalone date line of the same day
+ * ("Name / 2026.09.24. / Course"). Looks only a short way back, so another competition's header is never used.
+ */
+function competitionBefore(text: string, at: number, date: string): string {
+  const lines = text.slice(0, at).split('\n');
+  for (let k = lines.length - 1; k >= Math.max(1, lines.length - 15); k--) {
+    const m = /^\s*(\d{4})\.(\d{1,2})\.(\d{1,2})\.\s*$/.exec(lines[k]);
+    if (!m || `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` !== date) continue;
+    for (let q = k - 1; q >= 0; q--) if (lines[q].trim()) return lines[q].trim();
+    return '';
+  }
+  return '';
+}
 
 const sum = (xs: (number | null)[]) => xs.reduce<number>((a, v) => a + (v ?? 0), 0);
 
@@ -145,7 +172,8 @@ export function parseGolfigoPaste(raw: string): ParsedRound[] {
     if ((fTot !== undefined && fTot !== sum(gross.slice(0, 9))) || (full && bTot !== undefined && bTot !== sum(gross.slice(9))) || (full && all !== undefined && all !== sum(gross))) {
       warnings.push('sums');
     }
-    rounds.push({ label: mk.label, date: mk.date, courseName: mk.course, holes, gross, pars: take('par'), si: take('si'), warnings });
+    const teamFormat = teamFormatOf(`${competitionBefore(text, mk.at, mk.date)} ${mk.course}`);
+    rounds.push({ label: mk.label, date: mk.date, courseName: mk.course, holes, gross, pars: take('par'), si: take('si'), warnings, ...(teamFormat ? { teamFormat } : {}) });
   });
   return rounds;
 }
