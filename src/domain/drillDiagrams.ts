@@ -29,6 +29,15 @@ export interface Shape {
   unit?: 'u' | 's';
 }
 
+/**
+ * Sentences shown under a picture, for numbers that do not fit on it. Translation keys, filled from the drill's own
+ * numbers; only drills whose text states a distance have one.
+ */
+export const DIAGRAM_NOTES: Record<string, string[]> = {
+  'putt-gate-3ft': ['diagram.gateNote', 'diagram.startsAt'],
+  'app-random-targets': ['diagram.range'],
+};
+
 export const SHAPE_KINDS: ShapeKind[] = [
   'zone', 'ball', 'target', 'stick', 'cone', 'tee', 'hole', 'towel', 'cover', 'club', 'mark', 'line', 'arrow', 'dim',
 ];
@@ -75,7 +84,7 @@ export const DIAGRAMS: Record<string, Shape[]> = {
   ],
   'app-random-targets': [
     FAIRWAY, target(38, 14, 6, 'diagram.target'), target(62, 30, 6), target(44, 46, 6), target(66, 58, 6), target(36, 66, 6),
-    ball(50, 90, 'diagram.start'), dim(88, 90, 88, 14, 'diagram.range'),
+    ball(50, 90, 'diagram.start'), dim(82, 90, 82, 14, 'diagram.rangeShort'),
   ],
   'app-pressure-ten': [
     FAIRWAY, target(50, 16, 4, 'diagram.target'), arrow(50, 78, 50, 24), ball(50, 88, 'diagram.start', 'r'),
@@ -104,9 +113,8 @@ export const DIAGRAMS: Record<string, Shape[]> = {
   'putt-gate-3ft': [
     zone(8, 2, 92, 100, 'green'), hole(50, 12, 'diagram.hole', 'r'), tee(44, 56), tee(56, 56, 'diagram.gate', 'r'),
     arrow(50, 80, 50, 20), ball(50, 86, 'diagram.start', 'r'),
-    // markers: the gate is {c} from the ball and just wider than the ball; start {a} from the hole, then {b}
-    dim(26, 86, 26, 56, 'diagram.toGate', { p: 'c' }), dim(44, 49, 56, 49, 'diagram.gateWidth'),
-    dim(76, 86, 76, 12, 'diagram.startsAt'),
+    // markers: {c} from the ball to the gate, {a} from the ball to the hole (the full wording is in DIAGRAM_NOTES)
+    dim(26, 86, 26, 56, 'diagram.dim', { p: 'c' }), dim(76, 86, 76, 12, 'diagram.dist', { p: 'a', unit: 's' }),
   ],
   'putt-lag-ladder': [
     zone(8, 2, 92, 100, 'green'), hole(50, 12, 'diagram.hole', 'r'),

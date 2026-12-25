@@ -161,7 +161,7 @@ export function GLScene({ height, background, radius, target = [0, 0, 0], azimut
       >
         <GLView style={{ flex: 1 }} onContextCreate={onContextCreate} />
         {tags.map((g, k) => g.show && (
-          <View key={k} pointerEvents="none" style={{ position: 'absolute', left: g.x - 100, top: g.y - 10, width: 200, alignItems: 'center' }}>
+          <View key={k} pointerEvents="none" style={{ position: 'absolute', left: Math.min(Math.max(g.x - 100, 0), Math.max(0, size.current.w - 200)), top: g.y - 10, width: 200, alignItems: 'center' }}>
             <Text style={{ backgroundColor: 'rgba(8,20,14,0.78)', color: '#FFFFFF', fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' }}>{g.text}</Text>
           </View>
         ))}

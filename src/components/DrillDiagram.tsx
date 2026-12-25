@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
-import { DIAGRAMS, Shape, ZoneTone } from '../domain/drillDiagrams';
+import { DIAGRAMS, DIAGRAM_NOTES, Shape, ZoneTone } from '../domain/drillDiagrams';
 import { drillNumbers } from '../domain/drills';
 import type { Drill } from '../domain/types';
 import { useI18n } from '../i18n';
@@ -218,6 +218,9 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
         })}
       </View>
       )}
+      {(DIAGRAM_NOTES[drill.id] ?? []).map((k) => (
+        <Text key={k} style={{ color: c.text, fontSize: 13, marginTop: 4 }}>{t(k, { ...nums, u: nums.u, s: nums.s })}</Text>
+      ))}
     </View>
   );
 }
