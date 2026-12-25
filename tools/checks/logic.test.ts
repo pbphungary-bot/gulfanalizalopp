@@ -655,6 +655,20 @@ assert.ok(!isGolfigoUrl('https://example.com/'));
   assert.deepEqual(b18[0].pars, [4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 3, 4, 4, 5, 4, 5, 3, 4]);
   assert.deepEqual(b18[0].si, [11, 13, 17, 7, 15, 5, 3, 9, 1, 6, 10, 8, 18, 4, 12, 16, 14, 2]);
   assert.deepEqual(b18[0].warnings, [], 'Out 40, In 41 and total 81 match the scores');
+  // the same card as the in-app page reader may give it: every cell of the second nine on its own line, or the Score row only
+  const front9 = both.slice(0, both.indexOf('10\t11'));
+  const backCells = ['10', '11', '12', '13', '14', '15', '16', '17', '18', 'In', 'Σ',
+    '4', '3', '4', '4', '5', '4', '5', '3', '4', '36', '72', '6', '10', '8', '18', '4', '12', '16', '14', '2', '/', '/',
+    '2', '1', '2', '1', '2', '1', '1', '2', '3', '15', '32', '2', '1', '2', '1', '1', '1', '1', '2', '2', '13', '27',
+    '4', '4', '4', '5', '6', '5', '6', '3', '4', '41', '81', 'Eagle', 'Birdie'];
+  for (const sep of ['\n', ' ', '\t']) {
+    const r = parseGolfigoPaste(front9 + backCells.join(sep));
+    assert.equal(r[0].holes, 18, `second nine read with cells separated by ${JSON.stringify(sep)}`);
+    assert.deepEqual(r[0].gross.slice(9), [4, 4, 4, 5, 6, 5, 6, 3, 4]);
+    assert.deepEqual(r[0].warnings, []);
+  }
+  // a second nine whose numbers do not fit the fixed layout is not guessed: the round stays at 9 holes
+  assert.equal(parseGolfigoPaste(front9 + backCells.slice(0, 40).join('\n') + '\nEagle')[0].holes, 9);
   // the rest of the page after the card (colour legend) must not be read as holes
   assert.equal(parseGolfigoPaste(both + '\nStatisztikáid\n1\n2\n3\n4\n5').length, 1);
 console.log('ok golfigo card without R number');
