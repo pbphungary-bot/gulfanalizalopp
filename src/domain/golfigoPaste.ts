@@ -54,7 +54,9 @@ function readBlock(text: string): { front: Rows; back: Rows } {
       else if (isDash(x)) vals.push(null);
       // other tokens (the slash marker row, the words Out and In) carry no hole value
     }
-    out[nine][kind] = { holes: vals.slice(0, 9), totals: vals.slice(9).filter((v): v is number => v !== null) };
+    // The first full row of each kind in a table wins: the colour legend ("Par", "Birdie") and the statistics below the card
+    // ("Score", "PAR 3") use the same words as row names and must never replace the real rows.
+    if (vals.length >= 9 && !out[nine][kind]) out[nine][kind] = { holes: vals.slice(0, 9), totals: vals.slice(9).filter((v): v is number => v !== null) };
     i = j - 1;
   }
   return out;
