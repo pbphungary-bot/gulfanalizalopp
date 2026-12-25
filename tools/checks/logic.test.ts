@@ -9,6 +9,8 @@ import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
+import { floorPoint, sidePoint, lerpPose, MARKED_PARTS, drillMotion, frameAt, motionDuration, BALL_R } from './src/domain/scene3d';
+import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { DRILLS, DRILL_BY_ID, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
@@ -659,3 +661,56 @@ console.log('ok golfigo paste reader');
 
 
 console.log(`${n} checks passed`);
+
+// 3D views: pure geometry only (the drawing itself needs a device)
+{
+  assert.deepEqual(floorPoint(50, 50), { x: 0, z: 0 });
+  assert.ok(floorPoint(50, 90).z > floorPoint(50, 10).z, 'player (bottom of the picture) is nearer the camera than the target');
+  assert.ok(floorPoint(80, 50).x > floorPoint(20, 50).x, 'right stays right');
+  const rdl = FORM_CUES.rdl;
+  const j = joints(rdl.right);
+  assert.ok(Math.abs(sidePoint(j.toe[0], j.toe[1]).y) < 1e-9, 'toe is on the floor');
+  assert.ok(sidePoint(j.head[0], j.head[1]).y > sidePoint(j.hip[0], j.hip[1]).y - 5, 'head point is finite and above floor scale');
+  const wrong = poseFor(rdl, rdl.cues[0], true);
+  assert.deepEqual(lerpPose(rdl.right, wrong, 0), rdl.right);
+  assert.deepEqual(lerpPose(rdl.right, wrong, 1), wrong);
+  assert.equal(lerpPose(rdl.right, wrong, 0.5).bend, 16);
+  for (const c of rdl.cues) assert.ok(MARKED_PARTS[c.mark].length > 0, `cue ${c.id} marks a body part`);
+  for (const [id, shapes] of Object.entries(DIAGRAMS)) for (const s of shapes) {
+    const p = floorPoint(s.x, s.y);
+    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z), `${id} shape maps to the floor`);
+  }
+}
+
+// 3D drill motion: pure path logic
+{
+  const gate = drillMotion('putt-gate-3ft', DIAGRAMS['putt-gate-3ft']);
+  assert.ok(gate && gate.mode === 'roll' && gate.putter && gate.legs.length === 1, 'gate drill: one rolled putt with a putter');
+  assert.ok(gate!.legs[0].holed, 'gate drill ends in the hole');
+  assert.ok(gate!.legs[0].from.z > gate!.legs[0].to.z, 'ball travels away from the player');
+  const lag = drillMotion('putt-lag-ladder', DIAGRAMS['putt-lag-ladder']);
+  assert.equal(lag!.legs.length, 3, 'lag ladder: three balls to the hole');
+  const ladder = drillMotion('app-distance-ladder', DIAGRAMS['app-distance-ladder']);
+  assert.equal(ladder!.legs.length, 3, 'distance ladder: one ball to each of three targets');
+  assert.equal(ladder!.mode, 'fly');
+  assert.equal(drillMotion('app-strike-spot', DIAGRAMS['app-strike-spot']), null, 'no ball path, no animation');
+  const inside = drillMotion('app-inside-path', DIAGRAMS['app-inside-path']);
+  assert.ok(inside && inside.legs[0].from.z > inside.legs[0].to.z, 'inside path: uses the ball arrow, not the swing-path arrow');
+  for (const [id, shapes] of Object.entries(DIAGRAMS)) {
+    const m = drillMotion(id, shapes);
+    if (!m) continue;
+    const total = motionDuration(m);
+    for (let t = 0; t <= total * 2; t += 0.05) {
+      const f = frameAt(m, t);
+      assert.ok([f.ball.x, f.ball.y, f.ball.z].every(Number.isFinite), `${id} frame at ${t} is finite`);
+      assert.ok(f.ball.y >= BALL_R - 1e-9, `${id} ball never below the ground`);
+    }
+    const first = frameAt(m, 0);
+    assert.ok(Math.abs(first.ball.x - m.legs[0].from.x) < 1e-9, `${id} starts at its first ball`);
+    const last = frameAt(m, total - 0.01);
+    assert.equal(last.leg, m.legs.length - 1, `${id} reaches its last leg`);
+  }
+  // every drill number a diagram label uses exists in the drill's numbers (so no label prints an empty value)
+  const g = drillNums(DRILL_BY_ID['putt-gate-3ft'], 'metric');
+  assert.ok(g.c === '30 cm' && g.g === 4.3 && g.gu === 'cm', 'gate distance and ball size are in the drill numbers');
+}

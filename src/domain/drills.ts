@@ -39,7 +39,7 @@ const DRILL_NUMBERS: Record<string, Record<UnitSystem, P>> = {
   'app-distance-ladder': { metric: { a: 80, b: 100, c: 120, tol: 5 }, imperial: { a: 90, b: 110, c: 130, tol: 5 } },
   'app-random-targets': { metric: { lo: 80, hi: 150, r: 15 }, imperial: { lo: 90, hi: 160, r: 15 } },
   'short-landing-spot': { metric: { d: 15, tol: 1 }, imperial: { d: 15, tol: 1 } },
-  'putt-gate-3ft': { metric: { a: 1, b: 2, c: '30 cm' }, imperial: { a: 3, b: 6, c: '1 ft' } },
+  'putt-gate-3ft': { metric: { a: 1, b: 2, c: '30 cm', g: 4.3, gu: 'cm' }, imperial: { a: 3, b: 6, c: '1 ft', g: 1.7, gu: 'in' } },
   'putt-lag-ladder': { metric: { a: 6, b: 9, c: 12, t: 1 }, imperial: { a: 20, b: 30, c: 40, t: 3 } },
   'putt-clock-5ft': { metric: { a: 1.5 }, imperial: { a: 5 } },
 };

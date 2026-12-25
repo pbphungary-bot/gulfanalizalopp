@@ -75,7 +75,7 @@ export const DIAGRAMS: Record<string, Shape[]> = {
   ],
   'app-random-targets': [
     FAIRWAY, target(38, 14, 6, 'diagram.target'), target(62, 30, 6), target(44, 46, 6), target(66, 58, 6), target(36, 66, 6),
-    ball(50, 90, 'diagram.start'),
+    ball(50, 90, 'diagram.start'), dim(88, 90, 88, 14, 'diagram.range'),
   ],
   'app-pressure-ten': [
     FAIRWAY, target(50, 16, 4, 'diagram.target'), arrow(50, 78, 50, 24), ball(50, 88, 'diagram.start', 'r'),
@@ -104,6 +104,9 @@ export const DIAGRAMS: Record<string, Shape[]> = {
   'putt-gate-3ft': [
     zone(8, 2, 92, 100, 'green'), hole(50, 12, 'diagram.hole', 'r'), tee(44, 56), tee(56, 56, 'diagram.gate', 'r'),
     arrow(50, 80, 50, 20), ball(50, 86, 'diagram.start', 'r'),
+    // markers: the gate is {c} from the ball and just wider than the ball; start {a} from the hole, then {b}
+    dim(26, 86, 26, 56, 'diagram.toGate', { p: 'c' }), dim(44, 49, 56, 49, 'diagram.gateWidth'),
+    dim(76, 86, 76, 12, 'diagram.startsAt'),
   ],
   'putt-lag-ladder': [
     zone(8, 2, 92, 100, 'green'), hole(50, 12, 'diagram.hole', 'r'),

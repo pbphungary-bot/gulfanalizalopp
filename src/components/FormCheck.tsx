@@ -4,6 +4,7 @@ import { Cue, FORM_CUES, joints, Mark, poseFor } from '../domain/formCues';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
 import { Chip, ChipRow } from './ui';
+import { FormFigure3D } from './FormFigure3D';
 
 // A picture on a dark panel, so these colours stay the same in light and dark mode.
 const PANEL = '#1B2230';
@@ -28,6 +29,7 @@ export function FormCheck({ exId }: { exId: string }) {
   const [wrong, setWrong] = useState(true);
   const [auto, setAuto] = useState(true);
   const [w, setW] = useState(0);
+  const [d3, setD3] = useState(false);
 
   useEffect(() => {
     if (!auto) return;
@@ -88,6 +90,11 @@ export function FormCheck({ exId }: { exId: string }) {
           <Chip key={q.id} label={t(`form.${exId}.${q.id}.name`)} selected={i === cueIdx} onPress={() => setCueIdx(i)} />
         ))}
       </ChipRow>
+      {d3 ? (
+        <View style={{ marginTop: 6, borderRadius: 14, borderWidth: 2, borderColor: tone, overflow: 'hidden' }}>
+          <FormFigure3D pose={pose} mark={cue.mark} tone={tone} />
+        </View>
+      ) : (
       <View
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
         style={{ width: '100%', height: w ? h : undefined, aspectRatio: w ? undefined : 1.25, backgroundColor: PANEL, borderRadius: 12, overflow: 'hidden', marginTop: 6, borderWidth: 2, borderColor: tone }}
@@ -114,7 +121,9 @@ export function FormCheck({ exId }: { exId: string }) {
           </>
         )}
       </View>
+      )}
       <ChipRow>
+        <Chip label={d3 ? t('view3d.off') : t('view3d.on')} onPress={() => setD3((x) => !x)} />
         <Chip label={`✗ ${t('form.wrong')}`} selected={wrong} onPress={() => { setAuto(false); setWrong(true); }} />
         <Chip label={`✓ ${t('form.right')}`} selected={!wrong} onPress={() => { setAuto(false); setWrong(false); }} />
         {!auto && <Chip label={t('form.play')} onPress={() => setAuto(true)} />}
