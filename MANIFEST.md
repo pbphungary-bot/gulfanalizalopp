@@ -9,6 +9,7 @@
 - **Platforms:** iOS, iPad, Android. No desktop or web target.
 - **Markets and languages:** Hungary (main), Slovakia, Austria. Hungarian and English. Metric default.
 - **Owner:** the user. Last audit: 2026-12-31, from the repository on branch `claude/dreamy-allen-elqlqt`. Updated 2026-12-13 for the score-entry, course and club-suggestion work; none of that is confirmed on a phone yet (see section 10).
+- **Updated 2026-12-25:** ledger rows 25 to 35 and section 10 (known open issues) added; nothing in the ledger is `VERIFIED`; the only phone evidence is what the owner reported in chat, noted per row.
 - **Status legend:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED_UNVERIFIED` · `VERIFIED`
 - **Evidence policy:** `IMPLEMENTED_UNVERIFIED` means the code exists and passes type checking, bundling and any listed logic checks. `VERIFIED` needs an automated test in the repository, or a manual run on a real device written down with its date. Nothing is `VERIFIED` today.
 
@@ -54,8 +55,19 @@ Four tabs: **Home** (today, progress, next action) · **Play** (courses, rounds,
 | 20 | Backup, export, restore | IMPLEMENTED_UNVERIFIED | `domain/backup.ts` (format v1, validation), `db/backup.ts` (export, transactional replace-restore); Profile screen shares a JSON file via expo-sharing and restores with a confirm; validation checked by script (bad JSON, wrong app, newer version, bad column names, bad values) | **New dependency expo-sharing: owner must run `npm install`.** Restore not run against a real device database; built-in courses are not exported; replaces, does not merge |
 | 21 | Accounts, sync, cloud | NOT_STARTED | — | Only if a real need appears; requires owner approval |
 | 22 | Real AI coaching | NOT_STARTED | — | Only on validated structured data, with consent for any outside processing |
-| 23 | Automated tests and CI | IN_PROGRESS | `tools/run_checks.sh` runs `tools/checks/logic.test.ts` (19 groups of assertions, no network): backup validation, greens in regulation, weakness ranking, range import and statistics, range trends by week, signals and drill ranking, before/after, text in both languages, gym library and planner, strokes-gained tables, score kinds, round CSV export, club suggestion, course import and request link. `tools/golfigo_extract.py` checks every course it reads | Not in CI. No tests for screens, SQL, the metres migration, course totals, units, importer (club distances), score totals; the older check scripts are still outside the repository |
+| 23 | Automated tests and CI | IN_PROGRESS | `tools/run_checks.sh` runs `tools/checks/logic.test.ts` (31 groups of assertions on 2026-12-25, no network): backup validation, greens in regulation, weakness ranking, range import and statistics, range trends by week, signals and drill ranking, before/after, text in both languages, gym library and planner, strokes-gained tables, score kinds, round CSV export, club suggestion, course import and request link. `tools/golfigo_extract.py` checks every course it reads | Not in CI. No tests for screens, SQL, the metres migration, course totals, units, importer (club distances), score totals; the older check scripts are still outside the repository |
 | 24 | Privacy, GDPR, store release | NOT_STARTED | — | Policy, consent, deletion, export; trademark and store checks for the final name |
+| 25 | Drill library (140 drills) | IMPLEMENTED_UNVERIFIED | 20 drills for each of driver, woods, irons, pitching, chipping, sand, putting, generated from `tools/drills/*.py` by `tools/make_drills.py` (never edit `drillsMore.ts`); `DrillLibrary.tsx` with chips and counts; logic check 'drill library: 20 drills for every shot type' and the both-language text check. Owner asked for the grouped view 2026-12-19 | Not seen on a phone; drill text needs coach review; only 17 drills have a floor layout picture |
+| 26 | Progress by drill and area | IMPLEMENTED_UNVERIFIED | `drillProgress.ts`, `TrendBadge`, `DrillProgress`, `AreaProgress`; kv `drilltarget:<id>`; logic check for arrows, targets and levels. Rules: last 3 sessions vs previous 3, 5+ attempts per window, flat band 5 points, level up after two sessions at target, back to basics on arrow down below target | Default targets (putting 70, chipping 50, pitching 50, sand 40, irons 50, woods 50, driver 50) are my rules of thumb, not validated; round-based area metrics missing for sand and woods; never on a phone |
+| 27 | Form check pictures (pilot) | IMPLEMENTED_UNVERIFIED | `formCues.ts`, `FormCheck.tsx`, Romanian deadlift only; logic check 'form pictures' | Owner has not judged the style (stick figure vs 3D or video); text not coach reviewed |
+| 28 | Drill animation (lab) | IMPLEMENTED_UNVERIFIED | `tools/animation-lab/drill-video/render.js` renders the Gate Drill as an MP4, EN and HU, to scale; files sent to the owner | Not in the app; one drill only; owner's direction: animate drill diagrams in the app, maybe filmed clips later |
+| 29 | Date played and round stats | IMPLEMENTED_UNVERIFIED | `dateInput.ts`, `scoreStats.ts`, Play date field, review 'Round stats' card (to par, nines, counts, par 3/4/5 averages, best and worst hole, net and Stableford ESTIMATE from today's handicap index and the tee); logic checks on the owner's R2 card | Never on a phone; net needs the tee, which an import does not know unless the player picks it |
+| 30 | Round import: paste | IN_PROGRESS | `golfigoPaste.ts` and `ImportRounds.tsx` with preview, checks, duplicates, tee choice; logic checks incl. the real copy format seen 2026-12-24 (Score row one number per line). **Owner ran it on a phone 2026-12-24: it works and read most rounds**; two rounds (Botaniq 2026-10-17, Zala Springs 2026-08-28) were flagged 'pars differ' although the course was the same | Fix pushed (Score row only, cards titled 'date course' start a round), NOT yet re-run on the phone; scramble rounds are not recognised |
+| 31 | Round import: Golfigo login window | IMPLEMENTED_UNVERIFIED | `GolfigoWeb.tsx`, react-native-webview 14.0.1, private mode, `isGolfigoUrl` allow-list (tested), READ THIS PAGE clicks every collapsed section then reads the text; owner approved the connection 2026-12-24 | Never run: unknown whether the bot check lets the in-app browser through; the click script is a guess at the page markup; the federation's own permission has NOT been asked; `npm install` needed once |
+| 32 | Round import: CSV or Excel file | IMPLEMENTED_UNVERIFIED | `roundImport.ts` (wide and long layouts, English, Hungarian or German headers), file button and example file; logic check | Tested on files I wrote only; no real export from any golf app tried (Golf GameBook has no export; Golf Pad, UDisc, Golf Sync, Scan 4 Par advertise CSV, layouts unchecked) |
+| 33 | Screenshot scanner | NOT_STARTED | Backlog: on-phone text recognition in a custom build (recommended), cloud reader (needs approval), or screenshot sent to the assistant | Owner said keep in mind; decision on route open |
+| 34 | Team formats (scramble) | NOT_STARTED | Planned: format per round in kv, chip in the import preview, left out of personal stats | Until built, switch such rounds off in the preview |
+| 35 | MuscleWiki exact links | IN_PROGRESS | 3 of 99 exercises confirmed (side plank, deadlift, Romanian deadlift); `docs/MUSCLEWIKI_TODO.md` lists the rest | Owner to send addresses (priority 12 listed there) |
 
 ## 5. Data rules
 
@@ -90,7 +102,7 @@ Four tabs: **Home** (today, progress, next action) · **Play** (courses, rounds,
 10. ~~"AI Coach" tab label~~ Settled 2026-12-13: Coach and Fitness became one tab, "Training plan" (Hungarian "Edzésterv"), and the word AI was removed from the Home heading too.
 11. Whether to split this file into current status and history (for example `docs/HISTORY.md`). Owner decided on 2026-12-13 to leave it as it is and review the decision later.
 12. Optional round-screen extras, not built: keep the screen awake (needs a new package), jump to the next hole after a hole is holed, undo after deleting a round, a short summary right after finishing.
-13. When to merge `claude/dreamy-allen-elqlqt` into `main`. The owner's phone only shows new work after checking out that branch or merging it.
+13. When to merge `claude/dreamy-allen-elqlqt` into `main`. PR #20 was merged; 9 commits made after it (import work, reader fixes, docs, button rename) are not merged yet as of 2026-12-25. The owner's phone only shows new work after checking out that branch or merging it.
 14. **MuscleWiki.** Decided 2026-12-16: option 2 built (a "See it on MuscleWiki" button on each gym card, opens a browser search limited to musclewiki.com). Option 1 (their clips inside the app) kept as a **later option**: needs a paid MuscleWiki plan from $10 a month (terms to be read by the owner first), a server of the owner's own that hands the phone 15-minute video links (the API key must never ship in the app), internet for the clips, and an exception to the privacy and no-video rules. Our own 88 card texts are not MuscleWiki's and are not credited to it. The owner sent the page address pattern (`https://musclewiki.com/exercise/barbell-deadlift?model=m`). Exact pages are built (`domain/muscleWikiSlugs.ts`) but **no exercise is mapped yet**: the page names for our 88 cards cannot be checked from here, so ~33 candidates are listed in `docs/MUSCLEWIKI_LINKS.md` for the owner to click and confirm; confirmed ones get added, the rest keep the search.
 
 ## 8. Decisions already made
@@ -114,6 +126,33 @@ Four tabs: **Home** (today, progress, next action) · **Play** (courses, rounds,
 - Adding a course is separate from starting a round. Scorecard photos are not read by the app: the player asks any AI assistant to turn the photo into a CSV in the example layout and imports that, then checks the numbers. Course requests go by email to info@playbyplay.hu (owner supplied the address; the app only opens the mail app).
 - Rounds in progress are swipeable cards with "n of N holes scored"; past rounds are deleted by swiping them left, with a confirmation. A round can be deleted inside the round and in the review.
 - A round exports as CSV (metres, one row per shot, empty cell = not recorded). Range trends are shown week by week per club and describe movement, not cause.
+
+## 10. Known open issues and owner to-do (as of 2026-12-25)
+
+**Bugs and unconfirmed fixes**
+1. Golfigo reader: two rounds were flagged 'pars differ' on a same course. Fix pushed, not re-run on the phone. If it still happens: the owner sends a screenshot of the preview with its two par rows (page vs app).
+2. Golfigo login window never run; the bot check may block it; the click-to-open script is a guess. A browser Cloudflare check blocks automated reading from here (HTTP 403), so I cannot test any Golfigo page.
+3. Scramble and other team rounds are read like personal rounds (no format flag): switch them off in the preview.
+4. A par mismatch imports as scores only (no course link, no net, no stats by hole par).
+5. Two i18n key families exist for import text (`imp.*` for the older launch-monitor import, `gimp.*` for round import); harmless but easy to confuse.
+
+**Cannot be done here**
+6. `npx expo lint` cannot run in this build environment (api.expo.dev is blocked) and has never been run on this work. Run it on the PC.
+7. Nothing from sections 3i, 3j, 3k of `docs/TESTING.md` has been done on a phone, nor the earlier round-screen, course and range work (sections 2 to 3h) beyond what the log records.
+8. Golfigo and MuscleWiki cannot be fetched from here.
+
+**Decisions and approvals still open**
+9. Federation (MGSZ/Golfigo) permission for the in-app login window; draft of a Hungarian request offered, not written.
+10. Screenshot scanner route (on-phone recognition in a custom build off Expo Go, or cloud with approval).
+11. Form picture style (stick figure, 3D, or video) and whether to draw more.
+12. Whether to animate the 17 drills that have layout pictures, and whether to film real clips.
+13. Coach review of drill, gym and form text and of the default targets; Hungarian text review.
+14. Strokes-gained baseline licence and origin; final app name and store checks; MuscleWiki addresses (96 missing); more Hungarian courses beyond nine.
+15. A lockfile: the repository has none, `npm install` creates `package-lock.json` untracked; I delete it before committing. Add one only if the owner asks.
+16. Merge of the 9 post-PR commits into `main`. The owner's PC folder `gulfanalizalopp-main` was a ZIP; the working clone is `Documents\GitHub\gulfanalizalopp`; a local `package.json` change there blocked `git pull` once (fixed with `git stash`). `npm install` and `npx expo start --clear` are needed after pulling the commit that added react-native-webview.
+
+**Not built (see CLAUDE.md section 8)**
+Swing video, GPS and maps, accounts and sync, cloud backup, real AI coaching, licensed strokes-gained data, PDF or photo import (courses, launch monitor, scorecards), in-app animated drill clips, handedness mirroring, pin position and up-and-down counts, deleting a shot from the middle of a hole, automated tests of screens and SQL.
 
 ## 9. Log
 
