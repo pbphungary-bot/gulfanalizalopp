@@ -1,31 +1,81 @@
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Text } from 'react-native';
 import type * as THREE from 'three';
 import { DIAGRAMS, Shape, ZoneTone } from '../domain/drillDiagrams';
 import { drillNumbers } from '../domain/drills';
-import { floorPoint, WORLD } from '../domain/scene3d';
+import { BALL_R, drillMotion, floorPoint, frameAt, WORLD } from '../domain/scene3d';
 import type { Drill } from '../domain/types';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
-import { GLScene, type SceneApi } from './GLScene';
+import { GLScene, type SceneApi, type SceneLabel } from './GLScene';
 
 const TURF = 0x2d6a3e;
 const TONES: Record<ZoneTone, number> = { fairway: 0x3f8b54, green: 0x63b26e, teebox: 0x8ccb7e, face: 0xc9ced6 };
 
-/** Same layout data as the flat top view, drawn as a 3D scene you can turn. Labels are listed under it. */
+/** Same layout data as the flat top view, drawn as a 3D scene you can turn, with the ball (and putter) moving along the drawn path. */
 export function DrillDiagram3D({ drill }: { drill: Drill }) {
   const { t, system } = useI18n();
   const { c } = useTheme();
   const shapes = DIAGRAMS[drill.id];
+  const motion = useMemo(() => (shapes ? drillMotion(drill.id, shapes) : null), [drill.id, shapes]);
+  const rig = useRef<{ ball: THREE.Mesh; head: THREE.Group | null; statics: Map<number, THREE.Mesh> } | null>(null);
+  const clock = useRef(0);
   if (!shapes) return null;
   const nums = drillNumbers(drill, system);
-  const labels: string[] = [];
+  const labels: SceneLabel[] = [];
   for (const s of shapes) {
     if (!s.label) continue;
     const n = s.p ? nums[s.p] : undefined;
-    const text = t(s.label, { n: n ?? '', u: s.unit === 's' ? nums.s : nums.u });
-    if (!labels.includes(text)) labels.push(text);
+    const text = t(s.label, { ...nums, n: n ?? '', u: s.unit === 's' ? nums.s : nums.u });
+    const p = floorPoint(s.x, s.y);
+    const q = floorPoint(s.x2 ?? s.x, s.y2 ?? s.y);
+    if (s.k === 'zone') labels.push({ at: [Math.min(p.x, q.x) + 0.9, 0.05, Math.min(p.z, q.z) + 0.2], text });
+    else if (['line', 'dim', 'arrow', 'club', 'stick'].includes(s.k)) labels.push({ at: [(p.x + q.x) / 2, 0.35, (p.z + q.z) / 2 - 0.1], text });
+    else {
+      const dx = s.at === 'r' ? 0.9 : s.at === 'l' ? -0.9 : 0;
+      labels.push({ at: [p.x + dx, 0.45, p.z + (s.at === 't' ? -0.4 : s.at === 'b' ? 0.4 : 0)], text });
+    }
   }
+
+  const build = (api: SceneApi) => {
+    const statics = buildDrillScene(api, shapes);
+    const T = api.THREE;
+    clock.current = 0;
+    if (!motion) { rig.current = null; return; }
+    const ball = new T.Mesh(new T.SphereGeometry(BALL_R, 16, 12), new T.MeshLambertMaterial({ color: 0xffffff }));
+    api.content.add(ball);
+    let head: THREE.Group | null = null;
+    if (motion.putter) {
+      head = new T.Group();
+      const face = new T.Mesh(new T.BoxGeometry(0.5, 0.08, 0.12), new T.MeshLambertMaterial({ color: 0x9aa3af }));
+      face.position.y = 0.04;
+      const shaft = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 1.3, 8), new T.MeshLambertMaterial({ color: 0xd8dde4 }));
+      shaft.position.set(0, 0.7, -0.22);
+      shaft.rotation.x = -0.3;
+      head.add(face, shaft);
+      api.content.add(head);
+    }
+    rig.current = { ball, head, statics };
+  };
+
+  const onFrame = (dt: number) => {
+    const r = rig.current;
+    if (!r || !motion) return;
+    clock.current += dt;
+    const f = frameAt(motion, clock.current);
+    r.ball.position.set(f.ball.x, f.ball.y, f.ball.z);
+    r.ball.visible = f.ballVisible;
+    // balls already played in this round of the loop are gone from their start spots; the others wait there
+    motion.legs.forEach((l, k) => { const m = r.statics.get(l.fromShape); if (m) m.visible = k > f.leg; });
+    const leg = motion.legs[f.leg];
+    if (r.head && f.headAlong != null) {
+      const dx = leg.to.x - leg.from.x, dz = leg.to.z - leg.from.z;
+      const len = Math.hypot(dx, dz) || 1;
+      r.head.position.set(leg.from.x + (dx / len) * f.headAlong, BALL_R * 0.3, leg.from.z + (dz / len) * f.headAlong);
+      r.head.rotation.y = Math.atan2(dx, dz);
+    }
+  };
+
   return (
     <>
       <GLScene
@@ -33,16 +83,20 @@ export function DrillDiagram3D({ drill }: { drill: Drill }) {
         background="#1B2A22"
         radius={13}
         elevation={55}
-        build={(api) => buildDrillScene(api, shapes)}
+        build={build}
         buildKey={drill.id}
+        onFrame={onFrame}
+        labels={labels}
         label={t('diagram.title')}
       />
-      {labels.length > 0 && <Text style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>{labels.join('  ·  ')}</Text>}
+      <Text style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>{t('view3d.scale')}</Text>
     </>
   );
 }
 
-function buildDrillScene({ THREE: T, content }: SceneApi, shapes: Shape[]) {
+/** Draws the layout. Returns the loose balls by shape index, so the animation can lift the one being played. */
+function buildDrillScene({ THREE: T, content }: SceneApi, shapes: Shape[]): Map<number, THREE.Mesh> {
+  const statics = new Map<number, THREE.Mesh>();
   const mat = (color: number) => new T.MeshLambertMaterial({ color });
   const add = (m: THREE.Object3D) => { content.add(m); return m; };
   const floor = new T.Mesh(new T.BoxGeometry(14, 0.1, 10), mat(TURF));
@@ -146,10 +200,12 @@ function buildDrillScene({ THREE: T, content }: SceneApi, shapes: Shape[]) {
       case 'mark': disc(p.x, p.z, 0.14, 0.05, 0xd93636, lift); break;
       default: {
         // ball
-        const m = new T.Mesh(new T.SphereGeometry(0.13, 16, 12), mat(0xffffff));
-        m.position.set(p.x, 0.13, p.z);
+        const m = new T.Mesh(new T.SphereGeometry(BALL_R, 16, 12), mat(0xffffff));
+        m.position.set(p.x, BALL_R, p.z);
         add(m);
+        statics.set(i, m);
       }
     }
   });
+  return statics;
 }

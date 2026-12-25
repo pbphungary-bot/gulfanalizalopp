@@ -6,6 +6,8 @@ import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
 
 export interface SceneApi { THREE: typeof THREE; content: THREE.Group }
+/** A text tag pinned to a point in the scene; it follows the point as the view turns. */
+export interface SceneLabel { at: [number, number, number]; text: string }
 
 interface Props {
   height: number;
@@ -22,6 +24,7 @@ interface Props {
   /** Called every frame with seconds since the last one, for animation. */
   onFrame?: (dt: number) => void;
   label: string;
+  labels?: SceneLabel[];
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -40,14 +43,16 @@ function clear(group: THREE.Group) {
 }
 
 /** A small three.js view on an expo-gl surface. Drag to turn it. Nothing is loaded from the network. */
-export function GLScene({ height, background, radius, target = [0, 0, 0], azimuth = 0, elevation = 50, build, buildKey, onFrame, label }: Props) {
+export function GLScene({ height, background, radius, target = [0, 0, 0], azimuth = 0, elevation = 50, build, buildKey, onFrame, label, labels }: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
   const [failed, setFailed] = useState<string | null>(null);
+  const [tags, setTags] = useState<{ x: number; y: number; text: string; show: boolean }[]>([]);
+  const size = useRef({ w: 1, h: 1 });
   const view = useRef({ az: rad(azimuth), el: rad(elevation) });
   const start = useRef({ az: 0, el: 0 });
-  const live = useRef({ build, onFrame });
-  live.current = { build, onFrame };
+  const live = useRef({ build, onFrame, labels });
+  live.current = { build, onFrame, labels };
   const content = useRef<THREE.Group | null>(null);
   const alive = useRef(true);
 
@@ -105,6 +110,8 @@ export function GLScene({ height, background, radius, target = [0, 0, 0], azimut
       live.current.build({ THREE, content: group });
 
       let last = Date.now();
+      let lastTags = 0;
+      const v = new THREE.Vector3();
       const loop = () => {
         if (!alive.current) { renderer.dispose(); return; }
         requestAnimationFrame(loop);
@@ -120,6 +127,15 @@ export function GLScene({ height, background, radius, target = [0, 0, 0], azimut
         camera.lookAt(target[0], target[1], target[2]);
         renderer.render(scene, camera);
         gl.endFrameEXP();
+        // pin the text tags to their points about 12 times a second
+        const pins = live.current.labels;
+        if (pins?.length && now - lastTags > 80) {
+          lastTags = now;
+          setTags(pins.map((p) => {
+            v.set(p.at[0], p.at[1], p.at[2]).project(camera);
+            return { x: (v.x * 0.5 + 0.5) * size.current.w, y: (-v.y * 0.5 + 0.5) * size.current.h, text: p.text, show: v.z < 1 };
+          }));
+        }
       };
       loop();
     } catch (e) {
@@ -138,8 +154,17 @@ export function GLScene({ height, background, radius, target = [0, 0, 0], azimut
   }
   return (
     <View>
-      <View accessible accessibilityLabel={label} style={{ height, borderRadius: 12, overflow: 'hidden', backgroundColor: background }} {...pan.panHandlers}>
+      <View
+        accessible accessibilityLabel={label}
+        onLayout={(e) => { size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; }}
+        style={{ height, borderRadius: 12, overflow: 'hidden', backgroundColor: background }} {...pan.panHandlers}
+      >
         <GLView style={{ flex: 1 }} onContextCreate={onContextCreate} />
+        {tags.map((g, k) => g.show && (
+          <View key={k} pointerEvents="none" style={{ position: 'absolute', left: g.x - 100, top: g.y - 10, width: 200, alignItems: 'center' }}>
+            <Text style={{ backgroundColor: 'rgba(8,20,14,0.78)', color: '#FFFFFF', fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' }}>{g.text}</Text>
+          </View>
+        ))}
       </View>
       <Text style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>{t('view3d.hint')}</Text>
     </View>

@@ -32,7 +32,7 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
   const labelOf = (s: Shape) => {
     if (!s.label) return null;
     const n = s.p ? nums[s.p] : undefined;
-    return t(s.label, { n: n ?? '', u: s.unit === 's' ? nums.s : nums.u });
+    return t(s.label, { ...nums, n: n ?? '', u: s.unit === 's' ? nums.s : nums.u });
   };
   /** A label on its own dark tag, so it never fights with the picture under it. */
   const pill = (text: string, left: number, top: number, align: 'flex-start' | 'center' | 'flex-end', key: string) => (
