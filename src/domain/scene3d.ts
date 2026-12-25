@@ -10,6 +10,9 @@ export const WORLD = 0.1;
 /** Top-view point (x right, y down, 0-100) to the floor plane: x stays, y becomes depth (z). The centre is the origin. */
 export const floorPoint = (x: number, y: number): { x: number; z: number } => ({ x: (x - 50) * WORLD, z: (y - 50) * WORLD * 0.64 });
 
+/** The other way: a floor point back to picture coordinates (0-100), so a 2D picture can follow the 3D motion. */
+export const pictureOf = (x: number, z: number): { x: number; y: number } => ({ x: x / WORLD + 50, y: z / (WORLD * 0.64) + 50 });
+
 /** Side-view point of the form figure (x right, y down, floor at y = 90) to world x and height. */
 export const sidePoint = (x: number, y: number): { x: number; y: number } => ({ x: (x - 50) * WORLD, y: (90 - y) * WORLD });
 

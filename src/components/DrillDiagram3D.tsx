@@ -30,10 +30,10 @@ export function DrillDiagram3D({ drill }: { drill: Drill }) {
     const p = floorPoint(s.x, s.y);
     const q = floorPoint(s.x2 ?? s.x, s.y2 ?? s.y);
     if (s.k === 'zone') labels.push({ at: [Math.min(p.x, q.x) + 0.9, 0.05, Math.min(p.z, q.z) + 0.2], text });
-    else if (['line', 'dim', 'arrow', 'club', 'stick'].includes(s.k)) labels.push({ at: [(p.x + q.x) / 2, 0.35, (p.z + q.z) / 2 - 0.1], text });
+    else if (['line', 'dim', 'arrow', 'club', 'stick'].includes(s.k)) labels.push({ at: [(p.x + q.x) / 2, 0.9, (p.z + q.z) / 2 - 0.1], text });
     else {
-      const dx = s.at === 'r' ? 0.9 : s.at === 'l' ? -0.9 : 0;
-      labels.push({ at: [p.x + dx, 0.45, p.z + (s.at === 't' ? -0.4 : s.at === 'b' ? 0.4 : 0)], text });
+      const dx = s.at === 'r' ? 0.5 : s.at === 'l' ? -0.5 : 0;
+      labels.push({ at: [p.x + dx, 1.25, p.z + (s.at === 't' ? -0.4 : s.at === 'b' ? 0.4 : 0)], text });
     }
   }
 
@@ -184,7 +184,16 @@ function buildDrillScene({ THREE: T, content }: SceneApi, shapes: Shape[]): Map<
         add(flag);
         break;
       }
-      case 'tee': disc(p.x, p.z, 0.1, 0.22, 0xf2d16b); break;
+      case 'tee': {
+        // a golf tee: a thin shaft with a pointed end and a cup on top (drawn a little larger than life so it can be seen)
+        const wood = mat(0xf4e3b5);
+        const shaft = new T.Mesh(new T.CylinderGeometry(0.03, 0.015, 0.42, 10), wood);
+        shaft.position.set(p.x, 0.21, p.z);
+        const cup = new T.Mesh(new T.CylinderGeometry(0.15, 0.035, 0.09, 16), wood);
+        cup.position.set(p.x, 0.44, p.z);
+        add(shaft); add(cup);
+        break;
+      }
       case 'towel': {
         const m = new T.Mesh(new T.BoxGeometry(0.9, 0.05, 0.5), mat(0x4f8dd6));
         m.position.set(p.x, 0.04 + lift, p.z);

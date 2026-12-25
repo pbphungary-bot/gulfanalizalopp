@@ -9,7 +9,7 @@ import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
-import { floorPoint, sidePoint, lerpPose, MARKED_PARTS, drillMotion, frameAt, motionDuration, BALL_R } from './src/domain/scene3d';
+import { pictureOf, floorPoint, sidePoint, lerpPose, MARKED_PARTS, drillMotion, frameAt, motionDuration, BALL_R } from './src/domain/scene3d';
 import { DRILLS, DRILL_BY_ID, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
@@ -721,6 +721,7 @@ console.log(`${n} checks passed`);
 // 3D views: pure geometry only (the drawing itself needs a device)
 {
   assert.deepEqual(floorPoint(50, 50), { x: 0, z: 0 });
+  { const f = floorPoint(31, 74), b = pictureOf(f.x, f.z); assert.ok(Math.abs(b.x - 31) < 1e-9 && Math.abs(b.y - 74) < 1e-9, 'picture and floor coordinates convert both ways'); }
   assert.ok(floorPoint(50, 90).z > floorPoint(50, 10).z, 'player (bottom of the picture) is nearer the camera than the target');
   assert.ok(floorPoint(80, 50).x > floorPoint(20, 50).x, 'right stays right');
   const rdl = FORM_CUES.rdl;

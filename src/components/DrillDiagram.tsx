@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { DIAGRAMS, DIAGRAM_NOTES, Shape, ZoneTone } from '../domain/drillDiagrams';
 import { drillNumbers } from '../domain/drills';
+import { drillMotion, frameAt, pictureOf, type Frame, type Motion } from '../domain/scene3d';
 import type { Drill } from '../domain/types';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
@@ -23,7 +24,11 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
   const [w, setW] = useState(0);
   const [d3, setD3] = useState(false);
   const shapes = DIAGRAMS[drill.id];
+  const motion = useMemo(() => (shapes ? drillMotion(drill.id, shapes) : null), [drill.id, shapes]);
+  const [leg, setLeg] = useState(-1);
   if (!shapes) return null;
+  // loose balls that have already been played in this round of the loop are lifted from their start spots
+  const played = new Set<number>(motion && leg >= 0 ? motion.legs.slice(0, leg + 1).map((l) => l.fromShape) : []);
   const h = w * 0.64;
   const nums = drillNumbers(drill, system);
   const px = (x: number) => (x / 100) * w;
@@ -89,6 +94,7 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
       >
         {w > 0 && shapes.map((s, i) => {
           const x = px(s.x), y = py(s.y);
+          if (played.has(i)) return <React.Fragment key={i}>{tag(s, i, 14)}</React.Fragment>; // only its label stays
           switch (s.k) {
             case 'zone': {
               const x2 = px(s.x2 ?? s.x), y2 = py(s.y2 ?? s.y);
@@ -178,10 +184,12 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
                 </React.Fragment>
               );
             case 'tee':
+              // a golf tee seen from above: the round cup on top, with the dimple in the middle
               return (
                 <React.Fragment key={i}>
-                  {dot(x, y, 12, '#F2D16B', `te${i}`, { borderWidth: 2, borderColor: WHITE })}
-                  {tag(s, i, 10)}
+                  {dot(x, y, 15, '#F4E3B5', `te${i}`, { borderWidth: 2, borderColor: '#B58B4A' })}
+                  {dot(x, y, 5, '#B58B4A', `td${i}`)}
+                  {tag(s, i, 11)}
                 </React.Fragment>
               );
             case 'towel':
@@ -216,11 +224,57 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
               );
           }
         })}
+        {w > 0 && motion && <Mover motion={motion} w={w} h={h} onLeg={setLeg} />}
       </View>
       )}
       {(DIAGRAM_NOTES[drill.id] ?? []).map((k) => (
         <Text key={k} style={{ color: c.text, fontSize: 13, marginTop: 4 }}>{t(k, { ...nums, u: nums.u, s: nums.s })}</Text>
       ))}
     </View>
+  );
+}
+
+/** The ball (and, for putting, a putter head) moving along the path the picture already draws: an illustration, not a result. */
+function Mover({ motion, w, h, onLeg }: { motion: Motion; w: number; h: number; onLeg: (leg: number) => void }) {
+  const [f, setF] = useState<Frame>(() => frameAt(motion, 0));
+  const last = useRef(-2);
+  useEffect(() => {
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      const fr = frameAt(motion, (Date.now() - t0) / 1000);
+      setF(fr);
+      if (fr.leg !== last.current) { last.current = fr.leg; onLeg(fr.leg); }
+    }, 33);
+    return () => clearInterval(id);
+  }, [motion, onLeg]);
+  const at = (x: number, z: number) => { const p = pictureOf(x, z); return { x: (p.x / 100) * w, y: (p.y / 100) * h }; };
+  const unit = w * 0.1; // one world unit in pixels
+  const leg = motion.legs[f.leg];
+  const ball = at(f.ball.x, f.ball.z);
+  const size = 16 * (1 + Math.max(0, f.ball.y - 0.13) * 0.45);
+  let putter: React.ReactNode = null;
+  if (f.headAlong != null) {
+    const dx = leg.to.x - leg.from.x, dz = leg.to.z - leg.from.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len, uz = dz / len;
+    const hc = at(leg.from.x + ux * f.headAlong, leg.from.z + uz * f.headAlong);
+    const ang = Math.atan2(uz, ux);
+    const tail = at(leg.from.x + ux * (f.headAlong - 0.6) + -uz * 0.55, leg.from.z + uz * (f.headAlong - 0.6) + ux * 0.55);
+    const sl = Math.hypot(tail.x - hc.x, tail.y - hc.y);
+    const sa = Math.atan2(tail.y - hc.y, tail.x - hc.x);
+    putter = (
+      <>
+        <View pointerEvents="none" style={{ position: 'absolute', left: (hc.x + tail.x) / 2 - sl / 2, top: (hc.y + tail.y) / 2 - 1, width: sl, height: 2, backgroundColor: '#D8DDE4', transform: [{ rotate: `${sa}rad` }] }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: hc.x - unit * 0.35, top: hc.y - 3, width: unit * 0.7, height: 6, borderRadius: 2, backgroundColor: '#9AA3AF', borderWidth: 1, borderColor: WHITE, transform: [{ rotate: `${ang + Math.PI / 2}rad` }] }} />
+      </>
+    );
+  }
+  return (
+    <>
+      {putter}
+      {f.ballVisible && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: ball.x - size / 2, top: ball.y - size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: WHITE, borderWidth: 1.5, borderColor: '#5C6670' }} />
+      )}
+    </>
   );
 }

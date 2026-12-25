@@ -111,7 +111,7 @@ export const DIAGRAMS: Record<string, Shape[]> = {
     ball(80, 52, undefined, undefined, '4'), ball(30, 40, undefined, undefined, '5'), ball(72, 38, undefined, undefined, '6'),
   ],
   'putt-gate-3ft': [
-    zone(8, 2, 92, 100, 'green'), hole(50, 12, 'diagram.hole', 'r'), tee(44, 56), tee(56, 56, 'diagram.gate', 'r'),
+    zone(8, 2, 92, 100, 'green'), hole(50, 12, 'diagram.hole', 'r'), tee(44, 56), tee(56, 56),
     arrow(50, 80, 50, 20), ball(50, 86, 'diagram.start', 'r'),
     // markers: {c} from the ball to the gate, {a} from the ball to the hole (the full wording is in DIAGRAM_NOTES)
     dim(26, 86, 26, 56, 'diagram.dim', { p: 'c' }), dim(76, 86, 76, 12, 'diagram.dist', { p: 'a', unit: 's' }),
