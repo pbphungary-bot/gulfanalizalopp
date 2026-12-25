@@ -2,6 +2,17 @@
 
 What is tested by machine, what only the owner's phone can test, and how to report findings. Nothing here is marked verified until it was actually run; see `MANIFEST.md` for the status of each feature.
 
+## 0. Phone test order (2026-12-25)
+After `git checkout main`, `git pull`, `npm install` (new package react-native-webview) and `npx expo start --clear`. In this order, most important first:
+1. Round import by paste (3k): the two rounds flagged before (Botaniq 2026-10-17, Zala Springs 2026-08-28), totals from the Score row, the Round stats card, duplicates skipped, tee choice and net estimate.
+2. Golfigo login window (3k): does the bot check let it through, does READ THIS PAGE open every round, what does the preview show. Report failures exactly.
+3. CSV or Excel round file and the example file (3k); the Date played field when starting a round.
+4. Drill library and progress arrows (3i); drill setup pictures (3e).
+5. Form check picture and MuscleWiki links (3j, 3h).
+6. Older work never confirmed: round screen and score entry (3, 3g), Play flow and courses (3b), Training plan tab (3c), My Game rows (3f), range (2), CSV export, backup and restore.
+7. Light mode, iPad, Hungarian text and decimal commas everywhere.
+Send a screenshot of anything wrong with a line on what you did last.
+
 ## 1. Automated checks (no network, no phone)
 
 Run from the repository root (on Windows use Git Bash for the `bash` line):
@@ -90,6 +101,8 @@ My Game > Overview shows seven closed rows that should fit on one screen: Stroke
 Open a round with a course and tee. Check: no course name beside "Hole n"; the Par / SI / length pill sits at the right end of the "Hole n" line in your tee's colour (black and white tees get an outline so they stay visible, dark and light mode); the board looks like an old hand-operated scoreboard (off-white board, dark green frame, ruled cells, serif numerals) with a scorecard under it laid out like a major's (rows Hole, Par, Score; nine holes per row; tap the score cell to open that hole; under par red with a circle, over par with a square, double ring for eagle or double bogey or worse; the current hole's number on a green cell). The fairway, green and putt numbers are small, the scores large, and shows TODAY (to par; under par is always red), THRU (holes) and TOTAL, with fairways, greens and putts per hole only when you recorded them ("-" otherwise); "Your trends here" is a closed row with a golf tee as its mark (striped bamboo tee lying down when closed, upright with a ball when open; all closed rows in the app use it) (first time: "First time here"; after 2+ earlier rounds on the same course it lists repeated patterns only); Save shot scrolls back to the club row; Ball is in the hole (button, or a typed 0 as the distance) scrolls to the top and moves on to the next hole (on the last hole it stays), Undo last scrolls to the top; two smaller buttons Previous hole and Next hole sit under the score (Previous is greyed out on hole 1); the selected hole shows dark green on its number, mid green on its par and light green on its score; a holed shot reads "Putter into the hole"; the shot count appears only in the list.
 
 ## 3h. Phone test: MuscleWiki link
+Exact pages exist for three exercises only (side plank, deadlift, Romanian deadlift: the button opens that exercise's own MuscleWiki page); every other card opens a search. `docs/MUSCLEWIKI_TODO.md` lists the rest.
+
 Training plan > Gym, open any exercise card (or the library). At the bottom there is "See it on MuscleWiki" with a note that it opens in the browser. Tap it: the browser opens a search limited to musclewiki.com for that exercise's English name. Check that it opens and the first result is that exercise. If the result is wrong for some exercises, send me the names.
 
 : My Game, Clubs and range session
