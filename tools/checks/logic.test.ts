@@ -771,3 +771,23 @@ console.log(`${n} checks passed`);
   const g = drillNums(DRILL_BY_ID['putt-gate-3ft'], 'metric');
   assert.ok(g.c === '30 cm' && g.g === 4.3 && g.gu === 'cm', 'gate distance and ball size are in the drill numbers');
 }
+
+// weekly plan with more than one round day
+{
+  const prof = { ...DEFAULT_PROFILE, hasGym: true, gymDaysPerWeek: 3, practiceDaysPerWeek: 3 };
+  const one = buildWeeklyPlan(prof, diagnose([]), [], { roundDay: 5 });
+  assert.deepEqual(one.sessions.filter((s) => s.kind === 'round').map((s) => s.day), [5], 'a single roundDay still works');
+  const two = buildWeeklyPlan(prof, diagnose([]), [], { roundDays: [2, 5] });
+  assert.deepEqual(two.sessions.filter((s) => s.kind === 'round').map((s) => s.day), [2, 5], 'two round days give two rounds');
+  const roundDaysSet = new Set([2, 5]);
+  assert.ok(two.sessions.every((s) => s.kind === 'round' || !roundDaysSet.has(s.day)), 'nothing else is planned on a round day');
+  assert.ok(two.sessions.filter((s) => s.kind === 'recovery').every((r) => two.sessions.filter((s) => s.day === r.day).length === 1), 'a recovery day holds nothing else');
+  assert.ok(!two.sessions.some((s) => s.kind === 'gym' && (s.day === 1 || s.day === 4)), 'no gym the day before a round');
+  assert.ok(two.sessions.filter((s) => s.kind === 'recovery').every((s) => s.day === 1 || s.day === 4), 'recovery sits only on a day before a round');
+  const back2back = buildWeeklyPlan(prof, diagnose([]), [], { roundDays: [5, 6] });
+  assert.deepEqual(back2back.sessions.filter((s) => s.kind === 'round').map((s) => s.day), [5, 6]);
+  assert.ok(!back2back.sessions.some((s) => s.kind === 'recovery' && s.day === 5), 'a round day is never turned into a recovery day');
+  assert.deepEqual(buildWeeklyPlan(prof, diagnose([]), [], { roundDays: [] }).sessions.filter((s) => s.kind === 'round').map((s) => s.day), [5], 'empty selection falls back to Saturday');
+  const all = buildWeeklyPlan(prof, diagnose([]), [], { roundDays: [0, 1, 2, 3, 4, 5, 6] });
+  assert.equal(all.sessions.filter((s) => s.kind === 'round').length, 7, 'seven round days do not crash the plan');
+}

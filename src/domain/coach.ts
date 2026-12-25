@@ -175,16 +175,18 @@ export function sessionTitle(s: PlannedSession, t: TFn): string {
 }
 
 /**
- * Build a weekly plan. `roundDay` (0=Mon … 6=Sun) is the day the player intends to play;
- * heavy gym work is kept away from it.
+ * Build a weekly plan. `roundDays` (0=Mon … 6=Sun) are the days the player intends to play, one or more
+ * (`roundDay` still works for a single day); heavy gym work is kept away from each of them and from the day before.
  */
 export function buildWeeklyPlan(
   profile: Profile,
   diag: Diagnosis,
   logs: DrillLog[],
-  opts: { roundDay?: number; seed?: number; signals?: Signal[] } = {},
+  opts: { roundDay?: number; roundDays?: number[]; seed?: number; signals?: Signal[] } = {},
 ): WeeklyPlan {
-  const roundDay = opts.roundDay ?? 5;
+  const roundDays = [...new Set((opts.roundDays ?? [opts.roundDay ?? 5]).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+  if (roundDays.length === 0) roundDays.push(5);
+  const daysBefore = new Set(roundDays.map((d) => (d + 6) % 7).filter((d) => !roundDays.includes(d)));
   const seed = opts.seed ?? 0;
   const signals = opts.signals ?? [];
   const selfWeak = profile.weaknesses ?? [];
@@ -214,14 +216,13 @@ export function buildWeeklyPlan(
   }
 
   const sessions: PlannedSession[] = [];
-  const used = new Set<number>([roundDay]);
-  sessions.push({ day: roundDay, kind: 'round', minutes: 240 });
+  const used = new Set<number>(roundDays);
+  for (const d of roundDays) sessions.push({ day: d, kind: 'round', minutes: 240 });
 
-  // Choose practice days: spread through the week, never day-before a round if possible.
+  // Choose practice days: spread through the week, never the day before a round if possible.
   const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !used.has(d));
   const practiceDays: number[] = [];
-  const pdBefore = (roundDay + 6) % 7;
-  const candidates = free.filter((d) => d !== pdBefore).concat(free.filter((d) => d === pdBefore));
+  const candidates = free.filter((d) => !daysBefore.has(d)).concat(free.filter((d) => daysBefore.has(d)));
   for (const d of candidates) {
     if (practiceDays.length >= Math.max(1, profile.practiceDaysPerWeek)) break;
     practiceDays.push(d);
@@ -256,27 +257,25 @@ export function buildWeeklyPlan(
   });
 
   if (profile.hasGym) {
-    const gymCandidates = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== roundDay && d !== pdBefore);
+    const gymCandidates = [0, 1, 2, 3, 4, 5, 6].filter((d) => !roundDays.includes(d) && !daysBefore.has(d));
     let g = 0;
     const rotation = gymRotation(profile.gymWishes, profile.faults);
     for (const d of gymCandidates) {
       if (g >= profile.gymDaysPerWeek) break;
       const template = rotation[(g + seed) % rotation.length];
-      // keep power/strength off the day before the round
-      const dayBeforeRound = d === pdBefore;
+      // the day before a round is never a gym day (it is filtered out above), so no power or strength work lands there
       sessions.push({
         day: d,
         kind: 'gym',
-        gymTemplate: dayBeforeRound ? 'mobility' : template,
+        gymTemplate: template,
         minutes: 45,
       });
       g++;
     }
   }
 
-  const dayBeforeBusy = sessions.some((s) => s.day === pdBefore);
-  if (!dayBeforeBusy) {
-    sessions.push({ day: pdBefore, kind: 'recovery', minutes: 20 });
+  for (const d of [...daysBefore].sort((a, b) => a - b)) {
+    if (!sessions.some((x) => x.day === d)) sessions.push({ day: d, kind: 'recovery', minutes: 20 });
   }
 
   sessions.sort((a, b) => a.day - b.day);

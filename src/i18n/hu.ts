@@ -383,7 +383,7 @@ export const hu: Record<MessageKey, string> = {
 
   // coach
   'coach.title': 'Edzőm',
-  'coach.playDay': 'Melyik napon tervezel játszani?',
+  'coach.playDay': 'Melyik napokon tervezel játszani? (egyet vagy többet érints meg)',
   'coach.rebuild': 'Terv újraépítése a legfrissebb adatokból',
   'coach.build': 'Terv készítése',
   'coach.why': 'Miért ez a terv',

@@ -377,7 +377,7 @@ export const en = {
 
   // coach
   'coach.title': 'My Coach',
-  'coach.playDay': 'Which day do you plan to play?',
+  'coach.playDay': 'Which days do you plan to play? (tap one or more)',
   'coach.rebuild': 'Rebuild plan from latest data',
   'coach.build': 'Build my plan',
   'coach.why': 'Why this plan',

@@ -21,7 +21,9 @@ export function Coach({ profile }: { profile: Profile }) {
   const { t, tm, system } = useI18n();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { data, reload } = useLoad(getPlan);
-  const [roundDay, setRoundDay] = useState(5);
+  const [roundDays, setRoundDays] = useState<number[]>([5]);
+  /** Tap a day to add or remove it; at least one day always stays selected. */
+  const toggleDay = (i: number) => setRoundDays((cur) => (cur.includes(i) ? (cur.length > 1 ? cur.filter((d) => d !== i) : cur) : [...cur, i].sort((a, b) => a - b)));
   const { data: signals } = useLoad(() => loadSignals(profile), [profile]);
   const { data: effects } = useLoad(async () => {
     const [rounds, logs] = await Promise.all([shotsByRound(20), listDrillLogs(500)]);
@@ -32,7 +34,7 @@ export function Coach({ profile }: { profile: Profile }) {
     const [rounds, logs] = await Promise.all([shotsByRound(10), listDrillLogs()]);
     const diag = diagnose(rounds.map((r) => r.shots), system);
     const signals = await loadSignals(profile);
-    const plan = buildWeeklyPlan(profile, diag, logs, { roundDay, seed: Math.floor(Date.now() / 6.048e8), signals });
+    const plan = buildWeeklyPlan(profile, diag, logs, { roundDays, seed: Math.floor(Date.now() / 6.048e8), signals });
     await savePlan(plan);
     reload();
   };
@@ -43,7 +45,7 @@ export function Coach({ profile }: { profile: Profile }) {
         <H2>{t('coach.playDay')}</H2>
         <ChipRow>
           {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-            <Chip key={i} label={t(`dayName.${i}`)} selected={roundDay === i} onPress={() => setRoundDay(i)} />
+            <Chip key={i} label={t(`dayName.${i}`)} selected={roundDays.includes(i)} onPress={() => toggleDay(i)} />
           ))}
         </ChipRow>
         <Button label={data ? t('coach.rebuild') : t('coach.build')} onPress={regenerate} />
