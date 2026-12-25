@@ -5,6 +5,8 @@ import { drillNumbers } from '../domain/drills';
 import type { Drill } from '../domain/types';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
+import { DrillDiagram3D } from './DrillDiagram3D';
+import { Chip, ChipRow } from './ui';
 
 // A top view is a picture of grass, so these colours stay the same in dark and light mode.
 const TURF = '#2D6A3E';
@@ -19,6 +21,7 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
   const { c } = useTheme();
   const { t, system } = useI18n();
   const [w, setW] = useState(0);
+  const [d3, setD3] = useState(false);
   const shapes = DIAGRAMS[drill.id];
   if (!shapes) return null;
   const h = w * 0.64;
@@ -76,6 +79,10 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
   return (
     <View accessible accessibilityLabel={label ?? t('diagram.title')}>
       <Text style={{ color: c.muted, fontSize: 12, fontWeight: '700', marginBottom: 4 }}>{t('diagram.title')}</Text>
+      <ChipRow>
+        <Chip label={d3 ? t('view3d.off') : t('view3d.on')} onPress={() => setD3((x) => !x)} />
+      </ChipRow>
+      {d3 ? <DrillDiagram3D drill={drill} /> : (
       <View
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
         style={{ width: '100%', height: h || 160, borderRadius: 14, backgroundColor: TURF, overflow: 'hidden' }}
@@ -210,6 +217,7 @@ export function DrillDiagram({ drill, label }: { drill: Drill; label?: string })
           }
         })}
       </View>
+      )}
     </View>
   );
 }

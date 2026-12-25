@@ -9,6 +9,8 @@ import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
+import { floorPoint, sidePoint, lerpPose, MARKED_PARTS } from './src/domain/scene3d';
+import { FORM_CUES, joints, poseFor } from './src/domain/formCues';
 import { DRILLS, DRILL_BY_ID, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
 import { GYM_CARD_IDS, gymEn, gymHu } from './src/i18n/gym';
@@ -659,3 +661,23 @@ console.log('ok golfigo paste reader');
 
 
 console.log(`${n} checks passed`);
+
+// 3D views: pure geometry only (the drawing itself needs a device)
+{
+  assert.deepEqual(floorPoint(50, 50), { x: 0, z: 0 });
+  assert.ok(floorPoint(50, 90).z > floorPoint(50, 10).z, 'player (bottom of the picture) is nearer the camera than the target');
+  assert.ok(floorPoint(80, 50).x > floorPoint(20, 50).x, 'right stays right');
+  const rdl = FORM_CUES.rdl;
+  const j = joints(rdl.right);
+  assert.ok(Math.abs(sidePoint(j.toe[0], j.toe[1]).y) < 1e-9, 'toe is on the floor');
+  assert.ok(sidePoint(j.head[0], j.head[1]).y > sidePoint(j.hip[0], j.hip[1]).y - 5, 'head point is finite and above floor scale');
+  const wrong = poseFor(rdl, rdl.cues[0], true);
+  assert.deepEqual(lerpPose(rdl.right, wrong, 0), rdl.right);
+  assert.deepEqual(lerpPose(rdl.right, wrong, 1), wrong);
+  assert.equal(lerpPose(rdl.right, wrong, 0.5).bend, 16);
+  for (const c of rdl.cues) assert.ok(MARKED_PARTS[c.mark].length > 0, `cue ${c.id} marks a body part`);
+  for (const [id, shapes] of Object.entries(DIAGRAMS)) for (const s of shapes) {
+    const p = floorPoint(s.x, s.y);
+    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z), `${id} shape maps to the floor`);
+  }
+}
