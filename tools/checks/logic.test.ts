@@ -9,6 +9,7 @@ import { roundBoard } from './src/domain/roundBoard';
 import { holeHistory } from './src/domain/holeHistory';
 import { teeStyle, TEE_HEX } from './src/domain/teeColors';
 import { DIAGRAMS, NEEDS_END, SHAPE_KINDS } from './src/domain/drillDiagrams';
+import { buildWarmup, shareMinutes, WARMUP_LENGTHS, WARMUP_PARTS } from './src/domain/warmup';
 import { pictureOf, floorPoint, sidePoint, lerpPose, MARKED_PARTS, drillMotion, frameAt, motionDuration, BALL_R } from './src/domain/scene3d';
 import { DRILLS, DRILL_BY_ID, drillNumbers as drillNums, drillText } from './src/domain/drills';
 import { GYM_BY_ID, GYM_LIBRARY, GYM_MAX_MINUTES, exerciseMinutes, gymSession, gymSessionMinutes, gymWhy, prescription } from './src/domain/gym';
@@ -790,4 +791,37 @@ console.log(`${n} checks passed`);
   assert.deepEqual(buildWeeklyPlan(prof, diagnose([]), [], { roundDays: [] }).sessions.filter((s) => s.kind === 'round').map((s) => s.day), [5], 'empty selection falls back to Saturday');
   const all = buildWeeklyPlan(prof, diagnose([]), [], { roundDays: [0, 1, 2, 3, 4, 5, 6] });
   assert.equal(all.sessions.filter((s) => s.kind === 'round').length, 7, 'seven round days do not crash the plan');
+}
+
+// warm-up plans
+{
+  // every length and every choice of kept parts adds up exactly, with at least one minute for each kept part
+  for (const len of WARMUP_LENGTHS) {
+    for (let mask = 0; mask < 1 << WARMUP_PARTS.length; mask++) {
+      const skip = WARMUP_PARTS.filter((_, i) => mask & (1 << i));
+      const w = buildWarmup(len, { skip });
+      assert.equal(w.steps.reduce((a, s) => a + s.minutes, 0), len, `warm-up ${len} min with ${skip.length} parts off adds up`);
+      assert.ok(w.steps.every((s) => s.minutes >= 1), 'each kept part gets a minute');
+      assert.ok(w.steps.every((s) => !skip.includes(s.part) || skip.length === WARMUP_PARTS.length), 'switched-off parts are left out');
+    }
+  }
+  assert.equal(buildWarmup(15, { skip: [...WARMUP_PARTS] }).steps.length, WARMUP_PARTS.length, 'switching everything off never leaves an empty plan');
+  assert.deepEqual(shareMinutes([1, 1, 1], 10).reduce((a, b) => a + b, 0), 10);
+  // with no data and nothing named, no part is favoured and no reason is shown
+  const plain = buildWarmup(30, {});
+  assert.equal(plain.focus, null); assert.equal(plain.why, null);
+  // named weakness counts only while there are no analysed rounds, and says so
+  const named = buildWarmup(30, { profile: { ...DEFAULT_PROFILE, weaknesses: ['putting'] }, diag: diagnose([]) });
+  assert.equal(named.focus, 'putting'); assert.equal(named.why?.k, 'warmup.why.self');
+  assert.ok(named.steps.find((s) => s.part === 'putting')!.minutes > plain.steps.find((s) => s.part === 'putting')!.minutes, 'the named area gets more time');
+  // a part the player switched off is not favoured and gives no reason
+  const off = buildWarmup(30, { skip: ['putting'], profile: { ...DEFAULT_PROFILE, weaknesses: ['putting'] } });
+  assert.equal(off.focus, null); assert.equal(off.why, null);
+  // enough analysed rounds: the data's weakest area wins over the named one
+  const fake = { roundsAnalyzed: 3, avgPerRound: { tee: 0, approach: -1, short: 0, putting: 0, total: -1 }, weakest: 'approach', messages: [], hasEnoughData: true } as ReturnType<typeof diagnose>;
+  const byData = buildWarmup(45, { profile: { ...DEFAULT_PROFILE, weaknesses: ['putting'] }, diag: fake });
+  assert.equal(byData.focus, 'irons'); assert.equal(byData.why?.k, 'warmup.why.data');
+  // thin data (fewer rounds than the coach needs) is not used
+  const thin = buildWarmup(45, { diag: { ...fake, hasEnoughData: false } });
+  assert.equal(thin.focus, null);
 }

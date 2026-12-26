@@ -13,6 +13,7 @@ import { DrillLibrary } from './src/screens/DrillLibrary';
 import { GolfigoWeb } from './src/screens/GolfigoWeb';
 import { ImportRounds } from './src/screens/ImportRounds';
 import { GymLibrary } from './src/screens/GymLibrary';
+import { WarmUp } from './src/screens/WarmUp';
 import { DrillScreen } from './src/screens/Drill';
 import { Home } from './src/screens/Home';
 import { MyGame } from './src/screens/MyGame';
@@ -106,6 +107,7 @@ function Root() {
             <Stack.Screen name="ImportRounds" component={ImportRounds} options={{ title: t('nav.importRounds') }} />
             <Stack.Screen name="DrillLibrary" component={DrillLibrary} options={{ title: t('nav.drillLibrary') }} />
             <Stack.Screen name="GymLibrary" component={GymLibrary} options={{ title: t('nav.gymLibrary') }} />
+            <Stack.Screen name="WarmUp" component={WarmUp} options={{ title: t('warmup.title') }} />
           </Stack.Navigator>
         </NavigationContainer>
       )}

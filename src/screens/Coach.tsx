@@ -71,7 +71,7 @@ export function Coach({ profile }: { profile: Profile }) {
             <Body muted>{t('coach.focus', { cat: t(`sg.${data.focus}`) })}</Body>
           </Card>
           {data.sessions.map((s, i) => (
-            <Pressable key={i} onPress={() => s.kind !== 'round' && nav.navigate('Session', { dayIndex: s.day })} accessibilityRole="button">
+            <Pressable key={i} onPress={() => (s.kind === 'round' ? nav.navigate('WarmUp') : nav.navigate('Session', { dayIndex: s.day }))} accessibilityRole="button">
               <Card>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Text style={{ fontWeight: '800', color: c.accent, width: 48 }}>{t(`dayName.${s.day}`)}</Text>
@@ -81,6 +81,7 @@ export function Coach({ profile }: { profile: Profile }) {
               </Card>
             </Pressable>
           ))}
+          {data.sessions.some((s) => s.kind === 'round') && <Body muted style={{ fontSize: 12 }}>{t('coach.warmupHint')}</Body>}
         </>
       )}
       <Collapsible

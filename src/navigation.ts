@@ -11,6 +11,7 @@ export type RootStackParams = {
   DrillLibrary: undefined;
   ImportRounds: { text?: string } | undefined;
   GolfigoWeb: undefined;
+  WarmUp: undefined;
 };
 export type TabParams = {
   Home: undefined;
