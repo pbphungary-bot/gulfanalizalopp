@@ -296,6 +296,8 @@ export function RoundScreen() {
 
   return (
     <Screen scrollApi={scrollApi}>
+      {/* before the first score of the round: the warm-up is part of the routine */}
+      {scoredHoles.length === 0 && <Button label={t('warmup.open')} variant="secondary" onPress={() => nav.navigate('WarmUp')} />}
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '800' }}>{t('round.hole', { n: hole })}</Text>
         {planned && plan ? (

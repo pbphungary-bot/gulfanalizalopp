@@ -192,10 +192,10 @@ export function Play() {
         </ChipRow>
         <Field label={t('play.date')} value={dateText} onChangeText={setDateText} placeholder={todayText()} />
         <Body muted style={{ fontSize: 12 }}>{t('play.dateHint')}</Body>
+        <Button label={t('warmup.open')} variant="secondary" onPress={() => nav.navigate('WarmUp')} />
         <Button label={t('play.start')} onPress={start} disabled={!picked && !manual} />
       </Card>
 
-      <Button label={t('warmup.open')} variant="secondary" onPress={() => nav.navigate('WarmUp')} />
       <Button label={t('gimp.open')} variant="secondary" onPress={() => nav.navigate('ImportRounds')} />
 
       {doneRounds.length > 0 && <H2>{t('play.past')}</H2>}
